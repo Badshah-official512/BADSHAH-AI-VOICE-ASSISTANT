@@ -29,10 +29,14 @@
 <div class="lights"><div class="glow g-blue"></div><div class="glow g-red"></div></div>
 
 <!-- ================= AUTH ================= -->
+<!-- D3-2/D3-1 FIX (fix-round-1): the old purple boot video + poster are GONE.
+     v7.8.3 splash-loading.mp4 / splash-poster.jpg baked the whole old purple
+     composition (neon room + purple arch + purple bar) and played full-bleed
+     UNDER the red overlay, doubling title/bar. v7.9.0 Royal Red: CSS red
+     radial backdrop on #060202 only; same layout (arch ring, crown, title,
+     subtitle, red bar, "Loading..."). No purple asset is referenced any more. -->
 <div id="bootSplash" onclick="this.classList.add('hidden')" title="Tap to skip">
-  <div class="bootBg" style="background:url('assets/splash-poster.jpg') center/cover no-repeat"></div>
-  <img src="assets/splash-poster.jpg" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0">
-  <video id="bootVideo" autoplay muted loop playsinline preload="auto" poster="assets/splash-poster.jpg" src="assets/splash-loading.mp4" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0"></video>
+  <div class="bootBg"></div>
   <div class="bootRing"><img src="assets/badshah-hero-red.webp" alt="BADSHAH"></div>
   <img class="bootCrown" src="assets/crown-gold.png" alt="">
   <div class="bootTitle">BADSHAH AI</div>
@@ -2276,7 +2280,7 @@
   </div>
   <div id="callMain" class="hidden" style="display:flex;flex-direction:column;align-items:center;flex:1;width:100%">
     <div class="call-orb" id="callOrbHost" style="display:none"></div>
-    <div class="stage avatarhide" id="callStage"><div class="rgbglow"><i class="g1"></i><i class="g2"></i><i class="g3"></i></div><img id="callHeroArt" src="assets/badshah-body-red.webp" alt="BADSHAH hologram"><div class="scan"></div><div class="hud"><span class="hud-live">● LIVE LINK</span><span class="hud-id">BADSHAH://VOICE</span></div><button id="btnMinCallTop" type="button" title="Minimize — call chalti rahegi, app use karo" aria-label="Minimize call"><span class="min-ic">▽</span><span class="min-lab">Minimize</span></button><div class="callHero"><div class="callHeroRing"></div><div class="callHeroHalo"></div><img id="callAvatar" src="assets/badshah-body-red.webp" alt="BADSHAH AI">
+    <div class="stage avatarhide" id="callStage"><div class="rgbglow"><i class="g1"></i><i class="g2"></i><i class="g3"></i></div><img id="callHeroArt" src="assets/avatar-full.webp" alt="BADSHAH hologram"><div class="scan"></div><div class="hud"><span class="hud-live">● LIVE LINK</span><span class="hud-id">BADSHAH://VOICE</span></div><button id="btnMinCallTop" type="button" title="Minimize — call chalti rahegi, app use karo" aria-label="Minimize call"><span class="min-ic">▽</span><span class="min-lab">Minimize</span></button><div class="callHero"><div class="callHeroRing"></div><div class="callHeroHalo"></div><img id="callAvatar" src="assets/badshah-body-red.webp" alt="BADSHAH AI">
         <video id="callAvVid" class="avvid" muted loop playsinline preload="auto" poster="assets/badshah-hero-red.webp"><source src="assets/avz-idle.webm" type="video/webm"><source src="assets/avz-idle.mp4" type="video/mp4"></video><div class="callPedestal"></div></div><img id="callChar" src="assets/char-full.webp" alt="BADSHAH"><div class="callChips"><span class="cchip live">● LIVE</span><span class="cchip" id="callStateChip" data-s="idle">READY</span><span class="cchip" id="callEngineChip">GEMINI LIVE</span><span class="cchip" id="callTimer">00:00</span></div><canvas id="callWave"></canvas><div class="callPanels"><div class="cpanel"><b>MEMORIES</b><span id="cpMem">—</span></div><div class="cpanel"><b>VOICE</b><span id="cpVoice">Charon</span></div><div class="cpanel"><b>AGENT COMPUTER</b><span id="cpAgent">—</span></div></div><div class="neonwash"></div></div>
     <h2 id="callName">BADSHAH</h2>
     <p id="callStatus">Connecting…</p>
@@ -3351,7 +3355,7 @@ renderAll();
 (async function(){ const B=window.BadshahBridge; if(!B || !B.appVersionCode) return; let mine=0; try{ mine=B.appVersionCode(); }catch(e){}
   if(!mine) return;
   try{ const r=await fetch('/version.json',{cache:'no-store'}); if(!r.ok) return; const d=await r.json();
-    if(d.code && d.code>mine){ $('updVer').textContent=d.version||''; if(d.url) $('updLink').href=d.url; $('updBanner').classList.remove('hidden'); $('updClose').onclick=()=>$('updBanner').classList.add('hidden'); }
+    if(d.code && d.code>mine){ $('updVer').textContent=d.name||''; if(d.url) $('updLink').href=d.url; $('updBanner').classList.remove('hidden'); $('updClose').onclick=()=>$('updBanner').classList.add('hidden'); }
   }catch(e){}
 })();
 /* ---- device commands ---- */
@@ -4555,7 +4559,7 @@ function testMic(){
 function clearCache(){ try{ localStorage.removeItem('bh_cfg'); }catch(e){} location.reload(); }
 function checkUpdate(){
   const el=$('updMsg'); if(el) el.textContent='Check ho raha hai…';
-  fetch('/version.json',{cache:'no-store'}).then(r=>r.json()).then(d=>{ if(el) el.textContent='Live version: '+(d.version||'—')+' — tum isi latest version par ho ✓'; })
+  fetch('/version.json',{cache:'no-store'}).then(r=>r.json()).then(d=>{ if(el) el.textContent='Live version: '+(d.name||'—')+' — tum isi latest version par ho ✓'; })
   .catch(()=>{ if(el) el.textContent='Check nahi ho saka — internet dekho.'; });
 }
 
@@ -4569,7 +4573,7 @@ function updateGreet(){
 $('homeSend').onclick=()=>{ const v=$('homeCmd').value.trim(); showView('chat'); openPanel('chat'); if(v){ $('input').value=v; send(); $('homeCmd').value=''; } };
 $('homeCmd').addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); $('homeSend').click(); } });
 window.heroApp=function(){ showView('chat'); setTimeout(()=>{ const i=$('input'); if(i){ i.focus(); } bhToast('App ka naam likho — misal: WhatsApp kholo'); },90); };
-fetch('/version.json').then(r=>r.json()).then(v=>{ document.querySelectorAll('.appVer').forEach(e=>e.textContent=v.version); }).catch(()=>{});
+fetch('/version.json').then(r=>r.json()).then(v=>{ document.querySelectorAll('.appVer').forEach(e=>e.textContent=v.name||'—'); }).catch(()=>{});
 /* ===== v7.2 G1: chat avatar reactions ===== */
 (function(){
   function moodOf(t, err){ t=(t||'').toLowerCase();

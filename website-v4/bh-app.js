@@ -117,8 +117,8 @@ window.renderChats=function(){
 function chatMenu(i,anchor){
   document.querySelectorAll('.pop').forEach(p=>p.remove());
   const c=state.chats[i]; const p=document.createElement('div'); p.className='pop';
-  const r=anchor.getBoundingClientRect(); p.style.cssText='position:fixed;z-index:2800;left:'+Math.min(r.left,innerWidth-190)+'px;top:'+(r.bottom+4)+'px;width:180px;background:#0f3126;border:1px solid var(--line);border-radius:14px;padding:6px;box-shadow:0 18px 40px rgba(0,0,0,.55);display:grid;gap:2px';
-  const it=(t,f)=>{ const b=document.createElement('button'); b.textContent=t; b.style.cssText='text-align:left;padding:9px 12px;border:0;background:none;border-radius:9px;font-size:13.5px'; b.onmouseenter=()=>b.style.background='rgba(46,230,166,.12)'; b.onmouseleave=()=>b.style.background='none'; b.onclick=()=>{ p.remove(); f(); }; p.appendChild(b); };
+  const r=anchor.getBoundingClientRect(); p.style.cssText='position:fixed;z-index:2800;left:'+Math.min(r.left,innerWidth-190)+'px;top:'+(r.bottom+4)+'px;width:180px;background:#160404;border:1px solid var(--line);border-radius:14px;padding:6px;box-shadow:0 18px 40px rgba(0,0,0,.55);display:grid;gap:2px';
+  const it=(t,f)=>{ const b=document.createElement('button'); b.textContent=t; b.style.cssText='text-align:left;padding:9px 12px;border:0;background:none;border-radius:9px;font-size:13.5px'; b.onmouseenter=()=>b.style.background='rgba(243,18,46,.12)'; b.onmouseleave=()=>b.style.background='none'; b.onclick=()=>{ p.remove(); f(); }; p.appendChild(b); };
   it('✏️ Rename',()=>{ const n=prompt('Chat ka naam:',c.title||''); if(n){ c.title=n.slice(0,60); saveChats(); renderChats(); } });
   it(c.pinned?'📌 Unpin':'📌 Pin',()=>{ c.pinned=!c.pinned; saveChats(); renderChats(); });
   it('💾 Export',()=>exportChat(c));

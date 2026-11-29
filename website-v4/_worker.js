@@ -122,7 +122,7 @@ async function sbAdmin(env, path, opts = {}) {
     }
   });
   if (!r.ok) throw new Error('supabase ' + r.status + ' ' + (await r.text()).slice(0, 200));
-  return r.status === 204 ? null : r.json();
+  const t = await r.text(); return t ? JSON.parse(t) : null;
 }
 async function sbRpc(env, fn, args) {
   if (!env.SUPABASE_SERVICE_ROLE_KEY) return null;
@@ -662,7 +662,7 @@ async function handleMyKey(req, env) {
   if (req.method === 'DELETE') {
     try {
       await sbAdmin(env, 'user_provider_keys?user_id=eq.' + encodeURIComponent(uid) + '&provider=eq.gemini', { method: 'DELETE', prefer: 'return=minimal' });
-    } catch (e) { return json(503, { error: 'Key saving not available yet — migration 028 pending hai.', code: 'KEY_SAVE_UNAVAILABLE' }); }
+    } catch (e) { return json(503, { error: 'Key saving not available yet — migration 028 pending hai.', code: 'KEY_SAVE_UNAVAILABLE', detail: String((e && e.message) || e || '').slice(0, 120) }); }
     return json(200, { ok: true });
   }
   const body = await req.json().catch(() => ({}));
@@ -672,7 +672,7 @@ async function handleMyKey(req, env) {
   if (key.length < 20) return json(400, { error: 'Ye Gemini key mukammal nahi lagti — AI Studio se puri key copy karo.', code: 'KEY_TOO_SHORT' });
   try {
     await sbAdmin(env, 'user_provider_keys?on_conflict=user_id,provider', { method: 'POST', prefer: 'resolution=merge-duplicates,return=minimal', body: JSON.stringify({ user_id: uid, provider: 'gemini', key_value: key, updated_at: new Date().toISOString() }) });
-  } catch (e) { return json(503, { error: 'Key saving not available yet — migration 028 pending hai.', code: 'KEY_SAVE_UNAVAILABLE' }); }
+  } catch (e) { return json(503, { error: 'Key saving not available yet — migration 028 pending hai.', code: 'KEY_SAVE_UNAVAILABLE', detail: String((e && e.message) || e || '').slice(0, 120) }); }
   return json(200, { ok: true });
 }
 
