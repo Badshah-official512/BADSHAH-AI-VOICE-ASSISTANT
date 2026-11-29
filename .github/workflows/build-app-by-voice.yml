@@ -1,0 +1,117 @@
+# BADSHAH AI v7.9.0 — Wave 3 Team D (#56 App Bol Kar Banana)
+# Added to the repo 2026-11-29 on the Boss's start order ("shuru karo", 10:07 PKT).
+# This workflow is NEVER triggered automatically:
+# it runs ONLY on manual workflow_dispatch, so it cannot auto-fire before
+# approval. The worker (/api/appbuild/trigger) never starts CI itself —
+# it always returns 409 with this exact manual step.
+#
+# Place at: .github/workflows/build-app-by-voice.yml
+# in repo:  Badshah-official512/BADSHAH-AI-VOICE-ASSISTANT (branch main)
+# NOTE: the GitHub connector CANNOT write .github/workflows/* (403), so
+# this file must be added via the repo (browser upload / git push) by the
+# approval package — never by the connector.
+#
+# What it builds: a GENERATED app, not BADSHAH AI itself. The Agent
+# Computer produces the generated app's source under
+# generated-apps/<task_id>/ (from the APPBUILD:: agent task — see
+# /api/appbuild/order) and commits it; this workflow then builds that
+# directory into an APK and uploads it as an artifact. The Boss installs
+# the artifact APK on his phone — that install is the #56 proof.
+#
+# Signing (honest state): release signing uses the existing CI secrets
+# BADSHAH_KEYSTORE_FILE / BADSHAH_KEYSTORE_PASSWORD / BADSHAH_KEY_ALIAS /
+# BADSHAH_KEY_PASSWORD (same names build.gradle.kts already reads).
+# Keystore decision RESOLVED 2026-11-29 07:36 PKT by the Boss: use the
+# password already in the GitHub secret for signing — nothing deleted, no
+# new keystore. Only a CI signing failure reopens the new-keystore decision.
+# If the secrets are absent, Gradle still builds an
+# UNSIGNED release APK / debug APK (build.gradle.kts says so explicitly),
+# which is installable for the #56 proof but is NOT a store update.
+# No secret value is ever printed (no `echo` of secrets, no keystore
+# contents in logs). The keystore file itself is NEVER committed.
+
+name: Build app by voice (#56)
+
+on:
+  workflow_dispatch:
+    inputs:
+      task_id:
+        description: "agent_tasks id of the approved app-build job (uuid)"
+        required: true
+        type: string
+      app_name:
+        description: "Generated app display name (2..60 chars)"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  build-apk:
+    name: Build generated app APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      APP_DIR: generated-apps/${{ inputs.task_id }}
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Validate inputs (task dir must exist — code first, build second)
+        run: |
+          test -n "${{ inputs.task_id }}"
+          test -d "$APP_DIR" || { echo "generated app source missing: $APP_DIR (Agent Computer has not produced it yet)"; exit 1; }
+          test -f "$APP_DIR/app/build.gradle.kts" || test -f "$APP_DIR/build.gradle.kts" || { echo "no Gradle app in $APP_DIR"; exit 1; }
+          echo "app_name=${{ inputs.app_name }}"
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v3
+
+      - name: Decode keystore (only if the CI secrets exist)
+        # If the secrets are absent this step is skipped and the build below
+        # produces an UNSIGNED release APK (still installable for proof).
+        # The keystore file lives ONLY in the runner's temp dir, never in the repo.
+        # ASSUMPTION (verify at merge — BADSHAH signing was never CI-proven
+        # in this workspace): the BADSHAH_KEYSTORE_FILE secret holds BASE64
+        # keystore bytes, the RANI pattern (ANDROID_KEYSTORE_BASE64). If the
+        # BADSHAH CI instead stores a file path, adjust this step before the
+        # first run — do not guess and run.
+        if: ${{ secrets.BADSHAH_KEYSTORE_FILE != '' }}
+        env:
+          BADSHAH_KEYSTORE_FILE: ${{ secrets.BADSHAH_KEYSTORE_FILE }}
+        run: |
+          echo "$BADSHAH_KEYSTORE_FILE" | base64 -d > "$RUNNER_TEMP/badshah-release.keystore"
+          echo "BADSHAH_KEYSTORE_FILE=$RUNNER_TEMP/badshah-release.keystore" >> "$GITHUB_ENV"
+
+      - name: Build release APK
+        working-directory: ${{ env.APP_DIR }}
+        env:
+          BADSHAH_KEYSTORE_PASSWORD: ${{ secrets.BADSHAH_KEYSTORE_PASSWORD }}
+          BADSHAH_KEY_ALIAS: ${{ secrets.BADSHAH_KEY_ALIAS }}
+          BADSHAH_KEY_PASSWORD: ${{ secrets.BADSHAH_KEY_PASSWORD }}
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleRelease --stacktrace
+
+      - name: Build debug APK as fallback (proves the app compiles even without signing)
+        if: failure()
+        working-directory: ${{ env.APP_DIR }}
+        run: |
+          ./gradlew assembleDebug --stacktrace
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-by-voice-${{ inputs.task_id }}
+          path: |
+            ${{ env.APP_DIR }}/app/build/outputs/apk/release/*.apk
+            ${{ env.APP_DIR }}/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          retention-days: 30
