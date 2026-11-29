@@ -5,7 +5,7 @@
 'use strict';
 const detect=BadshahOrb.detectMood;
 const inp=$('input');
-const AV={get badshah(){ return window.__avImg||'assets/avatar-face.png'; }};
+const AV={get badshah(){ return window.__avImg||'assets/badshah-hero-red.webp'; }};
 const T=(n,m)=>{ try{ if(window.BHTrack) BHTrack.event(n,m); }catch(e){} };
 const escH=s=>String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
 const orb=new BadshahOrb($('orbHost'),{portrait:AV[state.mode]||AV.badshah,varTarget:$('chatPanel')});
@@ -15,6 +15,8 @@ let callOrb=null,callT=null;
 /* ---------------- settings ---------------- */
 const defS={instr:'',lang:'auto',speak:false,vlang:'ur-PK',fs:15.5};
 let S=Object.assign({},defS); try{ Object.assign(S,JSON.parse(localStorage.getItem('ba_settings')||'{}')); }catch(e){}
+/* v7.9.0 Wave 1 (#9): mic language picker (app.html) live-updates S.vlang. */
+window.__setVlang=function(v){ S.vlang=v; try{ const s=JSON.parse(localStorage.getItem('ba_settings')||'{}'); s.vlang=v; localStorage.setItem('ba_settings',JSON.stringify(s)); }catch(e){} };
 function applyS(){ document.documentElement.style.setProperty('--fs',(S.fs||15.5)+'px'); }
 applyS();
 let tempChat=false, voice=false, rec=null, speakingNow=false, curAudio=null, ac=null, ctrl=null, cancelReveal=false, idleT=null, baseMood='calm', composeMode='chat', lastChatModel=null;
@@ -206,7 +208,9 @@ async function callImage(text){
   const d=await r.json().catch(()=>({}));
   if(!r.ok) throw new Error(d.error||('Server '+r.status));
   const img=d.image||d.image_url||d.url; if(!img) throw new Error('Image nahi bani — dobara try karo.');
-  return {reply:'Ye lo tumhari image 🎨',img};
+  /* v7.9.0 Wave 1 (#51): provider leg honestly + local generation history. */
+  if(window.bhImgHist) try{ window.bhImgHist(text, d.provider, d.model, img); }catch(e){}
+  return {reply:'Ye lo tumhari image 🎨',img,provider:d.provider||'',model:d.model||''};
 }
 async function callVideo(text,waitEl){
   const model=(CFG.videoModels||[])[0]||'gemini-omni-1.1-flash';
@@ -235,7 +239,7 @@ async function runAI(text, attEdit){
     else if(composeMode==='video') reply=await callVideo(text,wait);
     else if(composeMode==='image'||isImageModel($('modelSel').value)) ({reply,img}=await callImage(text));
     else reply=await callChat(text);
-    wait.remove(); chat().msgs.push({role:'ai',content:reply,img}); const el=addMsgEl('ai',reply,img,chat().msgs.length-1); saveChats();
+    wait.remove(); chat().msgs.push({role:'ai',content:reply,img,ts:Date.now()}); if(typeof dqaTouchChat==='function') dqaTouchChat(chat()); else chat().updatedAt=Date.now(); const el=addMsgEl('ai',reply,img,chat().msgs.length-1); saveChats(); if(window.dqaRefreshChatRows) dqaRefreshChatRows();
     T('reply',{mode:composeMode});
     setBusy(false); BH.onReply(el,reply);
   }catch(e){
@@ -253,10 +257,10 @@ window.send=async function(){
   const imgAtt=atts.filter(a=>a.kind==='image')[0]||null;
   const otherAtts=atts.filter(a=>a!==imgAtt);
   const shownText=text||(imgAtt?'Is image ko edit karo':'📎 '+atts.map(a=>a.name).join(', '));
-  const c=chat(); const um={role:'user',content:shownText};
+  const c=chat(); const um={role:'user',content:shownText,ts:Date.now()};
   if(imgAtt) um.img=imgAtt.dataUrl;
   if(atts.length) um.atts=atts.map(a=>({name:a.name,size:a.size,kind:a.kind}));
-  c.msgs.push(um); if(c.msgs.length===1||c.title==='New chat') c.title=shownText.slice(0,34);
+  c.msgs.push(um); if(typeof dqaTouchChat==='function') dqaTouchChat(c); else c.updatedAt=Date.now(); if(c.msgs.length===1||c.title==='New chat') c.title=shownText.slice(0,34);
   addMsgEl('user',shownText,um.img||null,c.msgs.length-1); renderChats(); saveChats(); BH.onSend(shownText);
   if(window.bhAutoMem) bhAutoMem(shownText);
   T('message',{mode:composeMode});

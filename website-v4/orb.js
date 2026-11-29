@@ -5,9 +5,12 @@
         o.say(text) -> drives mouth-like level from text; o.useLevel(fn) -> real audio level (0..1). */
 (function(){
 const MOODS={
-  calm:[46,230,166], happy:[255,201,77], love:[255,107,157],
+  calm:[243,18,46], happy:[255,201,77], love:[255,107,157],
   sad:[91,141,239], angry:[255,77,94], curious:[56,189,248]
-};
+}; /* D-QA-06 fix (2026-11-28): calm was [46,230,166] green/teal, so the
+      idle orb ring — incl. the auth screen — rendered green. Royal Red
+      #F3122E (DESIGN-SPEC §1.1 --red) is now the idle ring; the other moods
+      are semantic states and stay as-is. */
 const WORDS={
   love:/(pyar|pyaar|ishq|mohabbat|jaan|love|miss you|dil\b|shona|baby|❤|💜|😍|🥰)/i,
   sad:/(udaas|udas|sad\b|rona|ro raha|ro rahi|dukh|ghum|gham|tanha|akela|alone|depress|cry|tension|pareshan|😢|😭|💔)/i,

@@ -18,11 +18,11 @@
     if(!a||!a.enabled||!a.text) return;
     var key='bh_bar_'+(a.text+'').length+'_'+(a.text+'').charCodeAt(0); if(LS(key)==='1') return;
     var d=document.createElement('div'); d.id='bhBar';
-    var kind=a.type==='warn'?'#FFC94D':a.type==='danger'?'#FF5C6C':'#2EE6A6';
-    d.style.cssText='position:fixed;left:0;right:0;top:0;z-index:2147483000;display:flex;gap:12px;align-items:center;justify-content:center;padding:9px 44px 9px 16px;background:linear-gradient(90deg,rgba(8,32,26,.96),rgba(13,42,34,.96));border-bottom:1px solid '+kind+';color:#EAFBF4;font:600 13.5px Inter,system-ui,sans-serif;text-align:center;backdrop-filter:blur(10px)';
+    var kind=a.type==='warn'?'#FFC94D':a.type==='danger'?'#FF5C6C':'#F3122E';
+    d.style.cssText='position:fixed;left:0;right:0;top:0;z-index:2147483000;display:flex;gap:12px;align-items:center;justify-content:center;padding:9px 44px 9px 16px;background:linear-gradient(90deg,rgba(24,6,6,.96),rgba(13,6,6,.96));border-bottom:1px solid '+kind+';color:#FBF5F1;font:600 13.5px Inter,system-ui,sans-serif;text-align:center;backdrop-filter:blur(10px)';
     var t=document.createElement('span'); t.textContent=a.text; d.appendChild(t);
     if(a.link){ var l=document.createElement('a'); l.href=a.link; l.textContent=(a.linkText||'Dekho')+' →'; l.style.cssText='color:'+kind+';text-decoration:underline'; d.appendChild(l); }
-    var x=document.createElement('button'); x.textContent='✕'; x.setAttribute('aria-label','Close'); x.style.cssText='position:absolute;right:12px;top:50%;transform:translateY(-50%);background:none;border:0;color:#EAFBF4;font-size:15px;cursor:pointer';
+    var x=document.createElement('button'); x.textContent='✕'; x.setAttribute('aria-label','Close'); x.style.cssText='position:absolute;right:12px;top:50%;transform:translateY(-50%);background:none;border:0;color:#FBF5F1;font-size:15px;cursor:pointer';
     x.onclick=function(){ LS(key,'1'); d.remove(); document.documentElement.style.setProperty('--bar-h','0px'); };
     d.appendChild(x); document.body.appendChild(d); document.documentElement.style.setProperty('--bar-h','40px');
   }
@@ -30,8 +30,8 @@
     var m=c.maintenance; var old=document.getElementById('bhMaint'); if(old) old.remove();
     if(!m||!m.enabled||isAdmin) return;
     var d=document.createElement('div'); d.id='bhMaint';
-    d.style.cssText='position:fixed;inset:0;z-index:2147483600;display:grid;place-items:center;padding:24px;background:radial-gradient(120% 90% at 50% 0%,#0f3a2e,#06130f);color:#EAFBF4;font-family:Inter,system-ui,sans-serif;text-align:center';
-    d.innerHTML='<div style="max-width:460px"><img src="'+(location.pathname.indexOf('/admin')===0?'../':'')+'assets/logo-poster.jpg" alt="" style="width:132px;height:132px;border-radius:30px;box-shadow:0 0 60px rgba(46,230,166,.35)"><h1 style="font:700 28px \'Space Grotesk\',Inter,sans-serif;margin-top:22px">🛠️ Maintenance</h1><p style="margin-top:12px;line-height:1.7;color:#8FB5A7;font-size:16px"></p></div>';
+    d.style.cssText='position:fixed;inset:0;z-index:2147483600;display:grid;place-items:center;padding:24px;background:radial-gradient(120% 90% at 50% 0%,#2A0A0A,#060202);color:#FBF5F1;font-family:Inter,system-ui,sans-serif;text-align:center';
+    d.innerHTML='<div style="max-width:460px"><img src="'+(location.pathname.indexOf('/admin')===0?'../':'')+'assets/badshah-hero-red.webp" alt="" style="width:132px;height:132px;border-radius:30px;box-shadow:0 0 60px rgba(243,18,46,.45)"><h1 style="font:700 28px \'Space Grotesk\',Inter,sans-serif;margin-top:22px">🛠️ Maintenance</h1><p style="margin-top:12px;line-height:1.7;color:#B39E97;font-size:16px"></p></div>';
     d.querySelector('p').textContent=m.message||'BADSHAH AI ko behtar bana rahe hain — thodi dair mein wapas aao.';
     document.body.appendChild(d);
   }
