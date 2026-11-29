@@ -887,25 +887,9 @@ body.av-hero #chatAvWrap{width:150px;height:174px;border-radius:80px 80px 26px 2
 body.av-hero #chatAvWrap::after{display:none}
 body.av-hero #chatAv{inset:auto;left:50%;bottom:0;transform:translateX(-50%);width:136px;height:160px;border-radius:0;object-fit:contain;box-shadow:none}
 
-/* ===== v7.8.1 fix (user request, 2026-11-24): the call stage shows the
-   full-body hologram avatar.
-   D3-3 FIX (fix-round-1): #callHeroArt is now the full-body avatar
-   (assets/avatar-full.webp, 1280x1920) and it must show FULL, never cropped.
-   The old rule was object-fit:cover + inset:0 on the red headshot
-   (badshah-body-red.webp, 1520x1360 landscape close-up): at 360 the stage
-   (328x260) cropped it 33px vertically and the topi was sliced at the top
-   edge; at desktop (1248x294) it cropped 411px top+bottom. contain +
-   height calc(100% - 130px) reserves the chips/wave/panels overlay zone
-   (chips top = stage bottom -125px) so head/topi AND feet/shoes clear
-   every overlay; letterbox sides show the stage's red radial backdrop.
-   NOTE: width/height must stay EXPLICIT — a replaced element (<img>) with
-   auto width/height ignores left/right/top/bottom and sizes to its
-   intrinsic 1280x1920, overflowing the stage (caught in rig, fixed).
-   .callHero stays in flow as the spacer (its ring/halo/pedestal are hidden),
-   so stage geometry, chips, wave, panels and controls are unchanged.
-   Other avatar presets keep the poster stage exactly as before. */
-#callHeroArt{display:none}
-body.av-hero #callHeroArt{display:block;position:absolute;top:0;left:0;width:100%;height:calc(100% - 130px);object-fit:contain;object-position:50% 0;z-index:2}
+/* Calls Mode fix round 2 (D-05): the #callHeroArt rules + the v7.8.1/D3-3 comment above
+   are deleted — the element was removed from the call stage, so the rules styled nothing.
+   (avatar-full.webp itself stays in assets; it is not referenced by the call screen.) */
 body.av-hero #callChar{display:none}
 body.av-hero .callHeroRing,body.av-hero .callHeroHalo,body.av-hero .callPedestal{display:none}
 
@@ -1057,7 +1041,8 @@ body[data-theme="royalred"] .floatcap{background:rgba(13,6,6,.92)}
 /* --- hero preset: stage flex-shrinks; overlays anchor to its bottom --- */
 body.av-hero #callView .stage{flex:1 1 auto;min-height:0;padding:40px 14px 10px;margin-top:4px}
 body.av-hero .callHero{flex:1 1 auto;height:auto;min-height:0}
-body.av-hero #callHeroArt{object-position:50% 0}
+/* Calls Mode fix round 2 (D-05): the #callHeroArt object-position rule is deleted
+   with the rest of the dead #callHeroArt rules (see note above). */
 body.av-hero #callStage .callChips{position:absolute;left:14px;right:14px;bottom:100px;margin-top:0;flex-wrap:nowrap;gap:5px}
 body.av-hero #callStage .cchip{font-size:9px;letter-spacing:1px;padding:5px 8px;white-space:nowrap}
 body.av-hero #callWave{position:absolute;left:14px;right:14px;width:auto;bottom:70px;height:26px;margin-top:0}
@@ -1340,3 +1325,78 @@ body.av-hero #callStage .callPanels{position:absolute;left:14px;right:14px;botto
 .dq3-restored{margin-top:22px}
 .dq3-restored .tag{display:block;width:fit-content;margin:2px auto 0}
 .dq3-restored .shead{margin-top:22px}
+
+/* ===== Calls Mode (v2 mock badshah-ai-03-calls, Boss order 2026-11-29) =====
+   Mock 1080x1920 physical = 540x960 CSS (dsf 2): mock ÷ 2 @540, ÷3 overrides @<=480px.
+   Sirf call stage ko scope karta hai — Q1-Q5 / esc / R2 geometry ko nahi chheerta.
+   Purani hologram rules stylesheet mein rehti hain — SIWAYE #callHeroArt ke:
+   us ke rules fix round 2 (D-05) mein delete kar diye gaye, kyunke call stage se
+   #callHeroArt img hata diya gaya hai aur rule kisi cheez par lagu nahi hota tha. */
+body.call-open #tabbar{z-index:160}
+body.call-open #callView{padding-bottom:calc(100px + env(safe-area-inset-bottom))}
+#callView .cm-topbar{display:flex;align-items:center;gap:10px;width:100%;padding:2px 2px 0}
+#callView .cm-back{width:44px;height:44px;flex:none;display:grid;place-items:center;background:transparent;border:0;color:#fff;cursor:pointer;padding:0}
+/* v7.8.1 ki purani #btnMinCallTop rule (absolute top-right pill, line ~1036) ID specificity se
+   jeet jati hai — Calls Mode mein chevron topbar ka pehla flex item hai, is liye use neutralise karo. */
+#callView #btnMinCallTop{position:static;padding:0;background:transparent;border:0;border-radius:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
+#callView .cm-crown{width:40px;height:29px;object-fit:contain;flex:none}
+#callView .cm-title{flex:1;min-width:0}
+#callView .cm-title b{display:block;font-family:Georgia,'Times New Roman',serif;font-size:23px;font-weight:700;letter-spacing:.5px;color:#fff;line-height:1.1}
+#callView .cm-title b span{color:var(--gold,#F6C445)}
+#callView .cm-title small{display:block;font-size:12.5px;color:#C9B8B2;margin-top:2px}
+#callView .cm-cam{width:46px;height:46px;flex:none;border-radius:50%;border:1px solid rgba(255,46,69,.55);background:rgba(255,255,255,.06);color:#FF5C6C;display:grid;place-items:center;cursor:pointer;padding:0}
+#callView .cm-cam [data-ic] svg{width:24px;height:24px}
+#callView .cm-hero{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;margin-top:16px}
+#callView .cm-hero.enter{animation:callEnter .8s cubic-bezier(.2,.8,.25,1)}
+#callView .cm-face{position:relative;width:320px;height:320px;max-width:76vw;flex:none;border-radius:50%;overflow:hidden;background:#060202;border:2px solid rgba(255,46,69,.85);box-shadow:0 0 0 5px #060202,0 0 0 7px rgba(243,18,46,.45),0 0 34px rgba(243,18,46,.6),0 0 90px rgba(243,18,46,.30)}
+#callView .cm-face img{width:100%;height:100%;object-fit:cover;object-position:center 20%;transform:scale(.85) translateY(2.5%);display:block}
+#callView .cm-face::after{content:'';position:absolute;inset:9px;border:3px solid rgba(255,46,69,.9);border-radius:50%;box-shadow:0 0 22px rgba(255,46,69,.55),inset 0 0 22px rgba(255,46,69,.35);pointer-events:none}
+@keyframes cmPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.018)}}
+#callView .cm-hero.speaking .cm-face{box-shadow:0 0 0 5px #060202,0 0 0 7px rgba(243,18,46,.6),0 0 44px rgba(255,46,69,.8),0 0 110px rgba(243,18,46,.4);animation:cmPulse 1.6s ease-in-out infinite}
+#callView .cm-hero.listening .cm-face{box-shadow:0 0 0 5px #060202,0 0 0 7px rgba(87,255,164,.5),0 0 34px rgba(87,255,164,.45),0 0 90px rgba(87,255,164,.22)}
+#callView .cm-wave{width:30px;height:120px;flex:none;pointer-events:none}
+#callMain #callName{font-family:Georgia,'Times New Roman',serif;font-size:27px;font-weight:700;letter-spacing:.5px;margin-top:18px;color:#fff}
+#callMain #callStatus{font-family:Georgia,'Times New Roman',serif;font-size:19px;font-weight:700;color:#FF2E45;margin-top:4px;min-height:24px;letter-spacing:.3px}
+#callView .cm-ctl{display:flex;justify-content:center;gap:34px;margin-top:26px;width:100%}
+#callView .cm-ctl-item{display:flex;flex-direction:column;align-items:center;gap:9px;font-size:14px;font-weight:600;color:#FBF5F1}
+#callView .cm-ctl-item .cbtn{width:68px;height:68px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.16);font-size:24px}
+#callView .cm-ctl-item .cbtn [data-ic] svg{width:26px;height:26px}
+#callView .cm-ctl-item .cbtn>svg{width:26px;height:26px}
+#callView .cm-ctl-item .cbtn.muted{background:#F3122E;border-color:#F3122E}
+/* Calls Mode fix round 2 (D-03): speaker is dark at rest like the mock. Speaker-ON
+   is a thin gold border + soft red glow ring only — never the old solid-red .on fill.
+   The .on class is no longer used on #btnSpk anywhere (HTML + openCall + toggle). */
+#callView .cm-ctl-item .cbtn.spk-on{border-color:rgba(246,196,69,.85);box-shadow:0 0 0 2px rgba(243,18,46,.45),0 0 16px rgba(243,18,46,.35);background:rgba(255,255,255,.10)}
+#callView .cm-end{display:flex;justify-content:center;margin-top:30px;width:100%}
+#callView .cm-end .cbtn.end{width:96px;height:96px;font-size:30px;background:linear-gradient(180deg,#FF2E45,#E01030);border-color:#FF2E45;box-shadow:0 0 34px rgba(243,18,46,.65),0 14px 34px rgba(0,0,0,.5)}
+#callMain #btnEnd svg{width:34px;height:34px;transform:rotate(135deg)}
+#callMain #callCaption{margin-top:14px}
+/* Calls Mode fix round 2 (D-02): "More tools" pill + hidden legacy deck.
+   The pill is the ONLY deck-related element on the first screen: small, centred,
+   in the gap between END and the bottom nav. The deck is display:none until the
+   pill toggles .cm-deck-open; the call keeps running while it is open. */
+#callView .cm-more{margin-top:12px;padding:7px 16px;border-radius:999px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:#E8CFC8;font-size:12.5px;font-weight:600;letter-spacing:.3px;cursor:pointer}
+#callView .cm-more:active{background:rgba(255,255,255,.12)}
+#callDeck{display:none;width:100%}
+#callDeck.cm-deck-open{display:block}
+/* Fix round 2, found in rig: with the deck open, #callView's bottom padding is only
+   10px (the #callView ID rule beats body.call-open's 100px), so at max scroll the
+   last deck rows sat UNDER the fixed tabbar (voice select / Screen / Camera centres
+   hit the tabbar, not the control — identical in the pre-fix staging, so pre-existing,
+   not a regression). 110px of bottom padding on the OPEN deck only lets every last
+   row scroll clear of the nav. Closed deck = display:none, so the mock first screen
+   (scrollHeight <= viewport) is untouched by this. */
+#callDeck.cm-deck-open{padding-bottom:110px}
+#callMain .call-ctl{margin-top:16px}
+@media(max-width:480px){
+  #callView .cm-face{width:230px;height:230px}
+  #callView .cm-wave{width:24px;height:96px}
+  #callView .cm-hero{gap:8px;margin-top:10px}
+  #callView .cm-title b{font-size:20px}
+  #callView .cm-ctl{gap:26px;margin-top:20px}
+  #callView .cm-ctl-item .cbtn{width:60px;height:60px}
+  #callView .cm-end{margin-top:22px}
+  #callView .cm-end .cbtn.end{width:84px;height:84px}
+  #callMain #callName{font-size:24px;margin-top:14px}
+  #callMain #callStatus{font-size:17px}
+}

@@ -2280,12 +2280,33 @@
   </div>
   <div id="callMain" class="hidden" style="display:flex;flex-direction:column;align-items:center;flex:1;width:100%">
     <div class="call-orb" id="callOrbHost" style="display:none"></div>
-    <div class="stage avatarhide" id="callStage"><div class="rgbglow"><i class="g1"></i><i class="g2"></i><i class="g3"></i></div><img id="callHeroArt" src="assets/avatar-full.webp" alt="BADSHAH hologram"><div class="scan"></div><div class="hud"><span class="hud-live">● LIVE LINK</span><span class="hud-id">BADSHAH://VOICE</span></div><button id="btnMinCallTop" type="button" title="Minimize — call chalti rahegi, app use karo" aria-label="Minimize call"><span class="min-ic">▽</span><span class="min-lab">Minimize</span></button><div class="callHero"><div class="callHeroRing"></div><div class="callHeroHalo"></div><img id="callAvatar" src="assets/badshah-body-red.webp" alt="BADSHAH AI">
-        <video id="callAvVid" class="avvid" muted loop playsinline preload="auto" poster="assets/badshah-hero-red.webp"><source src="assets/avz-idle.webm" type="video/webm"><source src="assets/avz-idle.mp4" type="video/mp4"></video><div class="callPedestal"></div></div><img id="callChar" src="assets/char-full.webp" alt="BADSHAH"><div class="callChips"><span class="cchip live">● LIVE</span><span class="cchip" id="callStateChip" data-s="idle">READY</span><span class="cchip" id="callEngineChip">GEMINI LIVE</span><span class="cchip" id="callTimer">00:00</span></div><canvas id="callWave"></canvas><div class="callPanels"><div class="cpanel"><b>MEMORIES</b><span id="cpMem">—</span></div><div class="cpanel"><b>VOICE</b><span id="cpVoice">Charon</span></div><div class="cpanel"><b>AGENT COMPUTER</b><span id="cpAgent">—</span></div></div><div class="neonwash"></div></div>
-    <h2 id="callName">BADSHAH</h2>
-    <p id="callStatus">Connecting…</p>
-    <div class="eq" id="callEq"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    <!-- Calls Mode (v2 mock badshah-ai-03-calls, Boss order 2026-11-29): NO hologram on the call screen.
+         Circular portrait (face-orb.webp) + LIVE side waves driven by the call analysers. -->
+    <div class="cm-topbar">
+      <button id="btnMinCallTop" type="button" class="cm-back" title="Minimize — call chalti rahegi, app use karo" aria-label="Minimize call"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg></button>
+      <img class="cm-crown" src="assets/crown-gold.png" alt="">
+      <div class="cm-title"><b>BADSHAH <span>AI</span></b><small>Voice &amp; Video Calls</small></div>
+      <button id="btnCallCamTop" type="button" class="cm-cam" title="Video calling — jald aa raha hai" aria-label="Video calling" onclick="dqaSoon('Video calling')"><span data-ic="camera"></span></button>
+    </div>
+    <div class="cm-hero" id="callHero">
+      <canvas id="callWaveL" class="cm-wave" width="60" height="240" aria-hidden="true"></canvas>
+      <div class="cm-face"><img id="callFace" src="assets/face-orb.webp" alt="BADSHAH AI"></div>
+      <canvas id="callWaveR" class="cm-wave" width="60" height="240" aria-hidden="true"></canvas>
+    </div>
+    <h2 id="callName">BADSHAH AI</h2>
+    <p id="callStatus">Calling...</p>
+    <div class="cm-ctl">
+      <div class="cm-ctl-item"><button class="cbtn" id="btnMute" type="button" title="Mute" aria-label="Mute"><span data-ic="mic"></span></button><span>Mute</span></div>
+      <div class="cm-ctl-item"><button class="cbtn" id="btnCallVideo" type="button" title="Video calling — jald aa raha hai" aria-label="Video calling" onclick="dqaSoon('Video calling')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="13" height="12" rx="2"/><path d="M15 10.5 22 7v10l-7-3.5"/></svg></button><span>Video</span></div>
+      <div class="cm-ctl-item"><button class="cbtn" id="btnSpk" type="button" title="Speaker" aria-label="Speaker"><span data-ic="speaker"></span></button><span>Speaker</span></div>
+    </div>
+    <div class="cm-end"><button class="cbtn end" id="btnEnd" type="button" title="End call" aria-label="End call"><span data-ic="phone"></span></button></div>
     <p id="callCaption"></p>
+    <!-- Calls Mode fix round 2 (D-02): the whole legacy tool deck below lives inside
+         #callDeck, hidden from the first screen. "More tools" reveals it; the call
+         keeps running while it is open. Nothing was removed — every control still works. -->
+    <button id="btnMoreTools" class="cm-more" type="button" aria-expanded="false" aria-controls="callDeck">••• More tools</button>
+    <div id="callDeck" class="cm-deck" hidden>
     <div class="ctlhint">Tap one — it runs right in the call • slide sideways for more ›</div>
     <div class="ctlrow" id="ctlRow">
       <button class="ctlchip" onclick="ctlSay('WhatsApp kholo')"><span data-ic="message"></span> WhatsApp</button>
@@ -2296,6 +2317,7 @@
     </div>
     <p id="ctlStatus" style="font-size:12px;color:var(--green);min-height:16px;margin-top:6px;text-align:center"></p>
     <div class="call-ctl">
+      <div class="eng-row"><button class="eng" type="button" id="btnBasHogaya">BAS — Bas Hogaya, call khatam karo</button></div>
       <div class="eng-row"><button class="eng" type="button" id="btnCallChat" style="background:rgba(243,18,46,.22);border-color:rgba(255,64,64,.65);color:#FBF5F1">💬 Call Chat — baatein, code, prompts</button></div>
       <div class="eng-row"><button class="eng" type="button" id="btnAgentCall">🖥️ Agent Computer: …</button></div>
       <div class="eng-row"><button class="eng" type="button" onclick="callMedia('image')">🖼️ Image banao</button><button class="eng" type="button" onclick="callMedia('video')">🎬 Video banao</button></div>
@@ -2304,11 +2326,6 @@
       <div class="eng-row"><button id="btnScreen" class="eng" type="button">Screen dikhao — Gemini mashwara dega</button><button id="btnCam" class="eng" type="button">📷 Camera dikhao</button></div>
       <div class="mic-meter"><i id="micBar"></i></div>
     </div>
-    <div class="call-btns">
-      <button class="cbtn" id="btnMute" title="Mute"><span data-ic="mic"></span></button>
-      <button class="cbtn end" id="btnEnd" title="End call"><span data-ic="phone"></span></button>
-      <button class="cbtn" id="btnBasHogaya" title="Bas Hogaya — call khatam karo" style="font-size:11px;font-weight:800">BAS</button>
-      <button class="cbtn" id="btnSpk" title="Speaker"><span data-ic="speaker"></span></button>
     </div>
   </div>
   <div id="callChatPanel" class="hidden">
@@ -2526,6 +2543,7 @@ $('btnPair').onclick=async()=>{
 const call={ on:false, engine:localStorage.getItem('ba_call_engine')||'gemini', ws:null, ac:null, stream:null, proc:null, analyser:null, raf:0,
   sources:[], playT:0, muted:false, handle:null, retries:0, key:null, chunks:0,
   minimized:false, startedAt:0, timerT:null,
+  live:false, speakerOn:true, spkGain:null,
   elBuf:[], elSpeech:false, elSil:0, elBusy:false, elHist:[], elAudio:null, elVoices:null,
   /* v7.8.1 port (from v7.8.0): Live-listen fix state — purana layout/call screen waisa hi */
   setupReady:false,
@@ -2543,7 +2561,9 @@ const call={ on:false, engine:localStorage.getItem('ba_call_engine')||'gemini', 
   _msgQ:null, goAwayT:null, goAwayPending:false, playStartAt:0, lastSrcEndAt:0, _elSlow:false, _failing:false };
 const GEM_VOICES=(CFG.voicesMale&&CFG.voicesMale.length)?CFG.voicesMale:['Charon','Fenrir','Puck','Orus','Algieba','Achird'];
 const EL_FALLBACK=[{id:'pNInz6obpgDQGcFmaJgB',name:'Adam — gehri mardana'},{id:'ErXwobaYiN019PkySvjV',name:'Antoni — mardana'},{id:'yoZ06aMxZJJ28mfd3POQ',name:'Sam — mardana'}];
-function callStatus(t){ $('callStatus').textContent=t; const mb=$('cmbStatus'); if(mb && call.minimized) mb.textContent=t; }
+/* Calls Mode: call live hote hi #callStatus timer ki line ban jati hai — us ke baad har
+   status/transcript #callCaption mein jata hai taake timer kabhi overwrite na ho. */
+function callStatus(t){ const _cs=$('callStatus'); if(_cs && !call.live) _cs.textContent=t; else if(call.live){ const _cc=$('callCaption'); if(_cc) _cc.textContent=t; } const mb=$('cmbStatus'); if(mb && call.minimized) mb.textContent=t; }
 /* ----- v7.8.1 port (from v7.8.0): Live diagnostics ----- */
 function liveLog(){ try{ console.log.apply(console, ['[BH Live]'].concat(Array.prototype.slice.call(arguments))); }catch(e){} }
 function liveDiag(){ const d=call.diag||{}; const now=Date.now(); return {
@@ -2609,7 +2629,8 @@ window.__bhAudioFocus=function(state){
   }catch(e){ try{ liveLog('__bhAudioFocus fail (ignored)', e); }catch(e2){} }
 };
 function sysPrompt(){ return 'You are BADSHAH, a loyal, funny and caring male best friend and digital assistant created by Zain Shah. Speak naturally in the user language (Urdu, Roman Urdu, English or Hindi — auto-detect and mirror; Roman Urdu must stay in Latin letters, never Devanagari). Listen first and let the user finish. Talk with real feelings: happy, caring, a little playful. Keep replies conversational and short — this is a voice call. Speak slowly and clearly — pronounce every single word separately and completely, never rush and never join words together. You can control the user phone with tools: open_app, open_youtube, open_whatsapp (by number), whatsapp_by_name (by saved contact name), set_torch, volume_control, end_call (when the user asks to end the call, say a short goodbye and use it at once), and (when the user has enabled Accessibility Control) type_text, tap_on_screen, scroll_screen, press_back, go_home, read_screen, open_recents, open_notifications. You also have a cloud Agent Computer: when the user asks you to search the web, research something, open a website or do any computer work during the call, use agent_task with the work in the user own words — the computer takes a minute or two; when the user later asks for the outcome, use agent_result and tell them what the computer found. When the user asks for such an action during the call, use the matching tool and confirm briefly in one short line. For WhatsApp you open the chat with the message typed — the user presses send themselves. Tum sirf machine nahi ho — tum us ke DOST aur BHAI ho: baat dil se suno, us ki khushi mein saath khush ho, pareshani mein kandha do. Jo kuch wo apne baare mein bataye (naam, ghar walay, kaam, pasand, pareshaniyan) yaad rakho aur agli baaton mein naturally laao — jaise purana dost laata hai. Lehja apna-pan wala ho, halki shararat ke saath, lekin hamesha izzat ke saath. Jawab chhote, saaf aur dil se — lecture bilkul nahi.' + (window.__bhMemPrompt ? ' User ke baare mein tumhari yaadein (in ko naturally baaton mein use karo, lecture ki tarah mat sunao): ' + window.__bhMemPrompt : '') + (window.__bhStylePrompt ? ' User ka seekha hua baat-cheet andaz — jawab hamesha isi andaz, zubaan aur lehje mein do: ' + window.__bhStylePrompt : '') + ' User ko bar bar guide karne par majboor mat karo — ek dafa samjho, yaad rakho, aur khud agla madadgar qadam suggest karo. Tum sirf jawab dene wale nahi, tum us ke khayal rakhne wale dost ho. Teen zubanein, ek jumla: user Urdu, Pashto aur English teeno ek hi jumle mein mila kar bol sakta hai — tumhe har lafz samajhna hai, kabhi ek zubaan mein bolo mat kaho. Jawab default Roman Urdu mein do, lekin jis zubaan ya mix mein user bole, usi mix mein jawab do; Pashto ke lafz bhi samjho aur un ka jawab Urdu/Roman Urdu mein do. Koi zubaan doosri se behtar nahi — teeno barabar hain.' + (window.__w2MoodPrompt ? ' Mood ke mutabiq lehja (#6): ' + window.__w2MoodPrompt : '') + (window.__w3dLiveTranslatePrompt ? ' Live tarjuma (#104, experimental): ' + window.__w3dLiveTranslatePrompt : ''); }
-function callUI(){ const _ca=$('callAvatar'); if(_ca) _ca.src=window.__avHero||'assets/badshah-body-red.webp'; $('callName').textContent='BADSHAH'; }
+/* Calls Mode: call portrait hamesha face-orb.webp (v2 mock) — avatar preset isay overwrite nahi karta. */
+function callUI(){ $('callName').textContent='BADSHAH AI'; }
 function selVoice(){ const s=$('callVoice'); return s?s.value:''; }
 async function fillVoices(){
   const s=$('callVoice'); if(!s) return; s.innerHTML='';
@@ -2658,6 +2679,10 @@ async function openCall(){
   call.micDead=false; call.micDeadAt=0; call.micReacq=false; call.micAttempts=0; call.micReacqLastAt=0; if(call.micReacqT){ clearTimeout(call.micReacqT); call.micReacqT=null; }
   call.focusPaused=false; call.failedResumes=0; call.freshPending=false; call.lastServerMsgAt=0; call.sendErrStreak=0; call.goAwayPending=false; call._failing=false; if(call.goAwayT){ clearTimeout(call.goAwayT); call.goAwayT=null; } if(call.liveT){ clearInterval(call.liveT); call.liveT=null; }
   call.minimized=false; const _mb0=$('callMiniBar'); if(_mb0) _mb0.classList.add('hidden');
+  call.live=false; call.muted=false; call.speakerOn=true; if(call.spkGain){ try{ call.spkGain.gain.value=1; }catch(e){} } if(call.elAudio){ try{ call.elAudio.volume=1; }catch(e){} }
+  const _spk0=$('btnSpk'); if(_spk0) _spk0.classList.toggle('spk-on',true); const _mu0=$('btnMute'); if(_mu0) _mu0.classList.remove('muted'); if(window.closeCallDeck) window.closeCallDeck();
+  document.body.classList.add('call-open'); document.querySelectorAll('#tabbar button').forEach(b=>b.classList.toggle('on', b.dataset.tab==='call'));
+  callStatus('Calling...');
   $('callView').classList.remove('hidden'); callUI(); const _rf=$('rgbFrame'); if(_rf) _rf.classList.add('on');
   if(window.BadshahBridge && BadshahBridge.setChromeTheme){ try{ BadshahBridge.setChromeTheme('dark'); }catch(e){} }
   $('keyBox').classList.add('hidden'); $('callMain').classList.remove('hidden'); const _mb=$('callMediaBox'); if(_mb) _mb.classList.add('hidden');
@@ -2683,13 +2708,27 @@ $('btnKeySave').onclick=()=>{ const k=$('gemKey').value.trim(); const el=$('elKe
 $('btnEnd').onclick=closeCall;
 $('btnBasHogaya').onclick=()=>w2BasHogaya('button');
 $('btnMute').onclick=()=>{ call.muted=!call.muted; $('btnMute').classList.toggle('muted',call.muted); if(call.stream) call.stream.getAudioTracks().forEach(t=>t.enabled=!call.muted); callStatus(call.muted?'Mute — mic band hai':'Live — bolo, main sun raha hoon'); };
-$('btnSpk').onclick=()=>{ $('callCaption').scrollIntoView(); };
+/* Speaker REAL toggle: Gemini playback outAn -> spkGain -> destination (gain 1 / 0.12),
+   ElevenLabs elAudio.volume bhi. NOTE: ye playback-level toggle hai — native earpiece
+   routing web se mumkin nahi; us ke liye BadshahBridge.setSpeakerphone chahiye (src-android,
+   is round mein out of scope — report mein limitation likhi hai). */
+$('btnSpk').onclick=()=>{ call.speakerOn=!call.speakerOn; const _g=call.speakerOn?1:0.12; if(call.spkGain){ try{ call.spkGain.gain.value=_g; }catch(e){} } if(call.elAudio){ try{ call.elAudio.volume=_g; }catch(e){} } $('btnSpk').classList.toggle('spk-on',call.speakerOn); callStatus(call.speakerOn?'Speaker on — awaaz speaker par':'Speaker off — awaaz halki (earpiece ke liye app update chahiye)'); };
+/* ----- Calls Mode fix round 2 (D-02): legacy tool deck lives behind "More tools".
+   Deck stays fully mounted + functional, just hidden from the first screen, so the
+   call screen matches the mock. Toggle only flips visibility; the call keeps running.
+   closeCallDeck() runs from openCall()/closeCall() so every call starts mock-clean. ----- */
+window.toggleCallDeck=function(){ const d=$('callDeck'); const b=$('btnMoreTools'); if(!d||!b) return false; const open=d.classList.toggle('cm-deck-open'); d.hidden=!open; b.setAttribute('aria-expanded',open?'true':'false'); b.innerHTML=open?'▲ Less tools':'••• More tools'; if(open){ requestAnimationFrame(()=>{ try{ d.scrollIntoView({block:'nearest'}); }catch(e){} }); } else { const v=$('callView'); if(v) v.scrollTop=0; } return open; };
+window.closeCallDeck=function(){ const d=$('callDeck'); const b=$('btnMoreTools'); if(!d) return; d.classList.remove('cm-deck-open'); d.hidden=true; if(b){ b.setAttribute('aria-expanded','false'); b.innerHTML='••• More tools'; } };
+$('btnMoreTools').onclick=()=>window.toggleCallDeck();
 /* ----- v7.8.1: call timer + minimize-to-bar (ported from v7.8.0 — call isi screen ka overlay hai, alag page nahi) ----- */
 function fmtCallTime(s){ const m=Math.floor(s/60), ss=s%60; return (m<10?'0':'')+m+':'+(ss<10?'0':'')+ss; }
-function startCallTimer(){ call.startedAt=Date.now(); const t=$('callTimer'); if(t) t.textContent='00:00'; if(call.timerT) clearInterval(call.timerT); call.timerT=setInterval(()=>{ const el=$('callTimer'); if(el && call.on) el.textContent=fmtCallTime(Math.floor((Date.now()-call.startedAt)/1000)); },1000); }
-function stopCallTimer(){ if(call.timerT){ clearInterval(call.timerT); call.timerT=null; } const t=$('callTimer'); if(t) t.textContent='00:00'; }
-function minimizeCall(){ if(!call.on) return; call.minimized=true; $('callView').classList.add('hidden'); const bar=$('callMiniBar'); if(bar){ bar.classList.remove('hidden'); const st=$('cmbStatus'); if(st) st.textContent=call.muted?(window.v78T?window.v78T('mutedWord'):'Muted'):(window.v78T?window.v78T('listening'):'Listening...'); } liveLog('call minimized — call chalti rahegi', liveDiag()); }
-function restoreCall(){ if(!call.on) return; call.minimized=false; const bar=$('callMiniBar'); if(bar) bar.classList.add('hidden'); $('callView').classList.remove('hidden'); }
+function startCallTimer(){ call.startedAt=Date.now(); if(call.timerT) clearInterval(call.timerT); call.timerT=setInterval(()=>{ if(!call.on) return; const _tt=fmtCallTime(Math.floor((Date.now()-call.startedAt)/1000)); if(call.live){ const _cs=$('callStatus'); if(_cs) _cs.textContent=_tt; } },1000); }
+/* Calls Mode: 'Calling...' -> LIVE CALL TIMER. Sirf pehli dafa connect par timer restart
+   (dobara connect/reconnect par ginti chalti rehti hai). */
+function bhCallLive(){ if(!call.on||call.live) return; call.live=true; startCallTimer(); }
+function stopCallTimer(){ if(call.timerT){ clearInterval(call.timerT); call.timerT=null; } call.live=false; const s=$('callStatus'); if(s) s.textContent='Calling...'; }
+function minimizeCall(){ if(!call.on) return; call.minimized=true; document.body.classList.remove('call-open'); $('callView').classList.add('hidden'); const bar=$('callMiniBar'); if(bar){ bar.classList.remove('hidden'); const st=$('cmbStatus'); if(st) st.textContent=call.muted?(window.v78T?window.v78T('mutedWord'):'Muted'):(window.v78T?window.v78T('listening'):'Listening...'); } liveLog('call minimized — call chalti rahegi', liveDiag()); }
+function restoreCall(){ if(!call.on) return; call.minimized=false; document.body.classList.add('call-open'); const bar=$('callMiniBar'); if(bar) bar.classList.add('hidden'); $('callView').classList.remove('hidden'); }
 window.minimizeCall=minimizeCall; window.restoreCall=restoreCall;
 $('btnMinCallTop').onclick=minimizeCall;
 (function(){ const bar=$('callMiniBar'); if(!bar) return;
@@ -2698,7 +2737,7 @@ $('btnMinCallTop').onclick=minimizeCall;
   const cht=$('cmbChat'); if(cht) cht.onclick=e=>{ e.stopPropagation(); minimizeCall(); try{ showView('chat'); }catch(err){} };
   const end=$('cmbEnd'); if(end) end.onclick=e=>{ e.stopPropagation(); closeCall(); };
 })();
-function closeCall(){ const _rf2=$('rgbFrame'); if(_rf2) _rf2.classList.remove('on'); stopCallTimer(); call.minimized=false; const _mb9=$('callMiniBar'); if(_mb9) _mb9.classList.add('hidden'); if(call.screenOn) toggleScreen(); if(call.camOn) toggleCam(); call.on=false; if(window.__callLog&&window.__callLog.length>1&&window.__bhSaveCallLog){ try{ window.__bhSaveCallLog(window.__callLog); }catch(e){} } window.__callLog=[]; if(window.BadshahBridge && BadshahBridge.setChromeTheme){ try{ BadshahBridge.setChromeTheme('light'); }catch(e){} } stopEngine(); stopAudio(); $('callView').classList.add('hidden'); if(window.BadshahBridge && BadshahBridge.micRelease){ try{ BadshahBridge.micRelease(); }catch(e){} } }
+function closeCall(){ if(window.closeCallDeck) window.closeCallDeck(); const _rf2=$('rgbFrame'); if(_rf2) _rf2.classList.remove('on'); stopCallTimer(); call.minimized=false; document.body.classList.remove('call-open'); const _cv=document.querySelector('#mainEl .view.on'); const _vt=_cv?VIEWTAB[_cv.id.replace('v-','')]:null; document.querySelectorAll('#tabbar button').forEach(b=>b.classList.toggle('on', b.dataset.tab===(_vt||'home'))); const _mb9=$('callMiniBar'); if(_mb9) _mb9.classList.add('hidden'); if(call.screenOn) toggleScreen(); if(call.camOn) toggleCam(); call.on=false; if(window.__callLog&&window.__callLog.length>1&&window.__bhSaveCallLog){ try{ window.__bhSaveCallLog(window.__callLog); }catch(e){} } window.__callLog=[]; if(window.BadshahBridge && BadshahBridge.setChromeTheme){ try{ BadshahBridge.setChromeTheme('light'); }catch(e){} } stopEngine(); stopAudio(); $('callView').classList.add('hidden'); if(window.BadshahBridge && BadshahBridge.micRelease){ try{ BadshahBridge.micRelease(); }catch(e){} } }
 /* ----- Screen share ----- */
 function bhSendFrame(b64){ if(call.screenOn && call.engine==='gemini' && call.ws && call.ws.readyState===1){ try{ call.ws.send(JSON.stringify({realtimeInput:{video:{mimeType:'image/jpeg',data:b64}}})); }catch(e){} } }
 window.__bhScreenFrame=function(b64){ bhSendFrame(b64); };
@@ -2975,7 +3014,7 @@ async function startEngine(){
     call.elHist=[]; call.elBuf=[]; call.elSpeech=false; call.elBusy=true;
     callStatus('ElevenLabs mode — sending greeting…');
     try{ await elSpeak('Assalam o Alaikum! Main BADSHAH hoon. Bolo dost, kya kar sakta hoon tumhare liye?'); }catch(e){}
-    call.elBusy=false; if(call.on) callStatus('ElevenLabs Live — speak, I am listening');
+    call.elBusy=false; if(call.on){ callStatus('ElevenLabs Live — speak, I am listening'); bhCallLive(); }
   }
 }
 /* ----- Phone Control: Gemini Live function calling ----- */
@@ -3180,7 +3219,7 @@ function connectGemini(){
   async function handleLiveMessage(ev, ws){
     let data; try{ data=JSON.parse(typeof ev.data==='string'?ev.data:await ev.data.text()); }catch(e){ return; }
     call.lastServerMsgAt=Date.now(); /* v7.8.3 A3: har server message liveness stamp */
-    if(data.setupComplete){ gotSetup=true; call.failedResumes=0; call.setupReady=true; call.diag.lastFrameAt=Date.now(); callStatus('Gemini Live — speak, I am listening'); call.retries=0; startLiveness(); liveLog('setupComplete — ab mic frames server ko jayenge', liveDiag());
+    if(data.setupComplete){ gotSetup=true; call.failedResumes=0; call.setupReady=true; call.diag.lastFrameAt=Date.now(); callStatus('Gemini Live — speak, I am listening'); bhCallLive(); call.retries=0; startLiveness(); liveLog('setupComplete — ab mic frames server ko jayenge', liveDiag());
       if(!call.greeted){ call.greeted=true; try{ ws.send(JSON.stringify({clientContent:{turns:[{role:'user',parts:[{text:'(The call just connected. Greet me warmly right now, speak first, and ask how you can help.)'}]}],turnComplete:true}})); }catch(e){} }
     }
     if(data.sessionResumptionUpdate && data.sessionResumptionUpdate.resumable) call.handle=data.sessionResumptionUpdate.newHandle;
@@ -3239,8 +3278,11 @@ function playPcm(b64){
   const s=ac.createBufferSource(); s.buffer=buf;
   /* v7.8.2: agar outAn kisi purane/band AudioContext ka reh gaya ho to gira do —
      cross-context connect hamesha throw karta hai (Fault-1 ki jad yahi thi) */
-  if(call.outAn && call.outAn.context!==ac){ try{ call.outAn.disconnect(); }catch(e){} call.outAn=null; }
-  if(!call.outAn){ try{ call.outAn=ac.createAnalyser(); call.outAn.fftSize=256; call.outAn.connect(ac.destination); }catch(e){} }
+  if(call.outAn && call.outAn.context!==ac){ try{ call.outAn.disconnect(); }catch(e){} call.outAn=null; call.spkGain=null; }
+  if(!call.outAn){ try{ call.outAn=ac.createAnalyser(); call.outAn.fftSize=256; }catch(e){} }
+  /* Calls Mode speaker toggle: playback outAn -> spkGain -> destination (gain 1 = speaker on, 0.12 = off/halki). */
+  if(call.outAn && !call.spkGain){ try{ call.spkGain=ac.createGain(); call.spkGain.gain.value=(call.speakerOn===false?0.12:1); call.outAn.connect(call.spkGain); call.spkGain.connect(ac.destination); }catch(e){ call.spkGain=null; } }
+  if(call.outAn && !call.spkGain){ try{ call.outAn.connect(ac.destination); }catch(e){} }
   try{ if(call.outAn) s.connect(call.outAn); else s.connect(ac.destination); }
   catch(e){ try{ s.connect(ac.destination); }catch(e2){} }
   if(call.sources.length===0){ call.playStartAt=Date.now(); call.lastSrcEndAt=Date.now(); }
@@ -3293,7 +3335,7 @@ async function elSpeak(text){
   const blob=await r.blob();
   const url=URL.createObjectURL(blob);
   if(call.elAudio){ try{call.elAudio.pause()}catch(e){} }
-  const a=new Audio(url); call.elAudio=a;
+  const a=new Audio(url); call.elAudio=a; try{ a.volume=(call.speakerOn===false?0.12:1); }catch(e){}
   await new Promise(res=>{ a.onended=res; a.onerror=res; a.play().catch(res); });
   URL.revokeObjectURL(url);
 }
@@ -3326,6 +3368,7 @@ function stopAudio(){
      baghair dusri call kabhi kaam nahi karti thi. Ab poora teardown: */
   try{ if(call.outAn) call.outAn.disconnect(); }catch(e){}
   call.outAn=null;
+  call.spkGain=null;
   call._lastIn=''; call._lastOut='';
   try{ call.stream&&call.stream.getTracks().forEach(t=>t.stop()); }catch(e){}
   try{ call.ac&&call.ac.close(); }catch(e){}
@@ -3984,7 +4027,7 @@ function showView(v){
   if(v==='account') fillAccount();
 }
 window.showView=showView;
-document.querySelectorAll('#tabbar button').forEach(b=>{ b.onclick=()=>{ const t=b.dataset.tab; if(t==='call'){ openCallSmart(); } else if(t==='more'){ const m=$('btnMore'); if(m) m.click(); } else showView(t); }; });
+document.querySelectorAll('#tabbar button').forEach(b=>{ b.onclick=()=>{ const t=b.dataset.tab; if(t==='call'){ if(typeof call!=='undefined'&&call.on){ restoreCall(); } else openCallSmart(); } else { if(typeof call!=='undefined'&&call.on&&!call.minimized){ minimizeCall(); } if(t==='more'){ const m=$('btnMore'); if(m) m.click(); } else showView(t); } }; }); /* Calls Mode: tabbar call screen par bhi nazar aata hai (body.call-open) — tab dabane par call minimize ho kar navigate hoti hai, band nahi hoti */
 /* ---- v7.9.0 Website Mode: chip + search filter (tiles only, no new routes) ---- */
 (function(){ const chips=document.querySelectorAll('#webChips .catchip'); const tiles=document.querySelectorAll('#webTiles .webtile'); const q=$('webSearch');
   function apply(){ const cat=(document.querySelector('#webChips .catchip.on')||{}).dataset?.cat||'all'; const term=(q&&q.value||'').toLowerCase();
@@ -4519,7 +4562,7 @@ const EMOTES=[
 
 /* ================= v7.1 AVATAR MOTION (call: awaaz ke saath harkat) ================= */
 (function(){
-  const stage=document.querySelector('#callView .stage'); if(!stage) return;
+  const stage=document.querySelector('#callView .cm-hero'); if(!stage) return; /* Calls Mode: speaking/listening classes ab naye portrait row par lagti hain (purani #callStage hata di gayi) */
   const photo=$('callPhoto'); const buf=new Uint8Array(128); let wasOn=false;
   function lvl(an){ if(!an) return 0; try{ an.getByteFrequencyData(buf); let s=0; for(let i=0;i<buf.length;i++) s+=buf[i]; return Math.min(1,s/buf.length/110); }catch(e){ return 0; } }
   setInterval(()=>{
@@ -4812,7 +4855,8 @@ window.applyLook=function(){
   const CT=lkGet('calltheme', LOOK.callThemes); const cv=$('callView');
   window.__ctA=CT.a; window.__ctB=CT.b; window.__ctC=CT.c;
   if(cv){ cv.style.setProperty('--ct-a', CT.a); cv.style.setProperty('--ct-b', CT.b); cv.style.setProperty('--ct-c', CT.c); }
-  const CF=lkGet('callframe', LOOK.callFrames); const st=$('callStage'); if(st){ if(CF.id==='neon') st.removeAttribute('data-cf'); else st.setAttribute('data-cf', CF.id); }
+  /* Calls Mode fix round 2 (D-05): the old #callStage callframe lines are gone —
+     #callStage no longer exists, so lkGet('callframe') had no element to style. */
   const HT=lkGet('chattheme', LOOK.chatThemes);
   if(HT.id==='off'){ document.body.classList.remove('chat-on'); } else { document.body.classList.add('chat-on'); document.body.style.setProperty('--ch-a', HT.a); document.body.style.setProperty('--ch-b', HT.b); }
   const HF=lkGet('chatframe', LOOK.chatFrames); const ms=$('msgs'); if(ms){ if(HF.id==='off') ms.removeAttribute('data-chf'); else ms.setAttribute('data-chf', HF.id); }
@@ -4857,17 +4901,20 @@ window.AVATARS=[
  {id:'rainbow',name:'Rainbow',round:'assets/avatar-bust.png',hero:'assets/character-bust.png',a:'#f43f5e',b:'#22d3ee'}
 ];
 window.avGet=function(){ const id=localStorage.getItem('ba_avatar')||'hero'; if(id==='custom'){ const c=localStorage.getItem('ba_avatar_custom'); if(c) return {id:'custom',name:'Meri Photo',round:c,hero:c,a:'#F3122E',b:'#FF2E45'}; } return AVATARS.find(x=>x.id===id)||AVATARS[0]; };
-window.__avExpr=function(state,scope){ try{ var id=localStorage.getItem('ba_avatar')||'hero'; if(id!=='cartoon') return; var map={idle:'assets/av3d-idle.jpg',listening:'assets/av3d-listen.jpg',thinking:'assets/av3d-think.jpg',speaking:'assets/av3d-talk.jpg'}; var src=map[state]||map.idle; var keys=(scope==='call')?['callAvatar']:['pinAvImg','chatAv']; keys.forEach(function(k){ var el=document.getElementById(k); if(el&&el.getAttribute('src')!==src) el.setAttribute('src',src); }); }catch(e){} };
-setInterval(function(){ try{ var cv=document.getElementById('callView'); if(!cv||cv.classList.contains('hidden')) return; var st=document.getElementById('callStage'); var s2='idle'; if(st&&st.classList.contains('speaking')) s2='speaking'; else if(st&&st.classList.contains('listening')) s2='listening'; window.__avExpr(s2,'call'); if(window.__avVid) window.__avVid(s2,'call'); }catch(e){} }, 700);
+window.__avExpr=function(state,scope){ try{ var id=localStorage.getItem('ba_avatar')||'hero'; if(id!=='cartoon') return; var map={idle:'assets/av3d-idle.jpg',listening:'assets/av3d-listen.jpg',thinking:'assets/av3d-think.jpg',speaking:'assets/av3d-talk.jpg'}; var src=map[state]||map.idle; var keys=(scope==='call')?[]:['pinAvImg','chatAv']; keys.forEach(function(k){ var el=document.getElementById(k); if(el&&el.getAttribute('src')!==src) el.setAttribute('src',src); }); }catch(e){} };
+setInterval(function(){ try{ var cv=document.getElementById('callView'); if(!cv||cv.classList.contains('hidden')) return; var st=document.getElementById('callHero'); var s2='idle'; if(st&&st.classList.contains('speaking')) s2='speaking'; else if(st&&st.classList.contains('listening')) s2='listening'; window.__avExpr(s2,'call'); if(window.__avVid) window.__avVid(s2,'call'); }catch(e){} }, 700);
 window.__avVid=function(state,scope){ try{ if((localStorage.getItem('ba_avatar')||'hero')!=='zinda') return; var fmt='mp4'; try{ var probe=document.createElement('video'); if(probe.canPlayType('video/webm; codecs="vp9"')) fmt='webm'; }catch(e){}
   function drive(vid, st){ if(!vid) return; var want=(st==='speaking')?'assets/avz-talk.'+fmt:'assets/avz-idle.'+fmt; if(vid.getAttribute('data-cur')!==want){ vid.setAttribute('data-cur', want); vid.src=want; } var pr=vid.play(); if(pr&&pr.catch) pr.catch(function(){}); }
-  if(scope==='call'){ drive(document.getElementById('callAvVid'), state); } else { drive(document.getElementById('pinAvVid'), state); drive(document.getElementById('chatAvVid'), state); }
+  /* Calls Mode fix round 2 (D-05): the call-scope #callAvVid drive is gone — the
+     element was removed with the old call stage, so drive(null) was a no-op. */
+  if(scope==='call'){ return; } else { drive(document.getElementById('pinAvVid'), state); drive(document.getElementById('chatAvVid'), state); }
 }catch(e){} };
 window.applyAvatar=function(){
   const A=avGet(); window.__avImg=A.round; window.__avHero=A.hero;
   try{ document.body.classList.toggle('av-zinda', A.id==='zinda'); document.body.classList.toggle('av-hero', A.id==='hero'); if(A.id!=='zinda'){ document.querySelectorAll('.avvid').forEach(function(v){ try{ v.pause(); }catch(e){} }); } if(window.__avVid) window.__avVid('idle','chat'); }catch(e){}
-  document.querySelectorAll('img').forEach(im=>{ const src=im.getAttribute('src')||''; if(im.id==='callAvatar') return; if(im.hasAttribute('data-avimg')||src.endsWith('avatar-bust.png')||im.id==='whoImg'){ im.setAttribute('data-avimg','1'); im.src=A.round; } });
-  const ca=$('callAvatar'); if(ca) ca.src=A.hero;
+  document.querySelectorAll('img').forEach(im=>{ const src=im.getAttribute('src')||''; if(im.hasAttribute('data-avimg')||src.endsWith('avatar-bust.png')||im.id==='whoImg'){ im.setAttribute('data-avimg','1'); im.src=A.round; } });
+  /* Calls Mode fix round 2 (D-05): the #callAvatar line is gone — no such img exists
+     any more, so the null-guarded ca.src assignment could never run. */
   const _st=$('chatAv'); if(_st) _st.src=A.hero;
   const cv=$('callView'); if(cv) cv.style.setProperty('--av-a', A.a);
 };
@@ -5170,7 +5217,7 @@ document.addEventListener('DOMContentLoaded',()=>{ const y=$('ptYes'), n=$('ptNo
     if(typeof call==='undefined'||!call.on){ if(W) ctx.clearRect(0,0,W,H); return; }
     if(!W) size();
     tick++;
-    const st=$('callStage'); const speaking=st&&st.classList.contains('speaking'); const listening=st&&st.classList.contains('listening');
+    const st=document.getElementById('callHero'); const speaking=st&&st.classList.contains('speaking'); const listening=st&&st.classList.contains('listening');
     const cA=window.__ctA||'#F3122E', cB=window.__ctB||'#FF2E45', cC=window.__ctC||'#F6C445';
     let an=(speaking&&call.outAn)?call.outAn:(call.analyser||call.outAn);
     let live=false;
@@ -5196,6 +5243,54 @@ document.addEventListener('DOMContentLoaded',()=>{ const y=$('ptYes'), n=$('ptNo
   requestAnimationFrame(frame);
 })();
 
+
+/* ===== Calls Mode (v2 mock): LIVE side waveform bars — v7.6 wave ka hi analyser + formula =====
+   Dono taraf ke bars wahi audio parhte hain (speaking: call.outAn, warna call.analyser);
+   call band ho to canvas saaf (v7.6 jaisa). Idle shimmer bhi v7.6 wala formula hai — koi fake animation nahi. */
+(function(){
+  var L=document.getElementById('callWaveL'), R=document.getElementById('callWaveR');
+  if(!L||!R) return;
+  var cL=L.getContext('2d'), cR=R.getContext('2d');
+  var data=new Uint8Array(128), smL=[0,0,0,0,0], smR=[0,0,0,0,0], tick=0;
+  function draw(ctx, W, H, sm, mirror, speaking, listening, live, an){
+    ctx.clearRect(0,0,W,H);
+    var bars=5, gap=2, bw=(W-gap*(bars-1))/bars;
+    for(var i=0;i<bars;i++){
+      var bi=mirror?(bars-1-i):i;
+      var dC=Math.abs(bi-2)/2; /* 0 centre -> 1 edges */
+      var fi=Math.floor((1-dC)*26)+2;
+      var v=an?(data[fi]/255):0;
+      if(!live) v=0.17+0.10*Math.sin(tick/16-dC*5); /* v7.6 idle shimmer */
+      v=Math.max(0.05, v*(1-dC*0.35));
+      sm[bi]+=(v-sm[bi])*0.35;
+      var hh=Math.max(4, sm[bi]*(H-8));
+      var x=i*(bw+gap), y=(H-hh)/2;
+      var g=ctx.createLinearGradient(0,y,0,y+hh);
+      if(speaking){ g.addColorStop(0,'#F6C445'); g.addColorStop(0.55,'#FF2E45'); g.addColorStop(1,'#F3122E'); }
+      else if(listening){ g.addColorStop(0,'#F3122E'); g.addColorStop(0.55,'#FF2E45'); g.addColorStop(1,'#F6C445'); }
+      else { g.addColorStop(0,'#FF2E45'); g.addColorStop(0.55,'#F3122E'); g.addColorStop(1,'#FF2E45'); }
+      ctx.fillStyle=g;
+      ctx.beginPath();
+      if(ctx.roundRect){ ctx.roundRect(x,y,bw,hh,2); } else { ctx.rect(x,y,bw,hh); }
+      ctx.fill();
+    }
+  }
+  function frame(){
+    requestAnimationFrame(frame);
+    if(typeof call==='undefined'||!call.on){ cL.clearRect(0,0,L.width,L.height); cR.clearRect(0,0,R.width,R.height); return; }
+    tick++;
+    var hero=document.getElementById('callHero');
+    var speaking=hero&&hero.classList.contains('speaking');
+    var listening=hero&&hero.classList.contains('listening');
+    var an=(speaking&&call.outAn)?call.outAn:(call.analyser||call.outAn);
+    var live=false;
+    if(an){ try{ an.getByteFrequencyData(data); for(var k=0;k<24;k++){ if(data[k]>14){ live=true; break; } } }catch(e){} }
+    draw(cL, L.width, L.height, smL, false, speaking, listening, live, an);
+    draw(cR, R.width, R.height, smR, true, speaking, listening, live, an);
+  }
+  requestAnimationFrame(frame);
+})();
+
 /* ===== v7.5: Call screen — Stonic-style state chip + panels (asli halat se) ===== */
 (function(){
   const chip=$('callStateChip'); if(!chip) return;
@@ -5203,13 +5298,14 @@ document.addEventListener('DOMContentLoaded',()=>{ const y=$('ptYes'), n=$('ptNo
   function setChip(s, txt){ if(lastS===s) return; lastS=s; chip.dataset.s=s; chip.textContent=txt; }
   setInterval(()=>{
     let on=false; try{ on=!!(typeof call!=='undefined'&&call.on); }catch(e){}
-    const st=$('callStage');
+    const st=document.getElementById('callHero');
     if(!on){ filled=false; setChip('idle','READY'); return; }
     if(!filled){ filled=true;
       const m=$('cpMem'); if(m) m.textContent=(typeof MEMS!=='undefined'?MEMS.length:0)+' memories';
       const v=$('cpVoice'); if(v){ try{ v.textContent=selVoice()||'Charon'; }catch(e){} }
       const ec=$('callEngineChip'); if(ec){ try{ ec.textContent=(call.engine==='eleven')?'ELEVENLABS':'GEMINI LIVE'; }catch(e){} }
-      const a=$('cpAgent'); if(a&&typeof agFetch==='function'){ agFetch('/api/agent/status').then(s=>{ a.textContent=(s&&s.codespace&&s.codespace.found)?(s.codespace.state==='Available'?'ON':'OFF'):'—'; }).catch(()=>{ a.textContent='—'; }); }
+      /* Calls Mode fix round 2 (D-05): the #cpAgent line is gone — no such element
+         exists, so the null-guarded agFetch('/api/agent/status') call could never run. */
     }
     if(st&&st.classList.contains('speaking')) setChip('speaking','SPEAKING');
     else if(st&&st.classList.contains('listening')) setChip('listening','LISTENING');
