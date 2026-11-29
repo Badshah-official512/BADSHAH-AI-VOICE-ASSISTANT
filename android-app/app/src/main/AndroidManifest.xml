@@ -116,6 +116,19 @@
             android:exported="false"
             android:foregroundServiceType="dataSync" />
 
+        <!-- v7.9.0 Wave 2 Team A (#18/#48): routine alarms + boot reschedule.
+             RECEIVE_BOOT_COMPLETED pehle se declared hai; koi naya permission nahi. -->
+        <receiver
+            android:name=".core.RoutineAlarmReceiver"
+            android:exported="false" />
+        <receiver
+            android:name=".core.RoutineBootReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+            </intent-filter>
+        </receiver>
+
         <meta-data android:name="com.google.firebase.messaging.default_notification_channel_id" android:value="badshah_updates" />
     </application>
 </manifest>

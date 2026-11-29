@@ -19,6 +19,8 @@ import android.view.accessibility.AccessibilityNodeInfo
 import java.io.ByteArrayOutputStream
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
+import org.json.JSONArray
+import org.json.JSONObject
 
 /**
  * v7.2 Accessibility Control (user decision 2026-11-21): user apni marzi se
@@ -82,7 +84,29 @@ class BadshahAccessibilityService : AccessibilityService() {
         instance = this
     }
 
-    override fun onAccessibilityEvent(event: AccessibilityEvent?) { }
+    override fun onAccessibilityEvent(event: AccessibilityEvent?) {
+        // v7.9.0 Wave 3 Team D (#17): forward demo events to the skill recorder.
+        val ev = event ?: return
+        SkillLearningRecorder.current?.let { rec ->
+            when (ev.eventType) {
+                AccessibilityEvent.TYPE_VIEW_CLICKED -> {
+                    val anchor = ev.source?.text?.toString()
+                        ?: ev.source?.contentDescription?.toString()
+                    rec.onEvent("click", anchor, null, false)
+                }
+                AccessibilityEvent.TYPE_VIEW_TEXT_CHANGED -> {
+                    val node = ev.source
+                    val isPassword = node?.isPassword == true
+                    val anchor = node?.text?.toString()
+                        ?: node?.contentDescription?.toString()
+                    // TYPE_VIEW_TEXT_CHANGED fires per keystroke; the recorder keeps
+                    // only the final text per field (see SkillRecorder.onEvent).
+                    rec.onEvent("text", anchor, ev.text?.joinToString("") , isPassword)
+                }
+                AccessibilityEvent.TYPE_VIEW_SCROLLED -> rec.onEvent("scroll", null, null, false)
+            }
+        }
+    }
     override fun onInterrupt() { }
     override fun onDestroy() {
         if (instance === this) instance = null
@@ -268,6 +292,170 @@ class BadshahAccessibilityService : AccessibilityService() {
         try { collectTexts(r, out) } catch (e: Exception) { }
         val joined = out.distinct().joinToString(" | ")
         return if (joined.length > 1500) joined.substring(0, 1500) else joined
+    }
+
+    /* ----- v7.9.0 Wave 2 Team A (#11/#12/#13 + R1 ladder) -----
+       Har send/submit ke liye web layer mein per-action "haan" chahiye hota hai.
+       Native side us "haan" ko `confirmed` flag se enforce karta hai:
+       confirmed != "yes" ho to "need-confirm" wapas milta hai — kabhi khamoshi
+       se send/submit nahi hota. Form-fill sirf bharta hai, submit nahi karta
+       (submit alag verb hai, alag "haan" ke saath). Ticket-booking verbs
+       (#14, Wave 3) yahan NAHI hain — submitForm generic form submit hai.
+       Har mutating verb actionLog mein likha jata hai (sirf is phone par,
+       aakhri 50 actions) taake ladder UI audit trail dikha sake. */
+    private val actionLog = ArrayDeque<JSONObject>()
+    @Synchronized private fun logAction(verb: String, detail: String, result: String) {
+        try {
+            val o = JSONObject()
+            o.put("at", System.currentTimeMillis())
+            o.put("verb", verb)
+            o.put("detail", detail.take(200))
+            o.put("result", result)
+            actionLog.addLast(o)
+            while (actionLog.size > 50) actionLog.removeFirst()
+        } catch (e: Exception) { }
+    }
+    /** Aakhri actions JSON array ke tor par (ladder/audit UI ke liye). */
+    fun lastActionsJson(): String {
+        return try {
+            val arr = JSONArray()
+            synchronized(actionLog) { for (o in actionLog) arr.put(o) }
+            arr.toString()
+        } catch (e: Exception) { "[]" }
+    }
+
+    private fun setNodeText(node: AccessibilityNodeInfo, value: String): Boolean {
+        return try {
+            node.performAction(AccessibilityNodeInfo.ACTION_FOCUS)
+            val args = Bundle()
+            args.putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, value)
+            if (node.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, args)) true
+            else {
+                val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                cm.setPrimaryClip(ClipData.newPlainText("badshah", value))
+                node.performAction(AccessibilityNodeInfo.ACTION_PASTE)
+            }
+        } catch (e: Exception) { false }
+    }
+
+    /** Kisi editable field ka label dhoondho: hint, content-description,
+        ya parent ke pehle text wale child se. */
+    private fun fieldLabel(n: AccessibilityNodeInfo?): String {
+        if (n == null) return ""
+        val hint = try { n.hintText?.toString() } catch (e: Exception) { null }
+        if (!hint.isNullOrBlank()) return hint
+        val desc = n.contentDescription?.toString()
+        if (!desc.isNullOrBlank()) return desc
+        val parent = n.parent
+        if (parent != null) {
+            for (i in 0 until parent.childCount) {
+                val sib = parent.getChild(i) ?: continue
+                if (sib === n) break
+                val t = sib.text?.toString()?.trim()
+                if (!t.isNullOrEmpty()) return t
+            }
+        }
+        return ""
+    }
+
+    private fun collectEditables(n: AccessibilityNodeInfo?, out: ArrayList<AccessibilityNodeInfo>) {
+        if (n == null) return
+        if (n.isEditable) out.add(n)
+        for (i in 0 until n.childCount) collectEditables(n.getChild(i), out)
+    }
+
+    private fun findClickableByLabels(labels: Set<String>): AccessibilityNodeInfo? {
+        val r = root() ?: return null
+        val hits = ArrayList<AccessibilityNodeInfo>()
+        collectByTextAny(r, labels, hits)
+        for (node in hits) {
+            var cur: AccessibilityNodeInfo? = node
+            while (cur != null) {
+                if (cur.isClickable) return cur
+                cur = cur.parent
+            }
+        }
+        return null
+    }
+
+    private fun collectByTextAny(n: AccessibilityNodeInfo?, labels: Set<String>, out: ArrayList<AccessibilityNodeInfo>) {
+        if (n == null) return
+        val t = (n.text?.toString() ?: "").lowercase().trim()
+        val d = (n.contentDescription?.toString() ?: "").lowercase().trim()
+        if (labels.any { it == t || it == d || t.contains(it) || d.contains(it) }) out.add(n)
+        for (i in 0 until n.childCount) collectByTextAny(n.getChild(i), labels, out)
+    }
+
+    /**
+     * Form-fill (#13). fieldsJson = '[{"label":"Naam","value":"Zain"}, ...]'.
+     * Sirf bharta hai — submit NAHI karta. Har field ka label screen par
+     * dhoondha jata hai; jo field na mile wo "missed" mein gin-ti hai.
+     * Wapas: "ok:N" (sab bhar gaye), "partial:FILLED/TOTAL", "noinput", "fail".
+     */
+    fun formFill(fieldsJson: String, confirmed: String): String {
+        if (confirmed != "yes") return "need-confirm"
+        val r = root() ?: return "fail"
+        return try {
+            val arr = JSONArray(fieldsJson)
+            if (arr.length() == 0 || arr.length() > 30) return "fail"
+            val fields = ArrayList<Pair<String, String>>()
+            for (i in 0 until arr.length()) {
+                val o = arr.getJSONObject(i)
+                val label = o.optString("label", "").trim()
+                val value = o.optString("value", "")
+                if (label.isEmpty() || value.isEmpty()) continue
+                fields.add(label to value)
+            }
+            if (fields.isEmpty()) return "fail"
+            val editables = ArrayList<AccessibilityNodeInfo>()
+            collectEditables(r, editables)
+            var filled = 0
+            for ((label, value) in fields) {
+                val q = label.lowercase()
+                // Sirf label match par bharo — positional fallback NAHI:
+                // ghalat field mein ghalat value bharna mis-fill hai (R1).
+                val node = editables.firstOrNull {
+                    val l = fieldLabel(it).lowercase()
+                    l.isNotEmpty() && (l == q || l.contains(q) || q.contains(l))
+                }
+                if (node != null && setNodeText(node, value)) filled++
+            }
+            val res = if (filled == fields.size) "ok:$filled" else "partial:$filled/${fields.size}"
+            logAction("form-fill", "fields=${fields.size}", res)
+            res
+        } catch (e: Exception) { "fail" }
+    }
+
+    private val SUBMIT_LABELS = setOf(
+        "submit", "save", "send", "confirm", "register", "apply", "continue",
+        "jama karo", "jama karen", "bhejo", "bhej do", "save karo", "tasdeeq karo", "aagay"
+    )
+    private val SEND_LABELS = setOf("send", "bhejo", "bhej do", "send message", "message bhejo")
+
+    /**
+     * Generic form submit (#13) — sirf tab jab confirmed == "yes".
+     * Booking/payment wale submit (#14, Wave 3) is verb se NAHI hote:
+     * un ke liye alag confirmation sheet + provider flow chahiye.
+     */
+    fun submitForm(confirmed: String): String {
+        if (confirmed != "yes") return "need-confirm"
+        val node = try { findClickableByLabels(SUBMIT_LABELS) } catch (e: Exception) { null }
+            ?: return "notfound".also { logAction("form-submit", "", "notfound") }
+        val res = try { if (node.performAction(AccessibilityNodeInfo.ACTION_CLICK)) "ok" else "fail" }
+            catch (e: Exception) { "fail" }
+        logAction("form-submit", "", res)
+        return res
+    }
+
+    /** Send button dabana (#11) — sirf tab jab confirmed == "yes". */
+    fun pressSend(confirmed: String): String {
+        if (confirmed != "yes") return "need-confirm"
+        val node = try { findClickableByLabels(SEND_LABELS) } catch (e: Exception) { null }
+            ?: return "notfound".also { logAction("press-send", "", "notfound") }
+        val res = try { if (node.performAction(AccessibilityNodeInfo.ACTION_CLICK)) "ok" else "fail" }
+            catch (e: Exception) { "fail" }
+        logAction("press-send", "", res)
+        return res
     }
 
     private fun collectTexts(n: AccessibilityNodeInfo?, out: ArrayList<String>) {

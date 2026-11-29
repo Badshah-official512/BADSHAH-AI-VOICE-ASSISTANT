@@ -13,6 +13,9 @@ import android.media.projection.MediaProjectionManager
 import android.util.Base64
 import androidx.activity.result.contract.ActivityResultContracts
 import dev.pages.badshah222ai.core.BadshahAccessibilityService
+import dev.pages.badshah222ai.core.SkillLearning
+import dev.pages.badshah222ai.core.SkillLearningRecorder
+import dev.pages.badshah222ai.core.SkillLearningRecorderPending
 import dev.pages.badshah222ai.core.CallService
 import dev.pages.badshah222ai.core.FloatingOrbService
 import dev.pages.badshah222ai.core.ScreenShareService
@@ -59,6 +62,10 @@ import androidx.credentials.GetCredentialRequest
 import com.google.android.libraries.identity.googleid.GetGoogleIdOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import dev.pages.badshah222ai.core.AgentService
+import dev.pages.badshah222ai.core.CallAnswerPolicy
+import dev.pages.badshah222ai.core.EmergencyHelper
+import dev.pages.badshah222ai.core.RoutineScheduler
+import dev.pages.badshah222ai.core.SelfHealing
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -127,6 +134,21 @@ class MainActivity : ComponentActivity() {
         private const val REQ_ONE = 48
         private const val REQ_MIC_PRE = 44
         @Volatile var appInForeground = false
+        // v7.9.0 Wave 2 Team A (#18/#48): routine notification/alarm se app khula ho
+        // to WebView w2PendingRoutine() se routine id/name parh kar steps dikhata hai.
+        @Volatile var pendingRoutineId: String? = null
+        @Volatile var pendingRoutineName: String? = null
+    }
+
+    /** Routine intent extras pakdo (onCreate + onNewIntent — singleTop). */
+    private fun captureRoutineIntent(intent: Intent?) {
+        try {
+            val id = intent?.getStringExtra(RoutineScheduler.EXTRA_ROUTINE_ID)
+            if (!id.isNullOrBlank()) {
+                pendingRoutineId = id
+                pendingRoutineName = intent.getStringExtra(RoutineScheduler.EXTRA_ROUTINE_NAME) ?: ""
+            }
+        } catch (e: Exception) { }
     }
 
     // v7.8.3 A9: REAL audio-focus listener (v7.8.2 registered an empty one).
@@ -253,6 +275,7 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        captureRoutineIntent(intent)
     }
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -260,6 +283,7 @@ class MainActivity : ComponentActivity() {
         installSplashScreen()
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        captureRoutineIntent(intent)
         AgentService.start(this)
 
         web = WebView(this).apply {
@@ -703,6 +727,170 @@ class MainActivity : ComponentActivity() {
         fun a11yScreenshot(): String {
             val s = BadshahAccessibilityService.instance ?: return "off"
             return s.screenshotBase64()
+        }
+
+        /* ----- v7.9.0 Wave 2 Team A bridge additions (minimal, permission-gated) -----
+           - w2FormFill / w2SubmitForm / w2PressSend: R1 — confirmed=="yes" ke baghair
+             native side "need-confirm" deta hai; "haan" sirf web confirm sheet se aati hai.
+           - w2SelfHeal / w2ClearOwnCache: #15 — sirf apni app ka cache; koi per-app data nahi.
+           - w2RoutineSchedule / w2WorkStatus / w2PendingRoutine: #18/#48.
+           - w2EmergencyLocation / w2MedicalCard / w2MedicalSave / w2DialEmergency: #20.
+             SMS yahan NAHI hai (decision open).
+           - w2CallPolicy / w2CallPolicySave / w2CallPolicyDecide: #3 native policy hook.
+             Voice hamesha "assistant" — clone Wave 3 (#2) tak nahi.
+           Koi bhi method throw nahi karta; service off ho to "off"/"fail"/"{}" wapas. */
+        @JavascriptInterface
+        fun w2FormFill(fieldsJson: String, confirmed: String): String {
+            val s = BadshahAccessibilityService.instance ?: return "off"
+            return s.formFill(fieldsJson, confirmed)
+        }
+
+        @JavascriptInterface
+        fun w2SubmitForm(confirmed: String): String {
+            val s = BadshahAccessibilityService.instance ?: return "off"
+            return s.submitForm(confirmed)
+        }
+
+        @JavascriptInterface
+        fun w2PressSend(confirmed: String): String {
+            val s = BadshahAccessibilityService.instance ?: return "off"
+            return s.pressSend(confirmed)
+        }
+
+        @JavascriptInterface
+        fun w2A11yActions(): String {
+            val s = BadshahAccessibilityService.instance ?: return "[]"
+            return s.lastActionsJson()
+        }
+
+        @JavascriptInterface
+        fun w2SelfHeal(): String {
+            return try { SelfHealing.reportJson(this@MainActivity) } catch (e: Exception) { "{}" }
+        }
+
+        @JavascriptInterface
+        fun w2ClearOwnCache(): String {
+            return try { SelfHealing.clearOwnCache(this@MainActivity) } catch (e: Exception) { "{\"freed_bytes\":0}" }
+        }
+
+        @JavascriptInterface
+        fun w2RoutineSchedule(routinesJson: String): String {
+            return try { RoutineScheduler.saveMirror(this@MainActivity, routinesJson) } catch (e: Exception) { "fail" }
+        }
+
+        @JavascriptInterface
+        fun w2WorkStatus(): String {
+            return try { RoutineScheduler.statusJson(this@MainActivity) } catch (e: Exception) { "{}" }
+        }
+
+        @JavascriptInterface
+        fun w2PendingRoutine(): String {
+            return try {
+                val id = pendingRoutineId
+                if (id.isNullOrBlank()) return ""
+                pendingRoutineId = null
+                val name = pendingRoutineName ?: ""
+                pendingRoutineName = null
+                org.json.JSONObject().put("id", id).put("name", name).toString()
+            } catch (e: Exception) { "" }
+        }
+
+        @JavascriptInterface
+        fun w2EmergencyLocation(): String {
+            return try { EmergencyHelper.getLocationJson(this@MainActivity) } catch (e: Exception) { "{\"error\":\"fail\"}" }
+        }
+
+        @JavascriptInterface
+        fun w2MedicalCard(): String {
+            return try { EmergencyHelper.medicalCardJson(this@MainActivity) } catch (e: Exception) { "{}" }
+        }
+
+        @JavascriptInterface
+        fun w2MedicalSave(json: String): String {
+            return try { EmergencyHelper.saveMedicalCard(this@MainActivity, json) } catch (e: Exception) { "fail" }
+        }
+
+        @JavascriptInterface
+        fun w2DialEmergency(number: String): String {
+            return try { EmergencyHelper.dial(this@MainActivity, number) } catch (e: Exception) { "fail" }
+        }
+
+        @JavascriptInterface
+        fun w2CallPolicy(): String {
+            return try { CallAnswerPolicy.toJson(CallAnswerPolicy.load(this@MainActivity)) } catch (e: Exception) { "{}" }
+        }
+
+        @JavascriptInterface
+        fun w2CallPolicySave(json: String): String {
+            return try { CallAnswerPolicy.save(this@MainActivity, json) } catch (e: Exception) { "fail" }
+        }
+
+        @JavascriptInterface
+        fun w2CallPolicyDecide(voiceprintEnrolled: String, callerKnown: String): String {
+            return try {
+                val p = CallAnswerPolicy.load(this@MainActivity)
+                CallAnswerPolicy.decideJson(p, voiceprintEnrolled == "yes", callerKnown == "yes")
+            } catch (e: Exception) { "{\"allowed\":false,\"voice\":\"assistant\",\"reason\":\"fail\",\"clone_available\":false}" }
+        }
+
+        /* ----- v7.9.0 Wave 3 Team D bridge additions (#17 Skill Learning) -----
+           - w3dSkillRecordStart / w3dSkillRecordStop: record a demonstrated task.
+             Steps stay ON THE DEVICE (SharedPreferences "ba_skills"); the server
+             only ever receives skill metadata (name/app/step-count) via /api/skills.
+           - w3dSkillReplay: replay a stored skill. Refuses unless approved=="yes"
+             (web layer only sends "yes" after /api/skills/replay opened the gate).
+             Replay verifies every anchor before acting; mismatch stops it.
+           - w3dSkillList: stored skill ids on this phone (metadata only).
+           - w3dSkillSaveLocal: persists the just-recorded steps under the server
+             id returned by /api/skills, on-device only.
+           No new permission. No coordinates anywhere (tapXY is never used). */
+        @JavascriptInterface
+        fun w3dSkillRecordStart(appPackage: String): String {
+            val s = BadshahAccessibilityService.instance ?: return "off"
+            return try {
+                SkillLearningRecorder.start(appPackage)
+                "recording"
+            } catch (e: Exception) { "fail" }
+        }
+
+        @JavascriptInterface
+        fun w3dSkillRecordStop(): String {
+            val s = BadshahAccessibilityService.instance ?: return "off"
+            return try {
+                SkillLearningRecorder.stop(this@MainActivity)
+            } catch (e: Exception) { "fail" }
+        }
+
+        @JavascriptInterface
+        fun w3dSkillReplay(skillId: String, approved: String): String {
+            val s = BadshahAccessibilityService.instance ?: return "off"
+            return try {
+                val store = SkillLearning.SkillStore(this@MainActivity)
+                val driver = SkillLearning.SkillServiceDriver(s)
+                SkillLearning.replay(driver, store, skillId, approved).toJson().toString()
+            } catch (e: Exception) { "fail" }
+        }
+
+        @JavascriptInterface
+        fun w3dSkillList(): String {
+            return try {
+                val store = SkillLearning.SkillStore(this@MainActivity)
+                org.json.JSONArray(store.listIds()).toString()
+            } catch (e: Exception) { "[]" }
+        }
+
+        @JavascriptInterface
+        fun w3dSkillSaveLocal(serverId: String): String {
+            // Called by the web layer right after /api/skills returns skill_id:
+            // persists the just-recorded steps under that id, on-device only.
+            return try {
+                val json = SkillLearningRecorderPending.json ?: return "fail"
+                val arr = org.json.JSONObject(json).optJSONArray("steps") ?: return "fail"
+                val prefs = this@MainActivity.getSharedPreferences(SkillLearning.PREFS, android.content.Context.MODE_PRIVATE)
+                prefs.edit().putString("skill:$serverId", json).apply()
+                SkillLearningRecorderPending.json = null
+                "{\"saved\":true,\"step_count\":" + arr.length() + "}"
+            } catch (e: Exception) { "fail" }
         }
 
         /* v7.8.2 Part A — accessibility persistence helpers. Dono one-time

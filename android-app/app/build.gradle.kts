@@ -81,6 +81,10 @@ dependencies {
 
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.9.0")
+    // v7.9.0 Wave 2 Team A (#18/#48): RoutineWorker periodic sweep (WorkManager).
+    // TO-VERIFY at CI: version pin 2.9.0 — is VM mein koi Android toolchain nahi,
+    // is liye ye dependency yahan compile nahi hui; CI build is ko prove karega.
+    implementation("androidx.work:work-runtime-ktx:2.9.0")
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
     implementation("androidx.security:security-crypto:1.1.0-alpha06")
 
