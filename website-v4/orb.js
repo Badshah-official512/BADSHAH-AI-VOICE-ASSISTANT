@@ -101,22 +101,31 @@ class BadshahOrb{
     const g=this.fctx,S=this.face.width,P=this.pimg;
     // crop head+shoulders from the 720px portrait
     const k=P.naturalWidth/800; let sx=140*k, sy=0, sw=560*k;
+    // FR3-2/FR3-3 (2026-11-30): square re-crop portrait (face-orb.webp, 800x800,
+    // topi whole, chin inside) — the legacy top-anchored window (y 0..560/800)
+    // would still slice the chin off the square asset (proven by PIL sim:
+    // fr3-sim-legacy-crop-on-faceorb.png shows topi + eyes only), so a square
+    // source uses the whole square; the mouth band is measured from that asset
+    // (lips ~0.75, chin ~0.88 of the square). Tall portraits keep the legacy
+    // window + band byte-for-byte, so chat/call orbs on the old asset do not move.
+    let mY0=.585, mY1=.715, mCY=.6;
+    if(P.naturalWidth===P.naturalHeight){ sx=0; sy=0; sw=P.naturalWidth; mY0=.68; mY1=.88; mCY=.75; }
     if(!this.jaw){ const w=P.naturalWidth,h=P.naturalHeight,m=Math.min(w,h); sx=(w-m)/2; sy=0; sw=m; }
     g.clearRect(0,0,S,S);
     const open=this.jaw?Math.max(0,Math.min(1,(lv-.1)*1.25)):0;
     g.drawImage(P,sx,sy,sw,sw,0,0,S,S);
     if(open>.02){
       // lower-face slab drops with the jaw (feathered so no seam shows)
-      const x0=.29*S,x1=.71*S,y0=.585*S,y1=.715*S,w=x1-x0,h=y1-y0; const m=this.mctx;
+      const x0=.29*S,x1=.71*S,y0=mY0*S,y1=mY1*S,w=x1-x0,h=y1-y0; const m=this.mctx;
       this.mk.width=Math.round(w); this.mk.height=Math.round(h);
-      m.clearRect(0,0,w,h); m.drawImage(P,sx+(.29)*sw,sy+(.585)*sw,.42*sw,.13*sw,0,0,w,h);
+      m.clearRect(0,0,w,h); m.drawImage(P,sx+(.29)*sw,sy+mY0*sw,.42*sw,(mY1-mY0)*sw,0,0,w,h);
       m.globalCompositeOperation='destination-in';
       const rg=m.createRadialGradient(w/2,h*.45,Math.min(w,h)*.2,w/2,h*.5,w*.52); rg.addColorStop(0,'rgba(0,0,0,1)'); rg.addColorStop(.45,'rgba(0,0,0,.9)'); rg.addColorStop(.8,'rgba(0,0,0,0)');
       m.fillStyle=rg; m.fillRect(0,0,w,h); m.globalCompositeOperation='source-over';
       const dy=open*S*.0075;
       g.drawImage(this.mk,x0,y0+dy,w,h*(1+open*.02));
       // soft dark mouth opening between the lips
-      const cx=.496*S,cy=.6*S+dy*.4,rx=S*.04*(.75+open*.25),ry=S*.0085*open;
+      const cx=.496*S,cy=mCY*S+dy*.4,rx=S*.04*(.75+open*.25),ry=S*.0085*open;
       g.save(); g.filter='blur('+(S*.004).toFixed(1)+'px)'; g.fillStyle='rgba(70,12,18,'+(.42*open).toFixed(2)+')';
       g.beginPath(); g.ellipse(cx,cy,rx,ry,0,0,6.283); g.fill(); g.restore();
     }

@@ -110,6 +110,7 @@ main{padding:22px 26px 110px;min-width:0}
     <button class="nv" data-p="analytics">📈 Analytics</button>
     <button class="nv" data-p="live">🟢 Live users</button>
     <button class="nv" data-p="users">👥 Users</button>
+    <button class="nv" data-p="referrals">🤝 Referrals</button>
     <button class="nv" data-p="website">🌐 Website control</button>
     <button class="nv" data-p="app">📱 App control</button>
     <button class="nv" data-p="keys">🔑 API keys</button>
@@ -240,6 +241,22 @@ main{padding:22px 26px 110px;min-width:0}
         <div class="row" style="margin-bottom:10px"><button class="btn g s" onclick="loadDost()">↻ Refresh</button></div>
         <div class="tw"><table id="tbDost"></table></div>
       </div>
+    </section>
+
+    <!-- REFERRALS (v7.9.0, migration 031) -->
+    <section id="p-referrals" class="hidden">
+      <div class="note">Each user gets one referral link. Joins count once per user. RANI referrals are not shown here — this is the BADSHAH panel only.</div>
+      <div class="card"><h3>🤝 Referrals <small>summary</small></h3>
+        <div id="referralsNote"></div>
+        <div id="refSummary" class="mut" style="line-height:1.8;margin-bottom:12px">Loading…</div>
+        <div class="row" style="margin-bottom:10px">
+          <input class="in" id="refQ" placeholder="Search name / email / code…" style="max-width:260px">
+          <button class="btn s" onclick="loadReferrals()">Load</button>
+          <button class="btn g s" onclick="loadReferrals()">↻ Refresh</button>
+        </div>
+        <div class="tw"><table id="tbReferrals"></table></div>
+      </div>
+      <div class="card hidden" id="refDetailCard"><h3>🔍 Referrer detail</h3><div id="refDetail"></div></div>
     </section>
 
     <!-- WEBSITE -->
@@ -731,10 +748,10 @@ const legend=(el,arr)=>{ el.innerHTML=arr.map(a=>'<span><i style="background:'+a
 function setMig(show){ MIGRATED=!show; const b=$('mig'); b.classList.toggle('hidden',!show); if(show) b.innerHTML='⚠️ <b>The analytics tables are not created in Supabase yet.</b> Open Supabase → SQL Editor, paste the full text of <code>sql/20261118000006_analytics_control.sql</code> and Run it (only once). Until then the website keeps working normally — only the analytics will show empty.'; }
 
 /* ---------- navigation ---------- */
-const TITLES={overview:'Overview',analytics:'Analytics',live:'Live users',users:'Users',website:'Website control',app:'App control',keys:'API keys',announce:'Announcements',support:'Support inbox',system:'System',w1memory:'Memory / People',w1promises:'Reminders',w1scam:'Scam Reports',w1study:'Study',w1gen:'Generation History',agent:'Agent tasks',routines:'Routines & Jobs',voiceprint:'Voiceprint',safety:'Safety',misuse:'Misuse alerts',business:'Business',health:'Health',content:'Content',feedback:'Feedback',retention:'Retention',presets:'Presets',audit:'Audit log'};
+const TITLES={overview:'Overview',analytics:'Analytics',live:'Live users',users:'Users',referrals:'Referrals',website:'Website control',app:'App control',keys:'API keys',announce:'Announcements',support:'Support inbox',system:'System',w1memory:'Memory / People',w1promises:'Reminders',w1scam:'Scam Reports',w1study:'Study',w1gen:'Generation History',agent:'Agent tasks',routines:'Routines & Jobs',voiceprint:'Voiceprint',safety:'Safety',misuse:'Misuse alerts',business:'Business',health:'Health',content:'Content',feedback:'Feedback',retention:'Retention',presets:'Presets',audit:'Audit log'};
 let cur='overview';
 function go(p){ cur=p; qa('.nv[data-p]').forEach(n=>n.classList.toggle('on',n.dataset.p===p)); Object.keys(TITLES).forEach(k=>$('p-'+k).classList.toggle('hidden',k!==p)); $('pTitle').textContent=TITLES[p]; $('side').classList.remove('open'); timers.forEach(clearInterval); timers=[]; load(p); window.scrollTo(0,0); }
-async function load(p){ await safe(async()=>{ ({overview:loadOverview,analytics:loadAnalytics,live:loadLive,users:loadUsers,website:loadConfig,app:loadApp,keys:loadKeys,announce:loadAnn,support:loadTickets,system:loadSystem,w1memory:loadW1Memory,w1promises:loadW1Promises,w1scam:loadW1Scam,w1study:loadW1Study,w1gen:loadW1Gen,agent:loadAgent,routines:loadRoutines,voiceprint:loadVoiceprint,safety:loadSafety,misuse:loadMisuse,business:loadBusiness,health:loadHealth,content:loadContent,feedback:loadFeedback,retention:loadRetention,presets:loadPresets,audit:loadAudit})[p](); }); }
+async function load(p){ await safe(async()=>{ ({overview:loadOverview,analytics:loadAnalytics,live:loadLive,users:loadUsers,referrals:loadReferrals,website:loadConfig,app:loadApp,keys:loadKeys,announce:loadAnn,support:loadTickets,system:loadSystem,w1memory:loadW1Memory,w1promises:loadW1Promises,w1scam:loadW1Scam,w1study:loadW1Study,w1gen:loadW1Gen,agent:loadAgent,routines:loadRoutines,voiceprint:loadVoiceprint,safety:loadSafety,misuse:loadMisuse,business:loadBusiness,health:loadHealth,content:loadContent,feedback:loadFeedback,retention:loadRetention,presets:loadPresets,audit:loadAudit})[p](); }); }
 qa('.nv[data-p]').forEach(n=>n.onclick=()=>go(n.dataset.p)); qa('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));
 $('menuBtn').onclick=()=>$('side').classList.toggle('open'); $('btnRefresh').onclick=()=>load(cur);
 $('btnSite').onclick=()=>window.open('../','_blank'); $('btnLogout').onclick=()=>{ sessionStorage.removeItem('ba_admin_pw'); PW=''; location.reload(); };
@@ -1123,6 +1140,40 @@ window.sendMisuseDigest=()=>safe(async()=>{
   const d=await api('misuse-digest-send');
   $('msDigestOut').innerHTML='<div class="card" style="margin-bottom:0"><h3>Digest — '+d.included+' flags included • email: '+esc(d.email_status||'')+'</h3><p class="mut" style="line-height:1.7;white-space:pre-wrap">'+esc(d.digest||'')+'</p></div>';
   toast(d.email_status==='sent'?'✅ Digest email sent':('Digest ready — email '+d.email_status));
+});
+
+/* ----- referrals (v7.9.0, migration 031) ----- */
+let REFROWS=[];
+async function loadReferrals(){
+  try{
+    const d=await api('referrals-list',{q:$('refQ').value.trim()||undefined,limit:100});
+    if(d.unavailable){ $('referralsNote').innerHTML='<div class="note">The referral tables are not installed yet (migration 031 pending) — stats will appear once the table exists.</div>'; $('refSummary').textContent='—'; tb($('tbReferrals'),['Referrer','Code','Joins','First join','Last join',''],[],'No referrers yet'); $('refDetailCard').classList.add('hidden'); return; }
+    $('referralsNote').innerHTML='';
+    REFROWS=d.rows||[];
+    const top=REFROWS[0];
+    $('refSummary').innerHTML='<b>'+num(d.totalReferrers||0)+'</b> referrers • <b>'+num(d.totalJoins||0)+'</b> joins'+(top&&top.joins>0?' • Top referrer: <b>'+esc(top.name||top.email||'—')+'</b> ('+num(top.joins)+' joins)':'');
+    tb($('tbReferrals'),['Referrer','Code','Joins','First join','Last join',''],REFROWS.map(r=>'<tr><td><b>'+esc(r.name||'—')+'</b><br><small class="mut">'+esc(r.email||'')+'</small>'+(r.phone?'<br><small class="mut">'+esc(r.phone)+'</small>':'')+'<br><small class="mut">'+esc((r.provider||'').replace('.com','')||'—')+'</small></td><td><code>'+esc(r.code||'—')+'</code></td><td><b>'+num(r.joins)+'</b></td><td>'+dt(r.first_join)+'</td><td>'+dt(r.last_join)+'</td><td><button class="btn s" onclick="loadReferralDetail(\''+esc(r.referrer_user_id)+'\')">Detail</button></td></tr>'),'No referrers yet — nobody has a referral code yet.');
+  }catch(e){ tbDown($('tbReferrals'),'referrals-list',6); }
+}
+window.loadReferralDetail=uid=>safe(async()=>{
+  const d=await api('referrals-detail',{user_id:uid});
+  if(d.unavailable){ $('referralsNote').innerHTML='<div class="note">The referral tables are not installed yet (migration 031 pending) — stats will appear once the table exists.</div>'; $('refDetailCard').classList.add('hidden'); return; }
+  if(!d.ok){ toast(d.error||'Referrer not found'); return; }
+  const f=d.referrer||{}, j=d.joined||[];
+  $('refDetailCard').classList.remove('hidden');
+  $('refDetail').innerHTML='<p style="line-height:1.9"><b>'+esc(f.name||'—')+'</b>'+(f.email?' • '+esc(f.email):'')+(f.phone?' • '+esc(f.phone):'')+'<br>Provider: '+esc((f.provider||'').replace('.com','')||'—')+' • Code: <code>'+esc(f.code||'—')+'</code> • Joins: <b>'+num(f.joins||0)+'</b><br><small class="mut">'+esc(f.firebase_uid||'')+'</small></p>'
+    +'<h3 style="margin-top:12px">Joined via this link ('+j.length+')</h3>'
+    +(j.length?'<div class="tw"><table><tr><th>Joined user</th><th>Email</th><th>Joined</th><th></th></tr>'+j.map(x=>'<tr><td><b>'+esc(x.name||'—')+'</b><br><small class="mut">'+esc(x.firebase_uid||'')+'</small></td><td>'+esc(x.email||'')+'</td><td>'+dt(x.joined_at)+'</td><td><button class="btn red s" onclick="delReferral(\''+x.id+'\',\''+esc(uid)+'\')">Delete</button></td></tr>').join('')+'</table></div>':'<p class="mut">Nobody has joined via this link yet.</p>');
+  $('refDetailCard').scrollIntoView({behavior:'smooth',block:'start'});
+});
+window.delReferral=(id,uid)=>safe(async()=>{
+  if(!confirm('Delete this join record? The referral code stays — only this join is removed.')) return;
+  const d=await api('referral-delete',{id});
+  if(d&&d.unavailable){ $('referralsNote').innerHTML='<div class="note">The referral tables are not installed yet (migration 031 pending) — stats will appear once the table exists.</div>'; return; }
+  if(!d||!d.ok){ toast((d&&d.error)||'Delete failed'); return; }
+  toast('Join record deleted');
+  if(uid) await loadReferralDetail(uid);
+  loadReferrals();
 });
 
 /* ----- business ----- */

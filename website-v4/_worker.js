@@ -23,6 +23,10 @@
 //   GET  /api/chat?provider=groq&q=..   Groq chat via pooled key
 //   GET  /api/live-key                  caller's OWN saved Gemini key, BYOK-only (login required) — pooled key never leaves the server
 //   POST /api/my-key {provider:'gemini', key:'...'}  save caller's OWN Gemini key (user_provider_keys, 028); DELETE removes it
+//   GET  /api/profile                   read my own profile (phone/about) — migration 031
+//   POST /api/profile {phone?, about?}   save my phone / about (partial update) — migration 031
+//   GET  /api/referral                  my referral code + link + join count — migration 031
+//   POST /api/referral/attribute {code} record a join via a code — migration 031
 //   POST /api/tts {text, voice}         ElevenLabs TTS via pooled key → audio/mpeg
 //   POST /admin-api/<action>            Admin gateway (x-admin-password header)
 
@@ -674,6 +678,179 @@ async function handleMyKey(req, env) {
     await sbAdmin(env, 'user_provider_keys?on_conflict=user_id,provider', { method: 'POST', prefer: 'resolution=merge-duplicates,return=minimal', body: JSON.stringify({ user_id: uid, provider: 'gemini', key_value: key, updated_at: new Date().toISOString() }) });
   } catch (e) { return json(503, { error: 'Key saving not available yet — migration 028 pending hai.', code: 'KEY_SAVE_UNAVAILABLE', detail: String((e && e.message) || e || '').slice(0, 120) }); }
   return json(200, { ok: true });
+}
+
+/* ---------------- Referral system (v7.9.0, migration 031) ----------------
+   GET  /api/profile                  read my own profile (phone/about)
+   POST /api/profile {phone?, about?} save my phone / about (partial update)
+   GET  /api/referral                 my referral code + link + join count
+   POST /api/referral/attribute {code} record a join via a code
+   All four are Firebase-login gated. Blocked users may READ their own
+   profile but may not save it or attribute a referral. While 031 is
+   unrun the tables/columns are absent — sbAdmin throws and each route
+   answers an honest 503, never a 500 — EXCEPT GET /api/profile, which
+   reads web_users with select-* and so works before 031 runs too
+   (phone/about are simply absent from the row). All new strings are
+   English. No key/secret values anywhere. */
+const REFERRAL_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+function referralCodeGen() {
+  const buf = new Uint8Array(8); crypto.getRandomValues(buf);
+  let code = '';
+  for (let i = 0; i < 8; i++) code += REFERRAL_ALPHABET[buf[i] % REFERRAL_ALPHABET.length];
+  return code;
+}
+async function refAuthed(req) {
+  const authz = req.headers.get('authorization') || '';
+  const token = authz.startsWith('Bearer ') ? authz.slice(7) : null;
+  if (!token) return { err: json(401, { error: 'Please log in first.', code: 'LOGIN_REQUIRED' }) };
+  const payload = await verifyFirebaseToken(token);
+  if (!payload) return { err: json(401, { error: 'Session expired — please log in again.', code: 'BAD_TOKEN' }) };
+  const uid = payload.user_id || payload.sub || '';
+  if (!uid) return { err: json(401, { error: 'Session expired — please log in again.', code: 'BAD_TOKEN' }) };
+  return { uid };
+}
+async function refBlocked(env, uid) {
+  try { const bu = await sbAdmin(env, 'web_users?select=blocked&firebase_uid=eq.' + encodeURIComponent(uid) + '&limit=1'); if (bu && bu[0] && bu[0].blocked) return true; } catch (e) {}
+  return false;
+}
+async function handleProfile(req, env) {
+  if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'content-type, authorization', 'access-control-allow-methods': 'GET, POST, OPTIONS' } });
+  if (req.method !== 'GET' && req.method !== 'POST') return json(405, { error: 'Method not allowed — GET to read, POST to save.' });
+  if (!env.SUPABASE_SERVICE_ROLE_KEY) return json(501, { error: 'Server setup pending.' });
+  const a = await refAuthed(req); if (a.err) return a.err;
+  const uid = a.uid;
+  if (req.method === 'GET') {
+    /* Blocked users CAN read their own profile (read-only, harmless). */
+    let rows = null;
+    try { rows = await sbAdmin(env, 'web_users?select=*&firebase_uid=eq.' + encodeURIComponent(uid) + '&limit=1'); } catch (e) { return json(503, { error: 'Profile is not available right now.', code: 'PROFILE_NOT_READY' }); }
+    const r = Array.isArray(rows) ? rows[0] : null;
+    if (!r) return json(200, { ok: true, profile: null });
+    return json(200, { ok: true, profile: {
+      firebase_uid: r.firebase_uid || uid, name: r.name || null, email: r.email || null,
+      phone: ('phone' in r) ? (r.phone || null) : null, about: ('about' in r) ? (r.about || null) : null,
+      provider: r.provider || null, first_seen: r.first_seen || null, last_seen: r.last_seen || null,
+      logins: r.logins || 0, blocked: !!r.blocked } });
+  }
+  /* POST — save phone / about. Partial update: a key that is ABSENT means
+     "leave unchanged"; an EMPTY STRING clears the field (sets null).
+     Unknown keys are ignored. */
+  if (await refBlocked(env, uid)) return json(403, { error: 'Your account has been blocked by the admin.', code: 'BLOCKED' });
+  const body = await req.json().catch(() => ({}));
+  const patch = {};
+  let hasPhone = false, hasAbout = false;
+  if ('phone' in body) {
+    hasPhone = true;
+    const raw = String(body.phone == null ? '' : body.phone).trim();
+    if (!raw) patch.phone = null;
+    else {
+      const stripped = raw.replace(/[\s\-()]/g, '');
+      if (!/^\+?[0-9]{7,15}$/.test(stripped)) return json(400, { error: 'That phone number does not look right — use digits only, with an optional + at the start.', code: 'INVALID_PHONE' });
+      patch.phone = raw;
+    }
+  }
+  if ('about' in body) {
+    hasAbout = true;
+    const raw = String(body.about == null ? '' : body.about).trim();
+    if (!raw) patch.about = null;
+    else {
+      if (raw.length > 200) return json(400, { error: 'About is too long — keep it under 200 characters.', code: 'ABOUT_TOO_LONG' });
+      patch.about = raw;
+    }
+  }
+  if (!hasPhone && !hasAbout) {
+    /* Nothing to save — return the current values, unchanged. */
+    try {
+      const rows = await sbAdmin(env, 'web_users?select=phone,about&firebase_uid=eq.' + encodeURIComponent(uid) + '&limit=1');
+      const r = Array.isArray(rows) ? rows[0] : null;
+      return json(200, { ok: true, profile: { phone: r ? ((('phone' in r) ? (r.phone || null) : null)) : null, about: r ? ((('about' in r) ? (r.about || null) : null)) : null } });
+    } catch (e) { return json(503, { error: 'Profile fields are not installed yet — migration 031 pending.', code: 'PROFILE_NOT_READY' }); }
+  }
+  patch.last_seen = new Date().toISOString();
+  try {
+    const updated = await sbAdmin(env, 'web_users?firebase_uid=eq.' + encodeURIComponent(uid), { method: 'PATCH', body: JSON.stringify(patch) });
+    if (!Array.isArray(updated) || !updated.length) {
+      /* No web_users row yet — create a minimal one (same
+         upsert-on-first-touch pattern handleProfileSync uses). */
+      const row = { firebase_uid: uid };
+      if (hasPhone) row.phone = patch.phone;
+      if (hasAbout) row.about = patch.about;
+      await sbAdmin(env, 'web_users', { method: 'POST', prefer: 'return=minimal', body: JSON.stringify(row) });
+    }
+  } catch (e) { return json(503, { error: 'Profile fields are not installed yet — migration 031 pending.', code: 'PROFILE_NOT_READY', detail: String((e && e.message) || e || '').slice(0, 120) }); }
+  /* Re-read so the response carries the true saved values. */
+  let saved = null;
+  try { const rows = await sbAdmin(env, 'web_users?select=phone,about&firebase_uid=eq.' + encodeURIComponent(uid) + '&limit=1'); saved = Array.isArray(rows) ? rows[0] : null; } catch (e) {}
+  return json(200, { ok: true, profile: { phone: saved ? (saved.phone || null) : (hasPhone ? patch.phone : null), about: saved ? (saved.about || null) : (hasAbout ? patch.about : null) } });
+}
+async function handleReferral(req, env) {
+  if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'content-type, authorization', 'access-control-allow-methods': 'GET, OPTIONS' } });
+  if (req.method !== 'GET') return json(405, { error: 'Method not allowed — GET to read your referral link.' });
+  if (!env.SUPABASE_SERVICE_ROLE_KEY) return json(501, { error: 'Server setup pending.' });
+  const a = await refAuthed(req); if (a.err) return a.err;
+  const uid = a.uid;
+  let codeRows = null;
+  try { codeRows = await sbAdmin(env, 'referral_codes?select=code&user_id=eq.' + encodeURIComponent(uid) + '&limit=1'); } catch (e) { return json(503, { error: 'Referral is not available yet — migration 031 pending.', code: 'REFERRAL_NOT_READY' }); }
+  let code = Array.isArray(codeRows) && codeRows[0] ? String(codeRows[0].code || '') : '';
+  if (!code) {
+    /* Lazy-create the user's one code. On a unique-violation race
+       (another request created it first), re-read once; a second
+       collision is an honest 503, not a loop. */
+    const fresh = referralCodeGen();
+    try {
+      await sbAdmin(env, 'referral_codes', { method: 'POST', prefer: 'return=minimal', body: JSON.stringify({ user_id: uid, code: fresh }) });
+      code = fresh;
+    } catch (e) {
+      try { const again = await sbAdmin(env, 'referral_codes?select=code&user_id=eq.' + encodeURIComponent(uid) + '&limit=1'); if (Array.isArray(again) && again[0] && again[0].code) code = String(again[0].code); } catch (e2) {}
+      if (!code) return json(503, { error: 'Could not create a referral code — please try again.', code: 'REFERRAL_CODE_CONFLICT' });
+    }
+  }
+  let joins = [];
+  try { joins = await sbAdmin(env, 'referrals?select=referred_user_id,created_at&referrer_user_id=eq.' + encodeURIComponent(uid) + '&app=eq.badshah&order=created_at.desc&limit=20') || []; } catch (e) { return json(503, { error: 'Referral is not available yet — migration 031 pending.', code: 'REFERRAL_NOT_READY' }); }
+  /* Total count via a select=id query (PostgREST 1000-row cap pattern,
+     same as the misuse-flags-list total). */
+  let total = Array.isArray(joins) ? joins.length : 0;
+  try { const tot = await sbAdmin(env, 'referrals?select=id&referrer_user_id=eq.' + encodeURIComponent(uid) + '&app=eq.badshah'); if (Array.isArray(tot)) total = tot.length; } catch (e) {}
+  const names = {};
+  const uids = (Array.isArray(joins) ? joins : []).map(j => j.referred_user_id).filter(Boolean).slice(0, 20);
+  if (uids.length) {
+    try {
+      const users = await sbAdmin(env, 'web_users?select=firebase_uid,name&firebase_uid=in.(' + uids.map(u => encodeURIComponent(u)).join(',') + ')');
+      (Array.isArray(users) ? users : []).forEach(u => { if (u.firebase_uid && u.name) names[u.firebase_uid] = String(u.name); });
+    } catch (e) {}
+  }
+  const joined = (Array.isArray(joins) ? joins : []).map(j => ({ name: names[j.referred_user_id] || 'A user', joined_at: j.created_at || null }));
+  return json(200, { ok: true, code, link: 'https://badshah222-ai.pages.dev/app?ref=' + code, joins: total, joined });
+}
+async function handleReferralAttribute(req, env) {
+  if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'content-type, authorization', 'access-control-allow-methods': 'POST, OPTIONS' } });
+  if (req.method !== 'POST') return json(405, { error: 'Method not allowed — POST a referral code to record a join.' });
+  if (!env.SUPABASE_SERVICE_ROLE_KEY) return json(501, { error: 'Server setup pending.' });
+  const a = await refAuthed(req); if (a.err) return a.err;
+  const uid = a.uid;
+  if (await refBlocked(env, uid)) return json(403, { error: 'Your account has been blocked by the admin.', code: 'BLOCKED' });
+  const body = await req.json().catch(() => ({}));
+  const code = String(body.code || '').trim().toUpperCase();
+  if (!/^[A-HJ-NP-Z2-9]{8}$/.test(code)) return json(400, { code: 'INVALID_CODE', error: 'That referral code does not look right — check it and try again.' });
+  let codeRows = null;
+  try { codeRows = await sbAdmin(env, 'referral_codes?select=user_id,code&code=eq.' + encodeURIComponent(code) + '&limit=1'); } catch (e) { return json(503, { error: 'Referral is not available yet — migration 031 pending.', code: 'REFERRAL_NOT_READY' }); }
+  const row = Array.isArray(codeRows) ? codeRows[0] : null;
+  if (!row) return json(404, { code: 'CODE_NOT_FOUND', error: 'That referral code was not found — check it and try again.' });
+  const referrer = String(row.user_id || '');
+  if (referrer === uid) return json(400, { code: 'SELF_REFERRAL', error: 'You cannot use your own referral code.' });
+  let existing = null;
+  try { existing = await sbAdmin(env, 'referrals?select=id&referred_user_id=eq.' + encodeURIComponent(uid) + '&limit=1'); } catch (e) { return json(503, { error: 'Referral is not available yet — migration 031 pending.', code: 'REFERRAL_NOT_READY' }); }
+  if (Array.isArray(existing) && existing.length) return json(200, { ok: true, already: true });
+  try {
+    await sbAdmin(env, 'referrals', { method: 'POST', prefer: 'return=minimal', body: JSON.stringify({ referrer_user_id: referrer, referred_user_id: uid, code, app: 'badshah' }) });
+  } catch (e) {
+    /* Unique-violation race (a parallel call recorded the join first):
+       re-check — if a row exists now, the first attribution stands. */
+    try { const again = await sbAdmin(env, 'referrals?select=id&referred_user_id=eq.' + encodeURIComponent(uid) + '&limit=1'); if (Array.isArray(again) && again.length) return json(200, { ok: true, already: true }); } catch (e2) {}
+    return json(503, { error: 'Referral is not available yet — migration 031 pending.', code: 'REFERRAL_NOT_READY' });
+  }
+  let refName = 'BADSHAH AI';
+  try { const u = await sbAdmin(env, 'web_users?select=name&firebase_uid=eq.' + encodeURIComponent(referrer) + '&limit=1'); if (Array.isArray(u) && u[0] && u[0].name) refName = String(u[0].name); } catch (e) {}
+  return json(200, { ok: true, referred_by: { name: refName } });
 }
 
 /* ---------------- /api/tts (ElevenLabs pool) ---------------- */
@@ -2932,6 +3109,104 @@ async function handleAdmin(req, env, url) {
         const d = await misuseBuildDigest(env);
         await adminAudit(env, 'misuse-digest-send', 'site_settings', 'config', { included: d.included, email_status: d.email_status });
         return json(200, { ok: d.email_status !== 'failed', included: d.included, email_status: d.email_status, provider: d.provider, digest: d.text });
+      }
+      /* ---------- v7.9.0 Referral system (migration 031) ----------
+         All routes force app='badshah' server-side. While 031 is unrun
+         the tables are absent: ALL THREE admin cases degrade the same
+         way — 200 {ok:true, ..., unavailable:true} with empty
+         rows/detail (the misuse-flags-list pattern) — never a 500 and
+         never an ok:false error. Only the join record is ever deleted
+         (referral-delete); codes are never deleted.
+         `total` = rows after the q filter; totalReferrers = all referrers
+         with a code; totalJoins = all BADSHAH joins. Read-only list/detail
+         write no audit row; the delete does (adminAudit). */
+      case 'referrals-list': {
+        try {
+          const limit = Math.min(200, Math.max(1, Number(body.limit) || 100));
+          /* Caps (DESIGN §3.5): referral_codes limit=200, referrals
+             limit=1000 — totalReferrers/totalJoins are computed over
+             these capped fetches, so past 200 referrers / 1000 joins
+             the totals undercount and the list truncates. The panel
+             sends limit:100; the worker default is 100, max 200.
+             Paging the code fetch is out of scope for this round. */
+          const codes = await sbAdmin(env, 'referral_codes?select=user_id,code,created_at&order=created_at.asc&limit=200') || [];
+          const refs = await sbAdmin(env, 'referrals?select=id,referrer_user_id,referred_user_id,code,created_at&app=eq.badshah&order=created_at.desc&limit=1000') || [];
+          const referrerIds = [...new Set([...(Array.isArray(codes) ? codes : []).map(c => c.user_id), ...(Array.isArray(refs) ? refs : []).map(r => r.referrer_user_id)].filter(Boolean))];
+          let users = [];
+          if (referrerIds.length) {
+            try { users = await sbAdmin(env, 'web_users?select=firebase_uid,name,email,phone,provider&firebase_uid=in.(' + referrerIds.map(u => encodeURIComponent(u)).join(',') + ')') || []; } catch (e) { users = []; }
+          }
+          const byUid = {};
+          (Array.isArray(users) ? users : []).forEach(u => { byUid[u.firebase_uid] = u; });
+          const byReferrer = {};
+          (Array.isArray(refs) ? refs : []).forEach(r => {
+            const s = byReferrer[r.referrer_user_id] || (byReferrer[r.referrer_user_id] = { joins: 0, first_join: null, last_join: null });
+            s.joins++;
+            if (!s.first_join || r.created_at < s.first_join) s.first_join = r.created_at;
+            if (!s.last_join || r.created_at > s.last_join) s.last_join = r.created_at;
+          });
+          let rows = (Array.isArray(codes) ? codes : []).map(c => {
+            const u = byUid[c.user_id] || {};
+            const s = byReferrer[c.user_id] || { joins: 0, first_join: null, last_join: null };
+            return { referrer_user_id: c.user_id, name: u.name || null, email: u.email || null, phone: u.phone || null, provider: u.provider || null, code: c.code, joins: s.joins, first_join: s.first_join, last_join: s.last_join };
+          });
+          /* Referrers who have joins but no code row (cannot happen via
+             the worker — a code is created before any join — but stay
+             safe if rows were added by hand). */
+          Object.keys(byReferrer).forEach(rid => {
+            if (!rows.find(r => r.referrer_user_id === rid)) {
+              const u = byUid[rid] || {};
+              const s = byReferrer[rid];
+              rows.push({ referrer_user_id: rid, name: u.name || null, email: u.email || null, phone: u.phone || null, provider: u.provider || null, code: null, joins: s.joins, first_join: s.first_join, last_join: s.last_join });
+            }
+          });
+          const totalJoins = (Array.isArray(refs) ? refs : []).length;
+          const totalReferrers = rows.length;
+          const q = String(body.q || '').trim().toLowerCase();
+          if (q) rows = rows.filter(r => ((r.name || '') + ' ' + (r.email || '') + ' ' + (r.code || '')).toLowerCase().includes(q));
+          rows.sort((a, b) => (b.joins - a.joins) || String(b.last_join || '').localeCompare(String(a.last_join || '')));
+          return json(200, { ok: true, total: rows.length, totalReferrers, totalJoins, rows: rows.slice(0, limit) });
+        } catch (e) {
+          return json(200, { ok: true, rows: [], total: 0, totalReferrers: 0, totalJoins: 0, unavailable: true });
+        }
+      }
+      case 'referrals-detail': {
+        /* Accepts user_id (documented) or id (admNeedId convention). */
+        const uid = String((body && (body.user_id || body.id)) || '').trim();
+        if (!uid) return json(400, { error: 'user_id is required' });
+        let codeRows = null, refs = null;
+        try {
+          codeRows = await sbAdmin(env, 'referral_codes?select=code&user_id=eq.' + encodeURIComponent(uid) + '&limit=1');
+          refs = await sbAdmin(env, 'referrals?select=id,referred_user_id,created_at&referrer_user_id=eq.' + encodeURIComponent(uid) + '&app=eq.badshah&order=created_at.desc&limit=100');
+        } catch (e) {
+          return json(200, { ok: true, unavailable: true, referrer: null, joined: [] });
+        }
+        const codeRow = Array.isArray(codeRows) ? codeRows[0] : null;
+        const joinedRefs = Array.isArray(refs) ? refs : [];
+        /* Unknown referrer = no code row AND no joins. */
+        if (!codeRow && !joinedRefs.length) return json(404, { error: 'Referrer not found' });
+        let referrer = null;
+        try { const u = await sbAdmin(env, 'web_users?select=firebase_uid,name,email,phone,provider&firebase_uid=eq.' + encodeURIComponent(uid) + '&limit=1'); referrer = Array.isArray(u) ? u[0] : null; } catch (e) {}
+        let joinedUsers = [];
+        const joinedIds = joinedRefs.map(r => r.referred_user_id).filter(Boolean);
+        if (joinedIds.length) {
+          try { joinedUsers = await sbAdmin(env, 'web_users?select=firebase_uid,name,email&firebase_uid=in.(' + joinedIds.map(u => encodeURIComponent(u)).join(',') + ')') || []; } catch (e) { joinedUsers = []; }
+        }
+        const byUid = {};
+        (Array.isArray(joinedUsers) ? joinedUsers : []).forEach(u => { byUid[u.firebase_uid] = u; });
+        return json(200, { ok: true,
+          referrer: { firebase_uid: uid, name: (referrer && referrer.name) || null, email: (referrer && referrer.email) || null, phone: (referrer && referrer.phone) || null, provider: (referrer && referrer.provider) || null, code: codeRow ? codeRow.code : null, joins: joinedRefs.length },
+          joined: joinedRefs.map(r => { const u = byUid[r.referred_user_id] || {}; return { id: r.id, firebase_uid: r.referred_user_id, name: u.name || null, email: u.email || null, joined_at: r.created_at || null }; }) });
+      }
+      case 'referral-delete': {
+        const id = admNeedId(body); if (!id) return json(400, { error: 'id is required' });
+        let rows = null;
+        try { rows = await sbAdmin(env, 'referrals?select=id,referrer_user_id,referred_user_id,code&app=eq.badshah&id=eq.' + encodeURIComponent(id) + '&limit=1'); } catch (e) { return json(200, { ok: true, unavailable: true }); }
+        const row = Array.isArray(rows) ? rows[0] : null;
+        if (!row) return json(404, { error: 'Referral not found' });
+        try { await sbAdmin(env, 'referrals?id=eq.' + encodeURIComponent(id), { method: 'DELETE', prefer: 'return=minimal' }); } catch (e) { return json(200, { ok: false, error: 'referral-delete failed: ' + String(e.message || e).slice(0, 200) }); }
+        await adminAudit(env, 'referral-delete', 'referrals', id, { referrer_user_id: row.referrer_user_id, referred_user_id: row.referred_user_id });
+        return json(200, { ok: true });
       }
       default:
         return json(404, { error: 'Unknown admin action: ' + action });
@@ -9503,6 +9778,9 @@ export default {
     if (url.pathname === '/api/video') return handleVideo(req, env, url, ctx);
     if (url.pathname === '/api/live-key') return handleLiveKey(req, env);
     if (url.pathname === '/api/my-key') return handleMyKey(req, env);
+    if (url.pathname === '/api/profile') return handleProfile(req, env);
+    if (url.pathname === '/api/referral') return handleReferral(req, env);
+    if (url.pathname === '/api/referral/attribute') return handleReferralAttribute(req, env);
     if (url.pathname === '/api/tts' && req.method === 'POST') return handleTts(req, env);
     if (url.pathname === '/api/voices') return handleVoices(req, env);
     if (url.pathname === '/api/stt' && req.method === 'POST') return handleStt(req, env);

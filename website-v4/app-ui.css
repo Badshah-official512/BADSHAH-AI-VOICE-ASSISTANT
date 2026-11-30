@@ -94,7 +94,7 @@ select.field{appearance:none}
 
 /* ---------- icons (line style — har jagah) ---------- */
 [data-ic]{display:inline-flex;align-items:center;justify-content:center}
-[data-ic] svg,.ic svg,.ic>svg,.ric svg,.e svg,.qa .ic svg{
+[data-ic] svg,.ic svg,.ic>svg,.ric svg,.e svg{
   fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;
 }
 [data-ic] svg{width:20px;height:20px}
@@ -103,7 +103,6 @@ select.field{appearance:none}
 h3 [data-ic]{color:var(--blue)}
 .btn [data-ic] svg{width:18px;height:18px}
 .ctlchip [data-ic] svg{width:15px;height:15px}
-.qabtn .e [data-ic] svg{width:24px;height:24px}
 
 /* ---------- auth ---------- */
 #authView{min-height:100dvh;display:flex;align-items:center;justify-content:center;padding:26px 16px 40px;background:var(--bg)}
@@ -126,27 +125,6 @@ h3 [data-ic]{color:var(--blue)}
 .auth-alt{font-size:13px;color:var(--mut);text-align:center;margin-top:12px;line-height:1.5}
 .note{background:#FFF7E8;border:1px solid #F0DFAE;color:#7A5410;border-radius:12px;padding:10px 12px;font-size:13.5px;margin-top:12px}
 
-/* ---------- boot (v7.7.3 premium splash — user-approved mock: neon room, hero in
-   ring, realistic gold crown, BADSHAH AI, Loading... bar)
-   D3-1 FIX (fix-round-1): v7.9.0 Royal Red. The old purple full-bleed video +
-   poster (splash-loading.mp4 / splash-poster.jpg) and the purple room
-   (call-bg.jpg) are GONE from the boot — they baked the whole v7.8.3 purple
-   composition and doubled title/bar under the red overlay. Backdrop is now
-   the same red radial glow on #060202 as the landing hero-city. ---------- */
-#bootSplash{position:fixed;inset:0;z-index:300;background:#060202;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:11px;transition:opacity .4s;overflow:hidden}
-#bootSplash.hidden{opacity:0;pointer-events:none}
-#bootSplash .bootBg{position:absolute;inset:0;background:radial-gradient(120% 90% at 50% 0%,rgba(243,18,46,.30),rgba(6,2,2,0) 62%),radial-gradient(90% 70% at 85% 100%,rgba(246,196,69,.14),transparent 60%),#060202;opacity:.9}
-#bootSplash .bootBg::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(6,2,2,.28),rgba(6,2,2,.58))}
-#bootSplash>*{position:relative;z-index:1}
-#bootSplash .bootRing{width:168px;height:194px;border-radius:88px 88px 28px 28px;border:2px solid rgba(255,46,69,.9);box-shadow:0 0 34px rgba(243,18,46,.55),inset 0 0 24px rgba(243,18,46,.25);display:flex;align-items:flex-end;justify-content:center;overflow:hidden;background:rgba(6,2,2,.35)}
-#bootSplash .bootRing img{width:148px;height:170px;object-fit:contain;display:block}
-#bootSplash .bootCrown{width:74px;height:auto;filter:drop-shadow(0 4px 14px rgba(245,197,66,.45))}
-#bootSplash .bootTitle{font-family:'Baloo 2',sans-serif;font-size:30px;font-weight:800;letter-spacing:3px;color:#fff;text-shadow:0 2px 18px rgba(243,18,46,.65)}
-#bootSplash .bootSub{color:#FF8A8E;font-size:13.5px;margin-top:-7px}
-#bootSplash .bootBar{width:190px;height:7px;border-radius:99px;background:rgba(255,255,255,.22);overflow:hidden}
-#bootSplash .bootBar i{display:block;height:100%;width:40%;border-radius:99px;background:linear-gradient(90deg,#F3122E,#FF8A8E);animation:bootFill 1.15s ease-in-out infinite alternate}
-@keyframes bootFill{from{width:16%}to{width:84%}}
-#bootSplash .bootLoad{color:#B39E97;font-size:13px;letter-spacing:.4px}
 
 /* ---------- app frame ---------- */
 #appView{min-height:100dvh;display:flex;flex-direction:column}
@@ -233,6 +211,9 @@ main{flex:1;display:flex;flex-direction:column;min-height:0}
 .side-search input:focus{border-color:var(--blue);background:var(--panel2)}
 .chat-list{margin-top:10px;display:flex;flex-direction:column;gap:2px;overflow-y:auto}
 .chat-row{display:flex;align-items:center;border-radius:11px;padding:2px 4px}
+/* FR3-1 (2026-11-30): long-press opens the row menu — no callout / no text selection
+   while the press is held, on touch or mouse. */
+.chat-row{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 .chat-row:hover{background:var(--panel2)}
 .chat-row.on{background:#2A1214}
 .chat-item{flex:1;text-align:left;padding:8px 9px;font-size:14.5px;color:var(--txt);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-radius:9px}
@@ -270,23 +251,6 @@ main{flex:1;display:flex;flex-direction:column;min-height:0}
 @keyframes pulse2{0%,100%{opacity:.65;transform:translateX(-50%) scale(1)}50%{opacity:1;transform:translateX(-50%) scale(1.05)}}
 .float{animation:floaty 5s ease-in-out infinite;transform-origin:50% 90%}
 @keyframes floaty{0%,100%{transform:translateY(0) rotate(0deg)}50%{transform:translateY(-8px) rotate(.5deg)}}
-.chips{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
-.chip{background:var(--bg2);border:1px solid var(--line);border-radius:16px;padding:12px 14px}
-.chip h4{font-size:11px;letter-spacing:1.2px;color:var(--mut);font-weight:700;margin-bottom:3px}
-.chip p{font-size:14px;font-weight:600;color:var(--txt)}
-.chip .ok{color:var(--green)}
-.wave{display:flex;gap:3.5px;align-items:center;justify-content:center;height:30px;margin:14px 0 2px}
-.wave i{width:4px;border-radius:99px;background:linear-gradient(180deg,var(--red2),var(--red));height:8px;animation:wv 1.15s ease-in-out infinite;box-shadow:0 0 8px rgba(243,18,46,.6)}
-.wave i:nth-child(2n){animation-delay:.14s}.wave i:nth-child(3n){animation-delay:.28s}.wave i:nth-child(4n){animation-delay:.42s}.wave i:nth-child(5n){animation-delay:.56s}
-@keyframes wv{0%,100%{height:7px}50%{height:24px}}
-.greet{text-align:center;margin-top:8px}
-.greet h2{font-size:24px;color:var(--ink);font-weight:800}
-.greet p{color:var(--mut);font-size:15px;margin-top:3px}
-.qa{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:16px}
-.qabtn{background:var(--bg2);border:1px solid var(--line);border-radius:18px;padding:13px 6px 11px;display:flex;flex-direction:column;align-items:center;gap:7px;transition:.15s}
-.qabtn .e{width:44px;height:44px;border-radius:14px;background:#2A1214;color:var(--blue);display:flex;align-items:center;justify-content:center}
-.qabtn .n{font-size:12.5px;font-weight:600;color:var(--txt)}
-.qabtn:hover{border-color:#3A2024;box-shadow:var(--sh);transform:translateY(-1px)}
 
 /* ---------- chat ---------- */
 #chatPanel{flex:1;display:flex;flex-direction:column;min-height:0}
@@ -611,7 +575,7 @@ body.rm .rgbglow i{animation:none!important}
 .ccp-x{margin-left:auto;flex:none;width:34px;height:34px;border-radius:50%;border:1px solid rgba(255,64,64,.35);background:rgba(255,255,255,.07);color:#FBF5F1;font-size:14px;cursor:pointer}
 .ccp-foot{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 #callChatBox{flex:1;display:flex;flex-direction:column;overflow-y:auto;padding:10px;border:1px solid rgba(255,64,64,.18);border-radius:14px;background:rgba(255,255,255,.04);min-height:120px}
-#callChatBox:empty::after{content:'Abhi koi baat nahi — call par bolo, yahan sab bara bara ayega.';color:#B39E97;font-size:13px;padding:6px}
+#callChatBox:empty::after{content:'No conversation yet — speak on the call, everything shows big here.';color:#B39E97;font-size:13px;padding:6px}
 .ccb{max-width:88%;padding:9px 12px;border-radius:14px;font-size:14px;line-height:1.55;margin:3px 0;color:#FBF5F1;word-break:break-word;white-space:pre-wrap}
 .ccb.me{align-self:flex-end;background:rgba(243,18,46,.35);border-bottom-right-radius:4px}
 .ccb.ai{align-self:flex-start;background:rgba(255,255,255,.10);border-bottom-left-radius:4px}
@@ -653,13 +617,6 @@ body.rm .rgbglow i{animation:none!important}
 }
 
 /* ===== v7.2 Phase 1 ===== */
-#v-home .stage{height:212px;min-height:0}
-#v-home .stage .float{width:100%;height:100%}
-#v-home .stage img.full{height:100%;width:100%;object-fit:cover;object-position:center 12%}
-#v-home .stage .ring{width:150px;height:26px;bottom:10px}
-.herorow{display:flex;gap:10px;margin:12px 0 2px}
-.herobtn{flex:1;height:64px;border-radius:18px;background:var(--panel);border:1px solid var(--line);color:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:13.5px;font-weight:700;cursor:pointer}
-.herobtn svg{width:22px;height:22px}
 .herobtn.pri{background:linear-gradient(135deg,var(--blue),var(--purple));color:#fff;border:0}
 .ctlhint{font-size:12px;color:#B39E97;padding-top:10px}
 .ctlrow{-webkit-mask-image:linear-gradient(90deg,#000 88%,transparent);mask-image:linear-gradient(90deg,#000 88%,transparent)}
@@ -932,7 +889,6 @@ body[data-theme="royalred"] .btn-p:hover{background:#C40020}
 /* Beige hover/focus borders (#3A2024) — wrong hue, near-invisible on dark */
 body[data-theme="royalred"] .btn-g:hover,
 body[data-theme="royalred"] .icobtn:hover{border-color:rgba(255,64,64,.6);background:var(--panel2)}
-body[data-theme="royalred"] .qabtn:hover,
 body[data-theme="royalred"] .stage-cards button:hover,
 body[data-theme="royalred"] .setrow:hover,
 body[data-theme="royalred"] .roomcard:hover{border-color:rgba(255,64,64,.6)}
@@ -950,7 +906,6 @@ body[data-theme="royalred"] .model-list button:hover,
 body[data-theme="royalred"] .model-list button.on{background:rgba(243,18,46,.22)}
 body[data-theme="royalred"] .emote.on{background:rgba(243,18,46,.20)}
 /* Pale-blue icon chips (#2A1214) — bright patches on dark cards */
-body[data-theme="royalred"] .qabtn .e,
 body[data-theme="royalred"] .setrow .ic,
 body[data-theme="royalred"] .socrow .ic,
 body[data-theme="royalred"] .conncard .ic,
@@ -986,10 +941,6 @@ body[data-theme="royalred"] .floatdemo{background:linear-gradient(160deg,#1B1010
 body[data-theme="royalred"] .appic .n{color:#E8CFC8}
 body[data-theme="royalred"] .floatcap{background:rgba(13,6,6,.92)}
 
-/* v7.8.1 fit fix (all themes, phone widths): #homeCmd is a 1-row textarea
-   whose placeholder wraps to 2 lines at <=480px, but its height showed only
-   ~1.5 lines, half-cutting the second line. Give it the full 2-line height. */
-@media (max-width:480px){ #homeCmd{height:62px} }
 
 /* ============================================================
    v7.8.1 fit + top Minimize (user request, 2026-11-24):
@@ -1170,48 +1121,9 @@ body.av-hero #callStage .callPanels{position:absolute;left:14px;right:14px;botto
    Values below are mock÷2; the @media (max-width:480px) overrides are ÷3-scale
    adaptations for the Boss's 360 CSS-px phone, where ÷2 sizes would overflow the
    narrow About right column / nav bar. */
-.dq3-brand{display:flex;align-items:center;gap:12px;margin-top:6px}
-.dq3-crown{width:37px;height:26px;object-fit:contain}
-.dq3-crown.sm{width:30px;height:21px;opacity:.9}
-.dq3-sp{flex:1}
-.dq3-t1{font-family:"Baloo 2","Inter",sans-serif;font-weight:800;font-size:26px;line-height:1;letter-spacing:.5px}
-.dq3-t1 b{color:var(--gold)}
-.dq3-t2{font-size:13px;color:var(--mut);margin-top:3px}
-.dq3-hero{margin-top:16px;position:relative;height:310px}
-/* R2-FIX #3 side effect, repaired: the old width min(79%,400px) was 79% of the
-   508px content box (=400px only by the cap). At the new 496px box it gives
-   391.8px — a D2-02 regression. width:400px + max-width:84% keeps 400×310 at
-   540 and 265.4px at 360 (mock 800÷3=266.7, −0.5%). */
-.dq3-frame{position:absolute;right:0;top:0;width:400px;max-width:84%;height:310px;border-radius:165px 165px 15px 15px;overflow:hidden;border:3px solid rgba(255,46,69,.75);box-shadow:0 0 30px rgba(243,18,46,.5),inset 0 0 40px rgba(243,18,46,.25)}
-.dq3-frame img{width:100%;height:100%;object-fit:cover;object-position:50% 10%}
-.dq3-wave{display:flex;align-items:center;gap:3.5px;height:60px;position:absolute;left:0;top:50%;transform:translateY(-50%)}
-.dq3-wave span{width:3.5px;background:var(--red2);border-radius:3px;box-shadow:0 0 8px rgba(255,46,69,.8)}
-/* R2-FIX #2: g1 21→20px, line-height 1.2 (card height 82.6→76.2, target 77).
-   The g1 change alone left the WIDTH at 233.4: the binding line is g2
-   ("How can I help you today?", 199.4px at its mock-exact 16px — measured with
-   a Range probe; g1 is only 185.2px incl. crown). So the horizontal padding is
-   trimmed 16→13px: 199.4+26+2(border)=227.4 ≈ 228. No font size was changed. */
-.dq3-greet{margin-top:12px;width:fit-content;max-width:88%;background:linear-gradient(180deg,#2A1414,#1B0E0E);border:1px solid var(--line2);border-radius:18px;padding:12px 13px}
-.dq3-g1{font-family:"Baloo 2","Inter",sans-serif;font-weight:800;font-size:20px;line-height:1.2;display:flex;gap:9px;align-items:center}
-.dq3-g1 img{width:28px;height:20px;object-fit:contain}
-.dq3-g2{font-size:16px;color:#EAD9D2;margin-top:3px}
-/* R2-FIX #5: New Chat height 48→51px (mock 101.7÷2=50.9). NOTE: QA's "+1.5px
-   vertical padding" alone cannot do this — *{box-sizing:border-box} folds
-   padding inside the fixed height, so the height itself is raised. */
-.dq3-newchat{margin-top:10px;width:100%;height:51px;display:flex;align-items:center;justify-content:center;gap:10px;padding:0 22px;background:var(--btn-grad);border-radius:999px;color:#fff;font-weight:700;font-size:18px;box-shadow:0 10px 30px rgba(243,18,46,.45)}
-.dq3-nc-sp{flex:1}
-.dq3-clist{margin-top:8px;display:flex;flex-direction:column}
-.dq3-crow{display:flex;align-items:center;gap:14px;padding:10px 4px;border-bottom:1px solid rgba(255,255,255,.05);text-align:left;width:100%}
-.dq3-crow:last-child{border-bottom:0}
 .dq3-av{width:52px;height:52px;border-radius:50%;overflow:hidden;flex-shrink:0;border:2px solid rgba(255,46,69,.5);background:#241414;display:flex;align-items:center;justify-content:center;color:#fff}
 .dq3-av img{width:100%;height:100%;object-fit:cover;object-position:50% 12%}
 .dq3-av svg{width:26px;height:26px}
-.dq3-cn{flex:1;min-width:0}
-.dq3-nm{display:block;font-size:16.5px;font-weight:700}
-.dq3-pv{display:block;font-size:13.5px;color:var(--mut);margin-top:2px}
-.dq3-rt{margin-left:auto;text-align:right;flex:none}
-.dq3-tm{font-size:12.5px;color:var(--mut)}
-.dq3-badge{min-width:22px;height:22px;border-radius:11px;background:var(--red);color:#fff;font-size:13px;font-weight:700;display:flex;align-items:center;justify-content:center;padding:0 6px;margin:5px 0 0 auto}
 /* Settings */
 /* Settings — R2 D2-08: mock back is a BARE chevron (64px box, 46px SVG, no border,
    no background). The circle chrome came from the shared .backbtn; this scoped
@@ -1253,53 +1165,7 @@ body.av-hero #callStage .callPanels{position:absolute;left:14px;right:14px;botto
    to KEEP the photo at 298.7px; the photo→right gap 8→2px (mock 4÷2) then puts
    the right column at ≈239px (mock 484÷2=242). At 360 the photo stays ≈195px
    and the right column widens 155.9→≈163px, which also helps R2-FIX #1. */
-.dq3-about{flex:1;display:flex;gap:2px;margin-top:10px;margin-right:-22px;min-height:calc(100dvh - 100px)}
-.dq3-aph{flex:0 0 57.7%;position:relative;overflow:hidden;border-radius:0 18px 18px 0;margin-left:-22px;min-height:calc(100dvh - 100px)}
-.dq3-aph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 0}
-.dq3-aph:after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,transparent 55%,var(--bg0) 96%),linear-gradient(0deg,rgba(6,2,2,.55),transparent 40%)}
-.dq3-art{flex:1;display:flex;flex-direction:column;padding-top:10px;min-width:0}
-.dq3-acrown{width:85px;height:60px;object-fit:contain}
-.dq3-ab{font-family:"Baloo 2","Inter",sans-serif;font-weight:800;font-size:46px;line-height:.95;background:var(--gold-grad);-webkit-background-clip:text;background-clip:text;color:transparent;margin-top:6px}
-.dq3-tag{font-family:"Baloo 2","Inter",sans-serif;font-weight:700;font-size:21px;line-height:1.25;margin-top:10px}
-.dq3-tag b{color:var(--red2)}
-.dq3-chk{margin-top:18px;display:flex;flex-direction:column;gap:10px}
-.dq3-chk>div{display:flex;gap:10px;align-items:center;font-size:15.5px;font-weight:600}
-.dq3-ck{width:24px;height:24px;border-radius:7px;background:rgba(246,196,69,.15);color:var(--gold);display:flex;align-items:center;justify-content:center;flex-shrink:0}
-.dq3-ck svg{width:15px;height:15px}
-.dq3-made{margin-top:18px;border:2px solid var(--gold2);border-radius:16px;padding:13px 10px;text-align:center;background:linear-gradient(180deg,rgba(246,196,69,.14),rgba(246,196,69,.04));box-shadow:0 0 20px rgba(246,196,69,.18)}
-.dq3-m1{font-size:13px;font-weight:700}
-.dq3-heart{color:var(--red2)}
-.dq3-gold{color:var(--gold)}
-.dq3-m2{font-size:11.5px;color:var(--mut);margin-top:3px}
-.dq3-social{display:flex;justify-content:center;gap:4px;margin-top:14px;flex-wrap:nowrap}
-.dq3-sc{width:42px;height:42px;border-radius:50%;background:var(--panel);border:1px solid var(--line2);display:flex;align-items:center;justify-content:center;flex:none}
-.dq3-sc svg{width:19px;height:19px}
 @media (max-width:480px){
-  .dq3-hero{height:207px}.dq3-frame{height:207px;width:75%}
-  /* D3-2 FIX (fix-round-1): border-radius 165px domes the 237px-wide frame at
-     360 (165+165=330 > 237, radii scale to a 118.5px semicircle): the arch
-     curve slices the topi + red ring at the top corners and the face reads
-     off-centre. 60px keeps the arch look with a flat top wide enough for
-     the whole topi + ring (proven in rig: topi/ring fully visible at 360,
-     same framing as 540). At 540 the base 165px rule is untouched. */
-  .dq3-frame{border-radius:60px 60px 15px 15px}
-  /* R2-MICROFIX (D-QA-03
-     re-QA §6, Low, 360-only): 79% gave 249.6px @x=88.4, overlapping the 73.5px wave
-     (right edge 95.5) by 7.1px and clipping the 11th/shortest wave bar. 75% of the
-     316px hero = 237px @x=101 -> 5.5px clear gap past the wave, all 11 bars fully
-     visible, height still 207px. Re-QA's suggested ~76.5% (~242px) would leave only
-     ~0.5px gap, below the ~5px target, so 75% is the smallest round % that clears
-     it; the wave itself is NOT shrunk (stays full 73.5px, all bars 3.5px). At 540
-     the base rule still gives the exact 400x310 (D2-02 untouched). */
-  .dq3-ab{font-size:30px}.dq3-tag{font-size:15px}
-  .dq3-ab{font-size:30px}.dq3-tag{font-size:15px}
-  .dq3-chk>div{font-size:10px}.dq3-m1{font-size:9px;line-height:1.35}.dq3-m2{font-size:8px}.dq3-made{padding:8px 10px}.dq3-about{min-height:calc(100dvh - 100px)}.dq3-aph{min-height:calc(100dvh - 100px)}
-  /* ÷3-scale adaptations (Boss phone, 360 CSS px): mock÷3 — crown 170÷3≈57,
-     title 92÷3≈31, socials 84÷3=28 (25px so the 5-circle row fits the ~147px
-     right column), check chips 48÷3=16. Nav labels stay 11px (see tabbar note). */
-  .dq3-acrown{width:57px;height:40px}
-  .dq3-ck{width:16px;height:16px}.dq3-ck svg{width:10px;height:10px}
-  .dq3-sc{width:25px;height:25px}.dq3-sc svg{width:12px;height:12px}
   #tabbar button{font-size:11px;padding:5px 8px;gap:3px}
   /* D-QA-03 F2: conversation topbar must fit 390px — shrink the chrome, keep the identity.
      Budget (358px content): back 32 + menu 34 + who (30 avatar + full name) + chip ~68 + call icon-only 36 + more 34 + gaps. */
@@ -1317,9 +1183,9 @@ body.av-hero #callStage .callPanels{position:absolute;left:14px;right:14px;botto
   #v-chat .topbar #btnMore{width:34px;height:34px}
 }
 
-/* Q1–Q5 (D-QA-03 follow-up): restored About sections sit BELOW the mock two-column
-   layout and scroll with the page (the About view is scrollable by design — the
-   F5 no-scroll fit now applies to the mock layout above the fold only).
+/* Q1–Q5 (D-QA-03 follow-up): restored About sections sit BELOW the poster hero
+   at the top of the view and scroll with the page (the About view is scrollable by design — the
+   F5 no-scroll fit now applies to the hero above the fold only).
    They reuse the pre-existing .card / .socrow / .shead / .tag styles, which already
    resolve to Royal Red; only spacing is added here. */
 .dq3-restored{margin-top:22px}
@@ -1400,3 +1266,112 @@ body.call-open #callView{padding-bottom:calc(100px + env(safe-area-inset-bottom)
   #callMain #callName{font-size:24px;margin-top:14px}
   #callMain #callStatus{font-size:17px}
 }
+
+/* ===== CHAT v7 + HOME-GRID round (v7.9.0, 2026-11-29) ===== */
+/* Conversation: bounded flex column + chair BG (spec 3.9 / 3.11.1) */
+#dq3ChatConv{display:flex;flex-direction:column;height:100%;min-height:0;overflow:hidden;flex:1 1 auto;
+  background:linear-gradient(180deg,rgba(6,2,2,.25),rgba(6,2,2,.55)),url(assets/chat-bg.webp) center top/cover no-repeat}
+#dq3ChatConv #chatPanel{flex:1 1 auto;min-height:0;position:relative}
+#dq3ChatConv #msgs{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scroll-behavior:auto}
+/* Empty chat keeps #msgs as the flex spacer (base rule hides #msgs until the
+   first message, which pinned the composer under the greeting); the greeting
+   bubble is the empty state, the stage hero is hidden in the conversation. */
+#dq3ChatConv #chatPanel:not(.has-msgs) #msgs{display:block}
+#dq3ChatConv #stage{display:none}
+#dq3ChatConv #quickRow{display:none}
+#dq3ChatConv #compHint{display:none}
+#dq3ChatConv .composer{background:transparent}
+/* Direct-chat header (3.2): centred avatar + name + online, dots top-right */
+#dq3ChatHead{flex:0 0 auto;position:relative;display:flex;flex-direction:column;align-items:center;padding:12px 16px 4px}
+#dq3ChatDots{position:absolute;top:14px;right:14px;width:42px;height:42px;border-radius:50%;background:#160404;border:2px solid rgba(243,18,46,1);color:#fff;font-size:20px;line-height:1;display:flex;align-items:center;justify-content:center;cursor:pointer;flex:none}
+#dq3ChatAvatar{width:100px;height:100px;border-radius:50%;border:4px solid rgba(243,18,46,.9);box-shadow:0 0 26px rgba(243,18,46,.5);overflow:visible;padding:0;background:none;cursor:pointer;position:relative;flex:none}
+#dq3ChatAvatar img{width:100%;height:100%;border-radius:50%;object-fit:cover;object-position:50% 12%;display:block}
+#dq3ChatAvatar::after{content:'';position:absolute;right:2px;bottom:4px;width:13px;height:13px;border-radius:50%;background:#4ADE80;border:3px solid #060202}
+#dq3ChatName{font-size:20px;font-weight:800;color:#fff;text-align:center;margin-top:10px}
+#dq3ChatOnline{font-size:13px;color:#78C88C;text-align:center;margin-top:2px}
+/* Greeting bubble (3.2-new): DOM-only, never stored */
+.dq3-greet-bubble{display:flex;gap:10px;align-items:flex-start;margin:10px 0 4px;padding:0 2px}
+.dq3-greet-bubble .av{width:34px;height:34px;border-radius:50%;object-fit:cover;flex:none;border:1px solid var(--line)}
+.dq3-greet-bubble .body{max-width:82%;font-size:15.5px;line-height:1.55;color:var(--txt);background:linear-gradient(180deg,#2A1414,#1B0E0E);border:1px solid var(--line2);border-radius:18px;border-top-left-radius:7px;padding:10px 14px}
+.dq3-greet-bubble .g1{font-family:"Baloo 2","Inter",sans-serif;font-weight:800;font-size:17px;color:#fff}
+.dq3-greet-bubble .g2{font-size:15px;color:#EAD9D2;margin-top:2px}
+.dq3-greet-bubble .g3{font-size:13px;color:var(--mut);margin-top:6px}
+/* Chat menu sheet (3.3-revised): dropdown under the dots button, not bottom-anchored */
+#dq3ChatMenu{left:auto;right:12px;top:104px;bottom:auto;width:300px;max-width:calc(100vw - 24px);margin:0;border-radius:24px;padding:12px 10px 14px;background:rgba(16,3,3,.98);border:2px solid rgba(243,18,46,1);box-shadow:0 18px 44px rgba(0,0,0,.55);transform:translateY(-8px);opacity:0;visibility:hidden;pointer-events:none;transition:opacity .18s ease,transform .18s ease,visibility .18s;max-height:calc(100dvh - 24px);overflow-y:auto;overscroll-behavior:contain}
+#dq3ChatMenu.open{transform:translateY(0);opacity:1;visibility:visible;pointer-events:auto}
+.dq3-menu-list{display:flex;flex-direction:column}
+.dq3-menu-list>button{display:flex;align-items:center;gap:12px;min-height:44px;padding:9px 14px;font-size:13px;font-weight:600;color:#fff;text-align:left;border-bottom:1px solid rgba(255,255,255,.08);width:100%;background:none;border-top:0;border-left:0;border-right:0;cursor:pointer}
+.dq3-menu-list>button:last-child{border-bottom:0}
+.dq3-menu-list>button:hover{background:rgba(243,18,46,.12)}
+.dq3-menu-list>button.on{color:#FF8A8E}
+.dq3-menu-head{font-size:12px;font-weight:700;color:var(--mut);padding:10px 14px 4px}
+.dq3-mav{width:28px;height:28px;border-radius:50%;overflow:hidden;flex:none;border:1px solid rgba(255,46,69,.5)}
+.dq3-mav img{width:100%;height:100%;object-fit:cover;display:block}
+.dq3-mic{width:28px;height:28px;border-radius:50%;background:#241414;display:flex;align-items:center;justify-content:center;flex:none;font-size:13px;color:#fff}
+.dq3-mtick{margin-left:auto;color:#FF2E45;font-weight:800;display:none}
+.dq3-menu-list>button.on .dq3-mtick{display:inline}
+/* Scroll-to-bottom affordance (3.11.3); bottom is set by JS from the composer height */
+#dq3ToBottom{position:absolute;right:16px;z-index:30;width:44px;height:44px;border-radius:50%;background:linear-gradient(180deg,#FF2E4D,#C40020);box-shadow:0 0 16px rgba(243,18,46,.5),0 6px 18px rgba(0,0,0,.4);color:#fff;font-size:16px;border:0;cursor:pointer;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .15s ease,visibility .15s}
+#dq3ToBottom.show{opacity:1;visibility:visible;pointer-events:auto}
+#dq3ToBottom.has-new::after{content:'';position:absolute;top:-2px;right:-2px;width:10px;height:10px;border-radius:50%;background:#FF2E45;border:2px solid #fff}
+/* Play button on AI bubbles (3.5) */
+.msg.ai .body{position:relative}
+.msg.ai .body.has-play .txt{padding-bottom:30px}
+.msg.ai .body.has-play .acts{padding-right:44px}
+.play-bubble{position:absolute;right:10px;bottom:8px;width:34px;height:34px;border-radius:50%;background:linear-gradient(180deg,#FF2E4D,#C40020);box-shadow:0 0 12px rgba(243,18,46,.55);color:#fff;font-size:12px;border:0;cursor:pointer;display:flex;align-items:center;justify-content:center;flex:none}
+/* Plus sheet rebuild (3.6): 5 circles + 4 pills */
+.plus-circles{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:14px}
+.plus-circles button{display:flex;flex-direction:column;align-items:center;gap:7px;min-height:76px;padding:10px 2px;background:none;border:0;cursor:pointer}
+.plus-circles i{width:42px;height:42px;border-radius:50%;background:linear-gradient(180deg,#2A1214,#160A0A);border:2px solid rgba(243,18,46,.8);display:flex;align-items:center;justify-content:center;font-style:normal;font-size:19px;color:#fff}
+.plus-circles b{font-size:13px;font-weight:600;color:var(--txt)}
+.plus-pills{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.plus-pills button{display:flex;align-items:center;gap:10px;height:44px;border-radius:24px;background:var(--bg2);border:1px solid var(--line);color:var(--txt);font-size:13px;font-weight:600;padding:0 14px 0 0;overflow:hidden;text-align:left;cursor:pointer}
+.plus-pills .pp-bar{flex:none;width:8px;height:44px;background:linear-gradient(180deg,#FF2E4D,#C40020)}
+/* Composer (3.7): red-gradient +, mic, SEND; SEND always visible, dimmed when empty */
+#dq3ChatConv .comp-in{min-height:56px;border-radius:28px;background:rgba(22,4,4,.92);border:1px solid rgba(255,64,64,.25)}
+#dq3ChatConv .comp-in .icobtn.plus,#dq3ChatConv .comp-in #btnMic,#dq3ChatConv .comp-in #btnSend{background:linear-gradient(180deg,#FF2E4D,#C40020);box-shadow:0 0 16px rgba(243,18,46,.5),0 6px 18px rgba(0,0,0,.4);color:#fff;border-color:transparent}
+#dq3ChatConv #btnSend{display:flex!important;opacity:.45}
+#dq3ChatConv .comp-in.has-text #btnSend{opacity:1}
+#dq3ChatConv .comp-in.has-text #btnMic{display:flex!important}
+/* Profile (3.4): same chair BG + stronger dark overlay */
+#v-profile{background:linear-gradient(rgba(6,2,2,.35),rgba(6,2,2,.35)),linear-gradient(180deg,rgba(6,2,2,.25),rgba(6,2,2,.55)),url(assets/chat-bg.webp) center top/cover no-repeat}
+#v-profile .dq3-back{width:32px;height:32px;background:transparent;border:0;border-radius:0;padding:0;color:var(--ink);font-size:32px}
+#v-profile .dq3-back svg{width:23px;height:23px}
+.dq3-pf-top{display:flex;align-items:center;gap:10px;margin-top:2px}
+.dq3-pf-title{font-size:22px;font-weight:800;color:var(--ink)}
+#v-profile .dq3-pnm{font-size:20px}
+.dq3-pf-av{position:relative;width:110px;height:110px;margin:6px auto 0;border-radius:50%;border:4px solid rgba(243,18,46,.9);box-shadow:0 0 26px rgba(243,18,46,.5)}
+.dq3-pf-av img{width:100%;height:100%;border-radius:50%;object-fit:cover;object-position:50% 12%;display:block}
+.dq3-pf-edit{position:absolute;right:-2px;bottom:2px;width:28px;height:28px;border-radius:50%;background:linear-gradient(180deg,#FF2E4D,#C40020);color:#fff;border:2px solid #060202;font-size:14px;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.dq3-pfrow{display:flex;align-items:center;gap:14px;width:100%;text-align:left;padding:8px 16px;border-bottom:1px solid rgba(255,255,255,.06);min-height:52px;background:none;border-top:0;border-left:0;border-right:0;cursor:pointer}
+.dq3-pfrow:last-child{border-bottom:0}
+.dq3-pfl{flex:1;display:flex;flex-direction:column;gap:1px;min-width:0}
+.dq3-pflb{font-size:12px;color:var(--mut)}
+.dq3-pfv{font-size:15px;font-weight:700;color:var(--txt);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#dq3PassForm input{width:100%;background:var(--bg2);border:1px solid var(--line);border-radius:13px;padding:12px 14px;font-size:14.5px;outline:none;color:var(--txt);margin-bottom:8px}
+.dq3-logout{height:50px}
+/* About poster hero (3.15): full-width, natural aspect, no CSS crop */
+.dq3-poster-hero{width:100%;aspect-ratio:1200/1780;border-radius:18px;overflow:hidden;border:1px solid rgba(255,46,69,.45);box-shadow:0 0 24px rgba(255,46,69,.18);background:#060202;margin:4px 0 18px}
+.dq3-poster-hero img{display:block;width:100%;height:auto}
+.dq3-restored{margin-top:0}
+@media (max-width:480px){
+  #dq3ChatHead{padding:8px 12px 4px}
+  #dq3ChatDots{width:34px;height:34px;top:10px;right:10px}
+  #dq3ChatAvatar{width:67px;height:67px}
+  #dq3ChatMenu{top:78px}
+  #dq3ChatConv .comp-in{min-height:52px;border-radius:26px}
+  .plus-circles i{width:36px;height:36px}
+  .plus-circles button{min-height:68px}
+  .plus-circles b{font-size:12px}
+  .dq3-pf-av{width:73px;height:73px}
+  .dq3-pf-edit{width:19px;height:19px;font-size:10px}
+  .dq3-pf-title{font-size:15px}
+}
+
+/* §3.16 Language selector row in Settings: label + full-width 3-button row below. */
+.dq3-langrow{flex-wrap:wrap;row-gap:10px}
+.dq3-langrow .clangrow{flex:1 1 100%;display:flex;gap:8px}
+
+/* §3.18 Referral slot (follow-on): heading + note, no link/count/button. */
+.dq3-refslot{padding:14px 16px}
+.dq3-refslot p{margin:6px 0 0;color:var(--mut);font-size:13.5px;line-height:1.55}
