@@ -70,7 +70,7 @@ function share(text){ if(navigator.share){ navigator.share({text:text+'\n\n— B
 window.addMsgEl=function(role,content,img,idx){
   const _m0=$('msgs'); const wasUp=_m0?(_m0.scrollHeight-_m0.scrollTop-_m0.clientHeight>220):false;
   const w=$('msgWrap'); const d=document.createElement('div'); d.className='msg '+(role==='user'?'user':'ai'); if(idx!=null) d.dataset.i=idx;
-  const av=role==='user'?'':'<img class="av" src="'+AV[state.mode]+'" alt="">';
+  const av=role==='user'?'':'<img class="av" src="'+AV[state.mode]+'" alt="" onerror="this.style.display=\'none\'">'; /* header fix H4: bh-app.js overrides window.addMsgEl — same onerror here or message avatars can show a broken glyph */
   d.innerHTML=av+'<div class="body">'+(img?'<img class="gen" src="'+escH(img)+'" alt="AI image">':'')+'<div class="txt"></div><div class="acts"></div></div>';
   /* v7.8.2 Feature-3: user ke attached files ke chips — poora filename (extension
      ke saath) + size, taake saaf pata chale kya bheja tha */

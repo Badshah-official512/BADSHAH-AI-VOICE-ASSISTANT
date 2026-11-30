@@ -30,7 +30,7 @@
 
 <!-- ================= AUTH ================= -->
 <div id="lockView" class="hidden" style="position:fixed;inset:0;z-index:300;background:var(--bg);flex-direction:column;align-items:center;justify-content:center;gap:13px;padding:24px">
-  <img src="assets/face-orb.webp" alt="" style="width:92px;height:92px;border-radius:50%;object-fit:cover;border:2px solid var(--line)">
+  <img src="assets/face-orb.webp" alt="" style="width:92px;height:92px;border-radius:50%;object-fit:cover;border:2px solid var(--line)" onerror="this.style.display='none'">
   <h2 style="margin:0;font-size:21px">BADSHAH AI is locked</h2>
   <p style="color:var(--mut);margin:0">Enter your PIN to unlock</p>
   <input id="lockPin" type="password" inputmode="numeric" maxlength="8" autocomplete="off" onkeydown="if(event.key==='Enter')lockTry()" style="font-size:24px;text-align:center;letter-spacing:8px;padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--panel);color:var(--txt);width:210px">
@@ -72,7 +72,7 @@
   </div>
   <div class="scrim" id="scrim"></div>
   <aside id="sidebar">
-    <div class="brand"><img src="assets/face-orb.webp" alt="BADSHAH AI" style="object-fit:cover;border-radius:12px"><div><b data-brand>BADSHAH AI</b><small>Assistant • 100% free</small></div><button id="btnLangTop" type="button" title="Language / Zubaan" style="margin-left:auto;background:var(--panel2,#eef0ff);border:1px solid var(--line,#e3e6f5);color:var(--ink);border-radius:99px;padding:6px 11px;font-size:12.5px;font-weight:700;cursor:pointer;white-space:nowrap">🌐 EN</button></div>
+    <div class="brand"><img src="assets/face-orb.webp" alt="BADSHAH AI" style="object-fit:cover;border-radius:12px" onerror="this.style.display='none'"><div><b data-brand>BADSHAH AI</b><small>Assistant • 100% free</small></div><button id="btnLangTop" type="button" title="Language / Zubaan" style="margin-left:auto;background:var(--panel2,#eef0ff);border:1px solid var(--line,#e3e6f5);color:var(--ink);border-radius:99px;padding:6px 11px;font-size:12.5px;font-weight:700;cursor:pointer;white-space:nowrap">🌐 EN</button></div>
     <button class="new-chat" id="btnNewChat"><span>＋</span> New chat</button>
     <div class="side-search"><input id="chatSearch" placeholder="Search in chats…" autocomplete="off"></div>
     <div class="chat-list" id="chatList"></div>
@@ -83,7 +83,7 @@
       <button class="side-btn" id="btnSettings"><span data-ic="gear"></span> <span>Settings</span></button>
     </nav>
     <div class="mode-switch">
-      <button id="modeBadshah" class="on" style="flex:1"><img src="assets/face-orb.webp" alt="">BADSHAH</button>
+      <button id="modeBadshah" class="on" style="flex:1"><img src="assets/face-orb.webp" alt="" onerror="this.style.display='none'">BADSHAH</button>
       <button id="modeRani" class="hidden" style="display:none"><img src="assets/rani.png" alt="">RANI</button>
     </div>
     <div class="user-row">
@@ -98,10 +98,12 @@
     <section class="view on" id="v-chat">
       <div id="dq3ChatConv">
       <div id="dq3ChatHead">
+        <button type="button" id="dq3ChatBurger" aria-label="Menu">&#9776;</button>
         <button type="button" id="dq3ChatDots" aria-label="Chat menu">&#8943;</button>
-        <button type="button" id="dq3ChatAvatar" aria-label="Open profile" onclick="showView('profile')"><img src="assets/face-orb.webp" alt="BADSHAH"></button>
+        <button type="button" id="dq3ChatAvatar" aria-label="Open profile" onclick="showView('profile')"><img src="assets/face-orb.webp" alt="BADSHAH" onerror="this.style.display='none'"></button>
         <div id="dq3ChatName">BADSHAH &#10003;</div>
         <div id="dq3ChatOnline"><span id="orbStatusTxt">Online — listening</span></div>
+        <button type="button" id="dq3ChatCall" aria-label="Live call"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg></button>
       </div>
       <div id="dq3LegacyTop" class="hidden">
         <button class="icobtn round" id="menuBtn" aria-label="Menu">&#9776;</button>
@@ -113,12 +115,12 @@
         </div>
         <select class="model" id="modelSel" hidden></select>
       </div>
-      <div id="chatPinAv" data-state="idle"><div class="pinWrap"><div class="pinArch"></div><div class="pinOrbit po1"></div><div class="pinOrbit po2"></div><div class="pinOrbit po3"></div><div class="pinRing"></div><div class="pinHalo"></div><img id="pinAvImg" data-avimg src="assets/face-orb.webp" alt="BADSHAH"><video id="pinAvVid" class="avvid" muted loop playsinline preload="auto" poster="assets/badshah-hero-red.webp"><source src="assets/avz-idle.webm" type="video/webm"><source src="assets/avz-idle.mp4" type="video/mp4"></video><div class="pinDot"></div></div><span class="pinName">BADSHAH</span></div>
+      <div id="chatPinAv" data-state="idle"><div class="pinWrap"><div class="pinArch"></div><div class="pinOrbit po1"></div><div class="pinOrbit po2"></div><div class="pinOrbit po3"></div><div class="pinRing"></div><div class="pinHalo"></div><img id="pinAvImg" data-avimg src="assets/face-orb.webp" alt="BADSHAH" onerror="this.style.display='none'"><video id="pinAvVid" class="avvid" muted loop playsinline preload="auto" poster="assets/badshah-hero-red.webp"><source src="assets/avz-idle.webm" type="video/webm"><source src="assets/avz-idle.mp4" type="video/mp4"></video><div class="pinDot"></div></div><span class="pinName">BADSHAH</span></div>
       <div id="chatPanel">
         <div class="stage" id="stage">
           <div class="orb-host" id="orbHost"></div>
-          <div id="chatAvWrap"><div class="cavRing"></div><div class="cavHalo"></div><img id="chatAv" data-avimg src="assets/badshah-body-red.webp" alt="BADSHAH"><video id="chatAvVid" class="avvid" muted loop playsinline preload="auto" poster="assets/badshah-hero-red.webp"><source src="assets/avz-idle.webm" type="video/webm"><source src="assets/avz-idle.mp4" type="video/mp4"></video><div class="cavDot"></div></div>
-          <img class="hero-arch" src="assets/badshah-body-red.webp" alt="BADSHAH — your AI assistant">
+          <div id="chatAvWrap"><div class="cavRing"></div><div class="cavHalo"></div><img id="chatAv" data-avimg src="assets/badshah-body-red.webp" alt="BADSHAH" onerror="this.style.display='none'"><video id="chatAvVid" class="avvid" muted loop playsinline preload="auto" poster="assets/badshah-hero-red.webp"><source src="assets/avz-idle.webm" type="video/webm"><source src="assets/avz-idle.mp4" type="video/mp4"></video><div class="cavDot"></div></div>
+          <img class="hero-arch" src="assets/badshah-body-red.webp" alt="BADSHAH — your AI assistant" onerror="this.style.display='none'">
           <div class="stage-info">
             <div class="name-pill" id="namePill"><b id="stageName">BADSHAH</b><em>✓</em></div>
             <div class="orb-status" id="orbStatus"><i></i><span class="orbStatusTxt">Online — listening</span></div>
@@ -129,7 +131,7 @@
           </div>
         </div>
         <div id="dq3Greet" class="dq3-greet-bubble">
-          <img class="av" src="assets/face-orb.webp" alt="">
+          <img class="av" src="assets/face-orb.webp" alt="" onerror="this.style.display='none'"> <!-- header fix: greeting avatar, same never-a-broken-glyph rule as H3/H4 -->
           <div class="body">
             <div class="g1"><span id="dq3GreetWord" data-ui="greetHello">Hello</span> <span id="dq3GreetName2">Guest</span>!</div>
             <div class="g2" data-ui="greetHow">How can I help you today?</div>
@@ -206,7 +208,7 @@
           <div style="flex:1"><div class="ptitle"><span data-ic="home"></span> Mode Rooms</div><div class="psub">A room for every job — change the mode, change the mood</div></div>
           <button class="dots" data-morebtn aria-label="More">⋮</button>
         </div>
-        <div class="stage bust avatarhide"><img src="assets/badshah-hero-red.webp" alt="BADSHAH"></div>
+        <div class="stage bust avatarhide"><img src="assets/badshah-hero-red.webp" alt="BADSHAH" onerror="this.style.display='none'"></div>
         <div class="roomgrid" style="margin-top:14px">
           <button class="roomcard" onclick="showView('study')"><span class="ric"><span data-ic="book"></span></span><b>Study Room</b><small>Teacher mode — questions, quiz, notes</small></button>
           <button class="roomcard" onclick="roomPreset('work')"><span class="ric"><span data-ic="brief"></span></span><b>Work Room</b><small>Shop, ledger, posters, client work</small></button>
@@ -270,7 +272,7 @@
         <div id="dq3SetHome">
           <button class="backbtn dq3-back" onclick="showView('chat')" aria-label="Back"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg></button>
           <div class="dq3-pro">
-            <div class="dq3-av"><img src="assets/face-orb.webp" alt="BADSHAH"></div>
+            <div class="dq3-av"><img src="assets/face-orb.webp" alt="BADSHAH" onerror="this.style.display='none'"></div>
             <div class="dq3-pnm">BADSHAH <span class="dq3-vf">&#10003;</span></div>
             <div class="dq3-rl" data-ui="setRole">AI Developer &amp; Creator</div>
             <!-- Q5: Premium pill HIDDEN — no real subscription state exists in the system
@@ -323,7 +325,7 @@
       <div class="viewc">
         <div class="dq3-pf-top"><button class="backbtn dq3-back" onclick="showView('chat')" aria-label="Back"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg></button><span class="dq3-pf-title" data-ui="pfTitle">Profile</span></div>
         <div class="dq3-pro">
-          <div class="dq3-pf-av"><img id="pfPhotoImg" src="assets/face-orb.webp" alt="Profile photo"><button type="button" class="dq3-pf-edit" aria-label="Change photo" onclick="pfChangePhoto()">&#9998;</button></div>
+          <div class="dq3-pf-av"><img id="pfPhotoImg" src="assets/face-orb.webp" alt="Profile photo" onerror="this.style.display='none'"><button type="button" class="dq3-pf-edit" aria-label="Change photo" onclick="pfChangePhoto()">&#9998;</button></div>
           <input type="file" id="pfPhotoInput" class="hidden" accept="image/*" aria-label="Choose profile photo" onchange="pfPhotoChosen(event)">
           <div class="dq3-pnm" id="pfName">Guest</div>
           <div class="dq3-on" id="pfHandle">Guest • Guest mode</div>
@@ -362,7 +364,7 @@
       <div class="viewc">
         <div class="topbar"><button class="backbtn" onclick="showView('settings')">‹</button><div style="flex:1"><div class="ptitle"><span data-ic="user"></span> Account</div><div class="psub">Your profile and login</div></div></div>
         <div class="card" style="display:flex;gap:14px;align-items:center">
-          <img class="set-av" id="accAv" src="assets/face-orb.webp" alt="BADSHAH">
+          <img class="set-av" id="accAv" src="assets/face-orb.webp" alt="BADSHAH" onerror="this.style.display='none'">
           <div><b id="accName" style="font-size:16px">Guest</b><p id="accEmail" style="margin-top:2px"></p><p id="accMode" style="margin-top:2px"></p></div>
         </div>
         <button class="setrow" onclick="showView('memory')"><div class="ic"><span data-ic="cpu"></span></div><div class="tt"><b>My Memories</b><small>What BADSHAH has remembered</small></div><span class="ar">›</span></button>
@@ -1281,7 +1283,7 @@
     <section class="view" id="v-testroom">
       <div class="viewc">
         <div class="topbar"><button class="backbtn" onclick="showView('settings')">‹</button><div style="flex:1"><div class="ptitle"><span data-ic="flask"></span> Hologram Test Room</div><div class="psub">Check every avatar animation state here</div></div></div>
-        <div class="stage avatarhide"><div class="float" id="testAvatarWrap"><img class="full" id="testAvatar" src="assets/badshah-body-red.webp" alt="BADSHAH hologram"></div><div class="ring"></div></div>
+        <div class="stage avatarhide"><div class="float" id="testAvatarWrap"><img class="full" id="testAvatar" src="assets/badshah-body-red.webp" alt="BADSHAH hologram" onerror="this.style.display='none'"></div><div class="ring"></div></div>
         <p class="tag" id="testStatus" style="margin-top:12px">State: Idle — tap an emote below</p>
         <div class="emotes" id="emoteGrid"></div>
         <div class="guide"><b>Note</b><p>These are animation states (glow, float, thinking, greeting, and more). Each state runs itself in calls and chat, matching the avatar's mood.</p></div>
@@ -1449,7 +1451,7 @@
             <div class="appic"><div class="sq"><span data-ic="music"></span></div><span class="n">TikTok</span></div><div class="appic"><div class="sq"><span data-ic="orbit"></span></div><span class="n">Chrome</span></div><div class="appic"><div class="sq"><span data-ic="image"></span></div><span class="n">Gallery</span></div><div class="appic"><div class="sq"><span data-ic="gear"></span></div><span class="n">Settings</span></div>
           </div>
           <div class="floatcap">BADSHAH: I am right here — tell me, what should I do?</div>
-          <div class="floatbub"><img src="assets/face-orb.webp" alt="Floating BADSHAH"></div>
+          <div class="floatbub"><img src="assets/face-orb.webp" alt="Floating BADSHAH" onerror="this.style.display='none'"></div>
         </div>
         <div class="card" style="margin-top:12px"><h3><span data-ic="check"></span> What is actually live</h3><p><b style="color:var(--txt)">Background call is LIVE</b> — in the Android app, minimise the call and use other apps; BADSHAH's voice and the Live connection keep running (since v6.8). The floating bubble is LIVE too — open another app during a call and the BADSHAH bubble stays on top (turn overlay permission ON from the card below).</p></div>
         <button class="btn btn-p w" onclick="openCallSmart()">Try a background call</button>
@@ -1996,7 +1998,7 @@
         <div class="setrow" style="cursor:default"><div class="ic"><span data-ic="eye"></span></div><div class="tt"><b data-ui="avatarShowT">Show hologram avatar</b><small>Avatar on/off on Home and Call</small></div><div class="switch" id="swAvatar" onclick="flipSet(this,'avatar',avatarToggle)"></div></div>
         <div class="setrow" style="cursor:default"><div class="ic"><span data-ic="zap"></span></div><div class="tt"><b>Reduced motion</b><small>Reduce animations (battery friendly)</small></div><div class="switch" id="swRM" onclick="flipSet(this,'rm',rmToggle)"></div></div>
         <button class="setrow" onclick="showView('testroom')"><div class="ic"><span data-ic="flask"></span></div><div class="tt"><b>Hologram Test Room</b><small>Check every animation state</small></div><span class="ar">›</span></button>
-        <div class="card" style="margin-top:12px"><h3><span data-ic="ghost"></span> Choose your avatar</h3><p style="color:var(--mut);font-size:13.5px;line-height:1.6">16 ready styles — including new 3D characters — or use your own photo. The avatar changes everywhere — chat, home and call screen.</p><div class="lookgrid" id="avatarGrid"></div><button class="btn btn-p" id="btnCustomAvatar" type="button" style="margin-top:12px">📷 Use your own photo (Custom Avatar)</button><input type="file" id="avatarFile" accept="image/*" class="hidden"><p style="color:var(--mut);font-size:12px;margin-top:8px">The photo saves only on your phone/browser — it is never uploaded anywhere.</p></div>
+        <div class="card" style="margin-top:12px"><h3><span data-ic="ghost"></span> BADSHAH's avatar</h3><p style="color:var(--mut);font-size:13.5px;line-height:1.6">BADSHAH's photo stays as it is — it cannot be changed.</p><div class="lookgrid" id="avatarGrid"></div><button class="btn btn-p" id="btnCustomAvatar" type="button" style="margin-top:12px;opacity:.45" disabled>📷 Use your own photo (Custom Avatar)</button><input type="file" id="avatarFile" accept="image/*" class="hidden"></div>
       </div>
     </section>
 
@@ -2110,7 +2112,7 @@
     </section>
   </main>
   <aside id="deskPanel">
-    <div class="dp-head"><img src="assets/face-orb.webp" alt="BADSHAH"><div><b>BADSHAH</b><small>● Online — Laptop Mode</small></div></div>
+    <div class="dp-head"><img src="assets/face-orb.webp" alt="BADSHAH" onerror="this.style.display='none'"><div><b>BADSHAH</b><small>● Online — Laptop Mode</small></div></div>
     <div class="dp-card"><h4>Quick Actions</h4>
       <button class="dp-btn" onclick="openCallSmart()"><span data-ic="phone"></span> Live Call</button>
       <button class="dp-btn" onclick="showView('chat')"><span data-ic="message"></span> Chat</button>
@@ -2171,7 +2173,7 @@
     <div class="dq3-menu-list">
       <button data-dq3m="new">&#65291; <span data-ui="menuNew">New Chat</span></button>
       <div class="dq3-menu-head" data-ui="menuHead">Chat mode</div>
-      <button data-dq3m="assistant" data-mode="assistant"><span class="dq3-mav"><img src="assets/face-orb.webp" alt=""></span><span data-ui="modeAssistant">AI Assistant</span><span class="dq3-mtick">&#10003;</span></button>
+      <button data-dq3m="assistant" data-mode="assistant"><span class="dq3-mav"><img src="assets/face-orb.webp" alt="" onerror="this.style.display='none'"></span><span data-ui="modeAssistant">AI Assistant</span><span class="dq3-mtick">&#10003;</span></button>
       <button data-dq3m="coding" data-mode="coding"><span class="dq3-mic">&lt;/&gt;</span><span data-ui="modeCoding">Code Helper</span><span class="dq3-mtick">&#10003;</span></button>
       <button data-dq3m="website" data-mode="website"><span class="dq3-mic">&#127760;</span><span data-ui="modeWebsite">Web Creator</span><span class="dq3-mtick">&#10003;</span></button>
       <button data-dq3m="general" data-mode="general"><span class="dq3-mic">&#128214;</span><span data-ui="modeGeneral">General Chat</span><span class="dq3-mtick">&#10003;</span></button>
@@ -2201,7 +2203,7 @@
   </div>
 </div>
 <div class="toast hidden" id="toast"></div>
-<div id="blockedView" class="hidden"><div><img src="assets/badshah-hero-red.webp" alt=""><h2>Account is blocked</h2><p>The admin has blocked your account. Contact us on WhatsApp or by email for help.</p><a class="btn btn-p" href="https://wa.me/923251787969" target="_blank" rel="noopener">WhatsApp</a></div></div>
+<div id="blockedView" class="hidden"><div><img src="assets/badshah-hero-red.webp" alt="" onerror="this.style.display='none'"><h2>Account is blocked</h2><p>The admin has blocked your account. Contact us on WhatsApp or by email for help.</p><a class="btn btn-p" href="https://wa.me/923251787969" target="_blank" rel="noopener">WhatsApp</a></div></div>
 
 <div id="rgbFrame"></div>
 <div id="appFrame"></div>
@@ -2254,7 +2256,7 @@
     </div>
     <div class="cm-hero" id="callHero">
       <canvas id="callWaveL" class="cm-wave" width="60" height="240" aria-hidden="true"></canvas>
-      <div class="cm-face"><img id="callFace" src="assets/face-orb.webp" alt="BADSHAH AI"></div>
+      <div class="cm-face"><img id="callFace" src="assets/face-orb.webp" alt="BADSHAH AI" onerror="this.style.display='none'"></div>
       <canvas id="callWaveR" class="cm-wave" width="60" height="240" aria-hidden="true"></canvas>
     </div>
     <h2 id="callName">BADSHAH AI</h2>
@@ -2301,7 +2303,7 @@
 
 <!-- ===== v7.8.1: minimized-call floating bar (ported from v7.8.0) — call keeps running behind it ===== -->
 <div id="callMiniBar" class="hidden" role="button" aria-label="Back to call">
-  <img class="cmb-face" src="assets/face-orb.webp" alt="">
+  <img class="cmb-face" src="assets/face-orb.webp" alt="" onerror="this.style.display='none'">
   <div class="cmb-txt"><b>Ask BADSHAH AI</b><span id="cmbStatus">Listening...</span></div>
   <span class="cmb-wave"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
   <button class="cmb-btn" id="cmbMic" type="button" aria-label="Mute / unmute">🎙️</button>
@@ -2316,7 +2318,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script>
 const CFG = window.BADSHAH_CONFIG;
-try{ const _avId=localStorage.getItem('ba_avatar')||'hero'; const _avMap={hero:['assets/face-orb.webp','assets/badshah-body-red.webp'],zinda:['assets/avatar-face.png','assets/avatar-face.png'],cartoon:['assets/av3d-idle.jpg','assets/av3d-idle.jpg'],crown:['assets/av3d-crown.jpg','assets/av3d-crown.jpg'],headset:['assets/av3d-headset.jpg','assets/av3d-headset.jpg'],shades:['assets/av3d-shades.jpg','assets/av3d-shades.jpg'],asli:['assets/avatar-face.png','assets/avatar-face.png'],poster:['assets/poster-cut.png','assets/poster-cut.png'],poora:['assets/avatar-bust.png','assets/character.png']}; if(_avId==='custom'){ const _c=localStorage.getItem('ba_avatar_custom'); if(_c){ window.__avImg=_c; window.__avHero=_c; } } else if(_avMap[_avId]){ window.__avImg=_avMap[_avId][0]; window.__avHero=_avMap[_avId][1]; } }catch(e){}
+try{ const _avId='hero'; /* BADSHAH face lock (Boss 2026-11-30): user preset never changes BADSHAH's photo */ const _avMap={hero:['assets/face-orb.webp','assets/badshah-body-red.webp'],zinda:['assets/avatar-face.png','assets/avatar-face.png'],cartoon:['assets/av3d-idle.jpg','assets/av3d-idle.jpg'],crown:['assets/av3d-crown.jpg','assets/av3d-crown.jpg'],headset:['assets/av3d-headset.jpg','assets/av3d-headset.jpg'],shades:['assets/av3d-shades.jpg','assets/av3d-shades.jpg'],asli:['assets/avatar-face.png','assets/avatar-face.png'],poster:['assets/poster-cut.png','assets/poster-cut.png'],poora:['assets/avatar-bust.png','assets/character.png']}; if(_avId==='custom'){ const _c=localStorage.getItem('ba_avatar_custom'); if(_c){ window.__avImg=_c; window.__avHero=_c; } } else if(_avMap[_avId]){ window.__avImg=_avMap[_avId][0]; window.__avHero=_avMap[_avId][1]; } }catch(e){}
 const $ = id => document.getElementById(id);
 const state = { user:null, mode: localStorage.getItem('ba_mode')||'badshah', plan:'free', planExpiry:null, chats: JSON.parse(localStorage.getItem('ba_chats')||'[]'), current: 0, imgMode:false, busy:false };
 if(!state.chats.length) state.chats=[{title:'New chat',msgs:[]}];
@@ -2780,6 +2782,8 @@ document.querySelectorAll('[data-back]').forEach(b=>b.onclick=()=>openPanel('cha
 $('btnHelp').onclick=()=>openPanel('help');
 $('btnPc').onclick=()=>openPanel('pc');
 $('menuBtn').onclick=()=>$('sidebar').classList.toggle('open');
+const _dqB=$('dq3ChatBurger'); if(_dqB) _dqB.onclick=()=>$('sidebar').classList.toggle('open');
+const _dqC=$('dq3ChatCall'); if(_dqC) _dqC.onclick=()=>{ if(typeof openCallSmart==='function') openCallSmart(); };
 
 /* ---------- chat (base — bh-app.js is par apni layer chalata hai) ---------- */
 function chat(){ return state.chats[state.current]; }
@@ -2840,7 +2844,7 @@ function renderMsgs(){
 }
 function addMsgEl(role, content, img){
   const w=$('msgWrap'); const d=document.createElement('div'); d.className='msg '+(role==='user'?'user':'ai');
-  const av = role==='user' ? '' : `<img class="av" src="${window.__avImg||'assets/face-orb.webp'}" alt="">`;
+  const av = role==='user' ? '' : `<img class="av" src="${window.__avImg||'assets/face-orb.webp'}" alt="" onerror="this.style.display='none'">`;
   d.innerHTML = av + `<div class="body">${img?`<img class="gen" src="${img}" alt="AI image">`:''}<div class="txt">${role==='ai'?md(content):esc(content)}</div>${role==='ai'?'<div class="acts"><button class="spk">🔊 Listen</button><button class="cpy">📋 Copy</button></div>':''}</div>`;
   const spk=d.querySelector('.spk'); if(spk) spk.onclick=()=>speak(content);
   const cpy=d.querySelector('.cpy'); if(cpy) cpy.onclick=()=>navigator.clipboard.writeText(content);
@@ -5722,7 +5726,7 @@ window.renderLook=function(){
     const box=$(elId); if(!box) return; const cur=localStorage.getItem('ba_look_'+kind)||list[0].id;
     box.innerHTML='';
     list.forEach(it=>{ const b=document.createElement('button'); b.className='lookcard'+(it.id===cur?' on':'');
-      b.innerHTML='<span class="'+(frameStyle?'lk-fr ':'')+'lk-av" style="--a:'+it.a+';--b:'+(it.b||it.a)+'"><img src="assets/character-bust.png" alt=""></span><b>'+it.name+'</b>';
+      b.innerHTML='<span class="'+(frameStyle?'lk-fr ':'')+'lk-av" style="--a:'+it.a+';--b:'+(it.b||it.a)+'"><img src="assets/character-bust.png" alt="" onerror="this.style.display=\'none\'"></span><b>'+it.name+'</b>';
       b.onclick=()=>pickLook(kind, it.id); box.appendChild(b); });
   }
   fill('lookFrames', LOOK.frames, 'frame', true);
@@ -5755,10 +5759,10 @@ window.AVATARS=[
  {id:'midnight',name:'Midnight',round:'assets/avatar-bust.png',hero:'assets/character-bust.png',a:'#64748B',b:'#334155'},
  {id:'rainbow',name:'Rainbow',round:'assets/avatar-bust.png',hero:'assets/character-bust.png',a:'#f43f5e',b:'#22d3ee'}
 ];
-window.avGet=function(){ const id=localStorage.getItem('ba_avatar')||'hero'; if(id==='custom'){ const c=localStorage.getItem('ba_avatar_custom'); if(c) return {id:'custom',name:'My Photo',round:c,hero:c,a:'#F3122E',b:'#FF2E45'}; } return AVATARS.find(x=>x.id===id)||AVATARS[0]; };
-window.__avExpr=function(state,scope){ try{ var id=localStorage.getItem('ba_avatar')||'hero'; if(id!=='cartoon') return; var map={idle:'assets/av3d-idle.jpg',listening:'assets/av3d-listen.jpg',thinking:'assets/av3d-think.jpg',speaking:'assets/av3d-talk.jpg'}; var src=map[state]||map.idle; var keys=(scope==='call')?[]:['pinAvImg','chatAv']; keys.forEach(function(k){ var el=document.getElementById(k); if(el&&el.getAttribute('src')!==src) el.setAttribute('src',src); }); }catch(e){} };
+window.avGet=function(){ /* BADSHAH face lock (Boss 2026-11-30): always hero — his face + red body photo */ return AVATARS.find(x=>x.id==='hero')||AVATARS[0]; };
+window.__avExpr=function(state,scope){ try{ var id=(window.avGet?window.avGet().id:'hero'); if(id!=='cartoon') return; /* face lock: derive from locked avGet, never the stored preset */ var map={idle:'assets/av3d-idle.jpg',listening:'assets/av3d-listen.jpg',thinking:'assets/av3d-think.jpg',speaking:'assets/av3d-talk.jpg'}; var src=map[state]||map.idle; var keys=(scope==='call')?[]:['pinAvImg','chatAv']; keys.forEach(function(k){ var el=document.getElementById(k); if(el&&el.getAttribute('src')!==src) el.setAttribute('src',src); }); }catch(e){} };
 setInterval(function(){ try{ var cv=document.getElementById('callView'); if(!cv||cv.classList.contains('hidden')) return; var st=document.getElementById('callHero'); var s2='idle'; if(st&&st.classList.contains('speaking')) s2='speaking'; else if(st&&st.classList.contains('listening')) s2='listening'; window.__avExpr(s2,'call'); if(window.__avVid) window.__avVid(s2,'call'); }catch(e){} }, 700);
-window.__avVid=function(state,scope){ try{ if((localStorage.getItem('ba_avatar')||'hero')!=='zinda') return; var fmt='mp4'; try{ var probe=document.createElement('video'); if(probe.canPlayType('video/webm; codecs="vp9"')) fmt='webm'; }catch(e){}
+window.__avVid=function(state,scope){ try{ if((window.avGet?window.avGet().id:'hero')!=='zinda') return; /* face lock */ var fmt='mp4'; try{ var probe=document.createElement('video'); if(probe.canPlayType('video/webm; codecs="vp9"')) fmt='webm'; }catch(e){}
   function drive(vid, st){ if(!vid) return; var want=(st==='speaking')?'assets/avz-talk.'+fmt:'assets/avz-idle.'+fmt; if(vid.getAttribute('data-cur')!==want){ vid.setAttribute('data-cur', want); vid.src=want; } var pr=vid.play(); if(pr&&pr.catch) pr.catch(function(){}); }
   /* Calls Mode fix round 2 (D-05): the call-scope #callAvVid drive is gone — the
      element was removed with the old call stage, so drive(null) was a no-op. */
@@ -5778,8 +5782,8 @@ window.renderAvatars=function(){
   const box=$('avatarGrid'); if(!box) return; const cur=(avGet()).id; box.innerHTML='';
   const list=AVATARS.slice(); const cust=localStorage.getItem('ba_avatar_custom'); if(cust) list.push({id:'custom',name:'My Photo',round:cust,hero:cust,a:'#F3122E',b:'#FF2E45'});
   list.forEach(it=>{ const b=document.createElement('button'); b.className='lookcard'+(it.id===cur?' on':'');
-    b.innerHTML='<span class="lk-av" style="--a:'+it.a+';--b:'+it.b+'"><img src="'+it.round+'" alt=""></span><b>'+it.name+'</b>';
-    b.onclick=()=>pickAvatar(it.id); box.appendChild(b); });
+    b.innerHTML='<span class="lk-av" style="--a:'+it.a+';--b:'+it.b+'"><img src="'+it.round+'" alt="" onerror="this.style.display=\'none\'"></span><b>'+it.name+'</b>';
+    b.disabled=true; b.style.opacity='0.45'; box.appendChild(b); /* face lock: picker disabled, BADSHAH's photo is fixed */ });
 };
 (function(){ const bf=$('btnCustomAvatar'), fi=$('avatarFile'); if(bf&&fi){ bf.onclick=()=>fi.click();
   fi.onchange=()=>{ const f=fi.files&&fi.files[0]; if(!f) return; const rd=new FileReader();
@@ -5937,7 +5941,7 @@ window.setContentLang = function(l){ try{ localStorage.setItem('ba_clang', l); }
   var stage=document.getElementById('stage'), panel=document.getElementById('chatPanel');
   function syncState(){ try{ pin.dataset.state=(stage&&stage.dataset.state)||'idle'; if(window.__avExpr) window.__avExpr(pin.dataset.state,'chat'); if(window.__avVid) window.__avVid(pin.dataset.state,'chat'); }catch(e){} }
   function syncVis(){ try{ if(document.getElementById('dq3ChatHead')){ pin.style.display='none'; return; } var cv=document.getElementById('callView'); var callOpen=cv&&!cv.classList.contains('hidden'); pin.style.display=(panel&&panel.classList.contains('has-msgs')&&!callOpen)?'flex':'none'; }catch(e){} }
-  function syncImg(){ try{ if((localStorage.getItem('ba_avatar')||'hero')==='cartoon') return; var im=document.getElementById('pinAvImg'); if(im&&window.__avImg&&im.getAttribute('src')!==window.__avImg) im.src=window.__avImg; }catch(e){} }
+  function syncImg(){ try{ if((window.avGet?window.avGet().id:'hero')==='cartoon') return; /* face lock */ var im=document.getElementById('pinAvImg'); if(im&&window.__avImg&&im.getAttribute('src')!==window.__avImg) im.src=window.__avImg; }catch(e){} }
   if(window.MutationObserver){ if(stage) new MutationObserver(syncState).observe(stage,{attributes:true,attributeFilter:['data-state']}); if(panel) new MutationObserver(syncVis).observe(panel,{attributes:true,attributeFilter:['class']}); }
   setInterval(function(){ syncState(); syncVis(); syncImg(); }, 1200);
   syncState(); syncVis(); syncImg();
