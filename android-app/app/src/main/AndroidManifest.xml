@@ -96,6 +96,22 @@
             android:name=".core.FloatingOrbService"
             android:exported="false" />
 
+        <!-- v7.9.0 native-round: VoiceInteractionService — makes the app ELIGIBLE for the
+             default-assistant role (RoleManager). No session UI in this round.
+             exported=true required (system binds to it); the android:permission here
+             means only the system (which holds BIND_VOICE_INTERACTION) may bind —
+             it is a declaration, NOT a new <uses-permission> the app requests.
+             No session meta-data (no VoiceInteractionSessionService in this round). -->
+        <service
+            android:name=".core.BadshahVoiceInteractionService"
+            android:exported="true"
+            android:label="@string/app_name"
+            android:permission="android.permission.BIND_VOICE_INTERACTION">
+            <intent-filter>
+                <action android:name="android.service.voice.VoiceInteractionService" />
+            </intent-filter>
+        </service>
+
         <!-- v7.2 Accessibility Control: user khud Settings se ON kare — type/tap/scroll/screen-read sirf us ki command par -->
         <service
             android:name=".core.BadshahAccessibilityService"

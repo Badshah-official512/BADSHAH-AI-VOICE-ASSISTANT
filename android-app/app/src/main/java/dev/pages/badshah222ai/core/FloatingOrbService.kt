@@ -53,6 +53,28 @@ class FloatingOrbService : Service() {
         fun start(ctx: Context) { ctx.startService(Intent(ctx, FloatingOrbService::class.java)) }
         fun stop(ctx: Context) { ctx.stopService(Intent(ctx, FloatingOrbService::class.java)) }
 
+        // ---- v7.9.0 native-round (2026-11-30): floating FORM preference ----
+        // Boss order: home screen par red-dots ORB (circle) dikhe, pill nahi.
+        // Prefs file "ba_floating" (ba_* naming), key "form", values "orb"/"bar",
+        // default "orb". Service onCreate() mein parhta hai; bridge likhta hai.
+        // Live form sirf switchForm() (taps) aur setFormFromSettings() (Settings
+        // toggle) badalta hai — applyVisibility() preference DOBARA NAHI parhta
+        // (warna 600ms loop pill-avatar tap BAR->ORB ko wapas clobber kar dega).
+        const val PREFS_FILE = "ba_floating"
+        const val KEY_FORM = "form"
+        @Volatile private var instance: FloatingOrbService? = null
+
+        /** Settings toggle se live form badlo — service restart nahi chahiye. */
+        @JvmStatic
+        fun setFormFromSettings(next: Form) {
+            val svc = instance ?: return
+            // Bridge JS thread se call karta hai; views sirf main thread par.
+            Handler(Looper.getMainLooper()).post {
+                svc.form = next
+                svc.applyVisibility()
+            }
+        }
+
         // ---- v7.9 VOICE LEVEL — live feed WIRED (BRIDGE-ROUND, 2026-11-30) ----
         // Call engine WebView (Gemini Live) mein hai; us ki VAD/amplitude
         // native code mein kahin nahi aati (is staged tree mein koi
@@ -126,17 +148,25 @@ class FloatingOrbService : Service() {
     private var glow: EdgeGlowView? = null
 
     // v7.8: do forms — circular ORB (red particle globe) aur horizontal
-    // pill BAR (ref-2, minimized-call form). App foreground se background jaye
-    // (call minimize) to form BAR ho jata hai; bar ke avatar hisse par tap
-    // karne se wapas ORB form aa jata hai. Sirf ek form ek waqt mein dikhta hai.
-    private enum class Form { ORB, BAR }
+    // pill BAR (ref-2, minimized-call form). v7.9.0 native-round: minimize par
+    // form AB BAR par force NAHI hota (line 139 hata di) — form wahi rehta hai
+    // jo hai; default ORB hai (prefs "ba_floating", key "form"). Bar ke avatar
+    // hisse par tap karne se wapas ORB form aa jata hai (sirf live form,
+    // preference nahi badalti). Sirf ek form ek waqt mein dikhta hai.
+    // Public (not private) so the bridge in MainActivity (same module) can pass
+    // it to setFormFromSettings(); a public @JvmStatic fn taking a private type
+    // would be an exposure error under explicit-API checks.
+    enum class Form { ORB, BAR }
     @Volatile private var form = Form.ORB
     @Volatile private var wasForeground = true
 
     private fun applyVisibility() {
         // v7.2: app khud saamne ho to floating element chhupao — sirf doosri apps ke upar dikhao
+        // v7.9.0 native-round: minimize par form force NAHI hota (purani line 139
+        // "if (wasForeground && !fg) form = Form.BAR" HATA DI GAYI) — home screen
+        // par wahi form dikhta hai jo stored/live hai (default ORB). applyVisibility
+        // preference dobara nahi parhta, taake pill-avatar tap clobber na ho.
         val fg = MainActivity.appInForeground
-        if (wasForeground && !fg) form = Form.BAR // minimize = pill bar form
         wasForeground = fg
         orb?.visibility = if (!fg && form == Form.ORB) View.VISIBLE else View.GONE
         bar?.visibility = if (!fg && form == Form.BAR) View.VISIBLE else View.GONE
@@ -168,6 +198,10 @@ class FloatingOrbService : Service() {
     override fun onCreate() {
         super.onCreate()
         resetVoiceLevel()
+        // v7.9.0 native-round: stored form parho (default "orb" = red-dots circle).
+        form = if (getSharedPreferences(PREFS_FILE, Context.MODE_PRIVATE)
+                .getString(KEY_FORM, "orb") == "bar") Form.BAR else Form.ORB
+        instance = this
         wm = getSystemService(WindowManager::class.java)
         // v7.9: ORB 76dp se 96dp — globe chhoti size par parha nahi jata tha.
         // Drag / tap / long-press handlers wahi purane hain.
@@ -292,6 +326,7 @@ class FloatingOrbService : Service() {
         glow = null
         bar = null
         orb = null; running = false
+        instance = null
         resetVoiceLevel()
         super.onDestroy()
     }

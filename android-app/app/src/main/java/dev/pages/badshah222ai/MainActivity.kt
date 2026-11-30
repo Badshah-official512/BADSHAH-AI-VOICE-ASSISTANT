@@ -1068,6 +1068,32 @@ class MainActivity : ComponentActivity() {
         }
 
         @JavascriptInterface
+        fun floatingForm(): String {
+            // v7.9.0 native-round: Settings "Floating bubble" ki current choice
+            // ("orb" = red-dots circle, "bar" = pill). Default "orb".
+            return try {
+                getSharedPreferences(FloatingOrbService.PREFS_FILE, android.content.Context.MODE_PRIVATE)
+                    .getString(FloatingOrbService.KEY_FORM, "orb") ?: "orb"
+            } catch (e: Exception) { "orb" }
+        }
+
+        @JavascriptInterface
+        fun setFloatingForm(form: String) {
+            // v7.9.0 native-round: Settings toggle — sirf "orb"/"bar" qabool,
+            // baqi ignore. Preference likho + live service ko foran switch karo
+            // (service restart nahi). Pill-avatar tap live form badalta hai,
+            // preference nahi — Settings default ko chhoota nahi.
+            if (form != "orb" && form != "bar") return
+            try {
+                getSharedPreferences(FloatingOrbService.PREFS_FILE, android.content.Context.MODE_PRIVATE)
+                    .edit().putString(FloatingOrbService.KEY_FORM, form).apply()
+            } catch (e: Exception) { return }
+            FloatingOrbService.setFormFromSettings(
+                if (form == "bar") FloatingOrbService.Form.BAR else FloatingOrbService.Form.ORB
+            )
+        }
+
+        @JavascriptInterface
         fun setChromeTheme(mode: String) {
             // v7.2 G4: call screen (dark) par status-bar hissa bhi dark, warna light
             runOnUiThread {

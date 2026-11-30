@@ -20,7 +20,7 @@ window.__setVlang=function(v){ S.vlang=v; try{ const s=JSON.parse(localStorage.g
 function applyS(){ document.documentElement.style.setProperty('--fs',(S.fs||15.5)+'px'); }
 applyS();
 let tempChat=false, voice=false, rec=null, speakingNow=false, curAudio=null, ac=null, ctrl=null, cancelReveal=false, idleT=null, baseMood='calm', composeMode='chat', lastChatModel=null, speakingBtn=null;
-function toast(m,ms){ const t=$('toast'); t.textContent=m; t.classList.remove('hidden'); clearTimeout(toast.t); toast.t=setTimeout(()=>t.classList.add('hidden'),ms||2600); }
+function toast(m,ms){ const t=$('toast'); t.textContent=m; t.classList.remove('hidden'); t.classList.add('on'); clearTimeout(toast.t); toast.t=setTimeout(()=>{ t.classList.add('hidden'); t.classList.remove('on'); },ms||2600); }
 
 /* ---------------- markdown ---------------- */
 function inline(s){

@@ -37,7 +37,8 @@
   <button class="btn btn-p" style="width:210px;margin:0" onclick="lockTry()">Unlock</button>
   <p id="lockErr" style="color:var(--red);min-height:18px;margin:0;font-size:13.5px"></p>
 </div>
-<div id="authView">
+<div id="bootView" aria-hidden="true"></div>
+<div id="authView" class="hidden">
   <div class="auth-wrap">
     <div class="auth-hero">
       <div class="orb-host auth-orb" id="authOrb"></div>
@@ -97,6 +98,7 @@
     <!-- ===== CHAT ===== -->
     <section class="view on" id="v-chat">
       <div id="dq3ChatConv">
+      <div id="dq3ChatBg" aria-hidden="true"></div>
       <div id="dq3ChatHead">
         <button type="button" id="dq3ChatBurger" aria-label="Menu">&#9776;</button>
         <button type="button" id="dq3ChatDots" aria-label="Chat menu">&#8943;</button>
@@ -290,11 +292,13 @@
         <button class="dq3-row" onclick="showView('set-voice')"><span class="dq3-ric"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg></span><span class="dq3-tx" data-ui="setVoiceAvatar">Voice and Avatar</span><span class="dq3-chev">&rsaquo;</span></button>
         <button class="dq3-row" onclick="openCallSmart()"><span class="dq3-ric"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4l2 5-3 2a13 13 0 0 0 5 5l2-3 5 2v4a2 2 0 0 1-2 2A18 18 0 0 1 3 6a2 2 0 0 1 2-2Z"/></svg></span><span class="dq3-tx" data-ui="setLiveCall">Live Call</span><span class="dq3-chev">&rsaquo;</span></button>
               <div class="dq3-row"><span class="dq3-ric"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></span><span class="dq3-tx" data-ui="setAppLock">App Lock</span><span class="switch" id="dq3SwLock" onclick="flipSet(this,'lock',lockToggle)"></span></div>
-        <button class="dq3-row" onclick="dqaSoon('Set as Default Assistant')"><span class="dq3-ric"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></span><span class="dq3-tx" data-ui="setDefault">Set as Default Assistant</span><span class="dq3-chev">&rsaquo;</span></button>
+        <button class="dq3-row" onclick="asstRequest()"><span class="dq3-ric"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></span><span class="dq3-tx" data-ui="setDefault">Set as Default Assistant</span><span class="dq3-chev">&rsaquo;</span></button>
+        <button class="dq3-row" onclick="toggleFloatingForm()"><span class="dq3-ric"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/></svg></span><span class="dq3-tx" data-ui="setFloatBubble">Floating bubble</span><span class="mut" id="fbFormVal">Circle</span><span class="dq3-chev">&rsaquo;</span></button>
         <button class="dq3-row" onclick="dqaSoon('Add to Home Screen')"><span class="dq3-ric"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg></span><span class="dq3-tx" data-ui="setHomeScreen">Add to Home Screen</span><span class="dq3-chev">&rsaquo;</span></button>
             </div>
             <div class="card dq3-card">
         <button class="dq3-row" onclick="pfRedeemReferral()"><span class="dq3-ric"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 12 20 22 4 22 4 12"/><rect x="2" y="7" width="20" height="5"/><line x1="12" y1="22" x2="12" y2="7"/><path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"/><path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"/></svg></span><span class="dq3-tx" data-ui="setRedeem">Redeem Referral Code</span><span class="dq3-chev">&rsaquo;</span></button>
+        <button class="dq3-row" onclick="shareToFriends()"><span class="dq3-ric"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg></span><span class="dq3-tx" data-ui="setShareFriends">Share to Friends</span><span class="dq3-chev">&rsaquo;</span></button>
         <button class="dq3-row" onclick="showView('set-data')"><span class="dq3-ric"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></span><span class="dq3-tx" data-ui="setData">Data Controls</span><span class="dq3-chev">&rsaquo;</span></button>
         <button class="dq3-row" onclick="openHelpPanel()"><span class="dq3-ric"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg></span><span class="dq3-tx" data-ui="setReport">Report an Issue</span><span class="dq3-chev">&rsaquo;</span></button>
         <button class="dq3-row" onclick="dqaSetHub(true)"><span class="dq3-ric"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span><span class="dq3-tx" data-ui="setMore">More settings</span><span class="dq3-chev">&rsaquo;</span></button>
@@ -1673,7 +1677,7 @@
         <div class="topbar"><button class="backbtn" onclick="showView('galaxy')">‹</button><div style="flex:1"><div class="ptitle"><span data-ic="mic"></span> <span data-ui="voiceStudioT">Voice Studio</span></div><div class="psub" data-ui="voiceStudioS">Read text aloud + voice notes</div></div></div>
         <div class="card"><h3>Give text a voice</h3>
           <textarea id="ttsText" rows="3" placeholder="Write here what you want to hear…" style="width:100%;padding:11px;border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--txt);margin-top:8px"></textarea>
-          <div style="display:flex;gap:8px;margin-top:8px"><select id="ttsVoice" style="flex:1;padding:11px;border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--txt)"><option value="gem" data-ui="voiceGem">BADSHAH voice (Gemini)</option><option value="el" data-ui="voiceEl">BADSHAH voice (ElevenLabs)</option></select><button class="btn btn-p" style="width:auto;margin:0;padding:0 20px" onclick="ttsPlay()" data-ui="voiceListen">▶ Listen</button></div>
+          <div style="display:flex;gap:8px;margin-top:8px"><select id="ttsVoice" style="flex:1;min-width:0;padding:11px;border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--txt)"><option value="gem" data-ui="voiceGem">BADSHAH voice (Gemini)</option><option value="el" data-ui="voiceEl">BADSHAH voice (ElevenLabs)</option></select><button class="btn btn-p" style="width:auto;margin:0;padding:0 20px" onclick="ttsPlay()" data-ui="voiceListen">▶ Listen</button></div>
           <div id="ttsPlayer" style="margin-top:10px"></div>
         </div>
         <div class="card" style="margin-top:12px"><h3>More voices (English)</h3><p>Type above, then pick a voice — powered by StreamElements.</p>
@@ -2415,6 +2419,8 @@ window.UI_STR = {
   setDefault: {en:"Set as Default Assistant", ru:"Set as Default Assistant", ur:"ڈیفالٹ اسسٹنٹ بنائیں"},
   setHomeScreen: {en:"Add to Home Screen", ru:"Add to Home Screen", ur:"ہوم اسکرین پر شامل کریں"},
   setRedeem: {en:"Redeem Referral Code", ru:"Redeem Referral Code", ur:"ریفرل کوڈ استعمال کریں"},
+  setShareFriends: {en:"Share to Friends", ru:"Share to Friends", ur:"Share to Friends"},
+  setFloatBubble: {en:"Floating bubble", ru:"Floating bubble", ur:"Floating bubble"},
   setData: {en:"Data Controls", ru:"Data Controls", ur:"ڈیٹا کنٹرولز"},
   setReport: {en:"Report an Issue", ru:"Report an Issue", ur:"مسئلہ رپورٹ کریں"},
   setMore: {en:"More settings", ru:"More settings", ur:"مزید سیٹنگز"},
@@ -2696,8 +2702,8 @@ function dqaTouchChat(c){
 }
 
 /* ---------- auth ---------- */
-function showApp(){ $('authView').classList.add('hidden'); $('appView').classList.remove('hidden'); renderAll(); showView('chat'); if(window.__bhOnLogin) try{ __bhOnLogin(); }catch(e){} }
-function showAuth(){ $('authView').classList.remove('hidden'); $('appView').classList.add('hidden'); }
+function showApp(){ $('bootView').classList.add('hidden'); $('authView').classList.add('hidden'); $('appView').classList.remove('hidden'); renderAll(); showView('chat'); if(window.__bhOnLogin) try{ __bhOnLogin(); }catch(e){} }
+function showAuth(){ $('bootView').classList.add('hidden'); $('authView').classList.remove('hidden'); $('appView').classList.add('hidden'); }
 function authErr(m){ $('authErr').textContent=m||''; }
 async function loadProfile(){ /* v3: sab kuch free hai — koi plan check nahi. */ }
 /* Referral capture (migration 031): a visitor who opens /app?ref=CODE
@@ -2737,6 +2743,12 @@ if(auth){
     if(u){ $('userName').textContent=u.displayName||'Friend'; $('userEmail').textContent=u.email||''; $('userAv').textContent=(u.displayName||u.email||'B')[0].toUpperCase(); await loadProfile(); showApp(); bhAttributeReferral(); }
     else showAuth();
   });
+  /* Boot gate (2026-11-30): the sign-in view stays hidden until this first callback
+     decides. If Firebase never calls back (offline / very slow), fall back to the
+     sign-in page after 10 s so the user is never stuck on the plain boot screen.
+     The guard (bootView still visible) means this can never override a decision
+     the callback already made. */
+  setTimeout(function(){ try{ var b=$('bootView'); if(b && !b.classList.contains('hidden')) showAuth(); }catch(e){} },10000);
 } else {
   state.user={uid:'demo',displayName:'Guest (demo)',email:''};
   $('userName').textContent='Guest (demo)'; showApp();
@@ -4481,7 +4493,7 @@ document.querySelectorAll('[data-morebtn]').forEach(b=>{ b.onclick=()=>{ const m
 $('moreSheet').addEventListener('click',e=>{ const b=e.target.closest('[data-more2]'); if(!b) return; $('sheetWrap').classList.add('hidden'); document.querySelectorAll('.sheet').forEach(s=>s.classList.remove('open')); showView(b.dataset.more2); });
 
 /* ---- toast (apna) ---- */
-function bhToast(m,ms){ const t=$('toast'); if(!t) return; t.textContent=m; t.classList.remove('hidden'); clearTimeout(bhToast.t); bhToast.t=setTimeout(()=>t.classList.add('hidden'),ms||2600); }
+function bhToast(m,ms){ const t=$('toast'); if(!t) return; t.textContent=m; t.classList.remove('hidden'); t.classList.add('on'); clearTimeout(bhToast.t); bhToast.t=setTimeout(()=>{ t.classList.add('hidden'); t.classList.remove('on'); },ms||2600); }
 
 /* ---- settings categories ---- */
 const CATS=[
@@ -4714,6 +4726,57 @@ function pfShareRefLink(){
     if(navigator.share){ navigator.share({title:'BADSHAH AI',text:uiStr('pfRefShareText'),url:l}).catch(function(){}); }
     else pfCopyRefLink();
   }catch(e){ pfCopyRefLink(); }
+}
+/* v7.9.0 native-round Item 2: Share to Friends. Signed-in (referral loaded)
+   shares window.__pfRefLink (/app?ref=CODE) — attribution works. Guest /
+   referral not loaded shares the plain app link — the friend gets the app,
+   no referral attribution, no error toast, no sign-in wall. Reuses the
+   existing English share text (pfRefShareText) + copy fallback (pfRefCopied).
+   No referral reward exists — the message claims none.
+   FIX 2026-11-30 (D-QA-1): Android WebView does NOT implement
+   navigator.share, so the bridge is tried FIRST. BadshahBridge.shareText
+   (MainActivity.kt:468, verified exact signature) takes a SINGLE string:
+   fun shareText(text: String) — it fires an ACTION_SEND chooser with that
+   text. So the share text + link are passed as one string
+   (text + ' ' + link). navigator.share stays for real browsers; clipboard +
+   toast stays as the last resort. No native change needed. */
+function shareToFriends(){
+  var l = window.__pfRefLink || '';
+  var link = l || 'https://badshah222-ai.pages.dev/app';
+  try{
+    if(window.BadshahBridge && BadshahBridge.shareText){ BadshahBridge.shareText(uiStr('pfRefShareText')+' '+link); return; }
+    if(navigator.share){ navigator.share({title:'BADSHAH AI', text: uiStr('pfRefShareText'), url: link}).catch(function(){}); }
+    else if(navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(link).then(function(){ bhToast(uiStr('pfRefCopied')); }, function(){ bhToast(link); }); }
+    else bhToast(link);
+  }catch(e){ try{ bhToast(link); }catch(_){} }
+}
+/* v7.9.0 native-round Item 1: Floating bubble toggle. Reads the current form
+   from the bridge (or the value span when there is no bridge), toggles
+   orb<->bar, writes it via the bridge (live switch, no service restart),
+   and updates #fbFormVal to "Circle"/"Pill". Outside the Android app the
+   honest toast appears (same pattern as asstRequest) and the label still
+   toggles locally so the row is not dead. */
+function toggleFloatingForm(){
+  var cur='orb';
+  try{
+    if(window.BadshahBridge && BadshahBridge.floatingForm){ cur=BadshahBridge.floatingForm()||'orb'; }
+    else { var el0=$('fbFormVal'); if(el0) cur=(el0.textContent||'').trim()==='Pill'?'bar':'orb'; }
+  }catch(e){}
+  var next=(cur==='orb')?'bar':'orb';
+  try{
+    if(window.BadshahBridge && BadshahBridge.setFloatingForm){ BadshahBridge.setFloatingForm(next); }
+    else bhToast('This only happens in the Android app');
+  }catch(e){}
+  var el=$('fbFormVal'); if(el) el.textContent=(next==='orb')?'Circle':'Pill';
+}
+/* v7.9.0 native-round Item 1: render the stored form into #fbFormVal.
+   "Circle" when there is no bridge (default orb). Called when the Settings
+   home view is shown (see E2). */
+function syncFloatingForm(){
+  var el=$('fbFormVal'); if(!el) return;
+  var f='orb';
+  try{ if(window.BadshahBridge && BadshahBridge.floatingForm){ f=BadshahBridge.floatingForm()||'orb'; } }catch(e){}
+  el.textContent=(f==='bar')?'Pill':'Circle';
 }
 /* POST /api/profile — partial save. 503 PROFILE_NOT_READY (031 not run
    yet) and 403 BLOCKED are shown honestly, never faked as saved. */
@@ -6226,7 +6289,7 @@ window.asstRefresh=function(){ const el=$('asstStat'); if(!el) return;
   if(window.BadshahBridge && BadshahBridge.assistantStatus){ const s=BadshahBridge.assistantStatus(); el.textContent= s==='on' ? 'ON ✓' : (s==='off' ? 'It is OFF' : '—'); }
   else el.textContent='Only in the APK'; };
 window.asstRequest=function(){ if(window.BadshahBridge && BadshahBridge.requestAssistant){ BadshahBridge.requestAssistant(); setTimeout(window.asstRefresh, 1200); } else bhToast('This only happens in the Android app'); };
-(function(){ const _sv4=window.showView; if(typeof _sv4==='function'){ window.showView=function(v){ _sv4(v); if(v==='set-perf'){ setTimeout(()=>{ window.fillDevice(); window.asstRefresh(); },80); } if(v==='set-lock'){ setTimeout(()=>window.lockToggle(setFlag('lock',false), true),80); } }; } })();
+(function(){ const _sv4=window.showView; if(typeof _sv4==='function'){ window.showView=function(v){ _sv4(v); if(v==='set-perf'){ setTimeout(()=>{ window.fillDevice(); window.asstRefresh(); },80); } if(v==='set-lock'){ setTimeout(()=>window.lockToggle(setFlag('lock',false), true),80); } if(v==='settings'){ setTimeout(()=>{ window.syncFloatingForm(); },80); } }; } })();
 /* v7.3: app khulne par RGB roshni ka welcome chakar (call par ho to rehta hai) */
 window.addEventListener('load',()=>{ setTimeout(()=>{ const rf=$('rgbFrame'); if(!rf) return; rf.classList.add('on'); setTimeout(()=>{ if(!(typeof call!=='undefined'&&call.on)) rf.classList.remove('on'); },2600); },350); });
 (function(){ const _prevLogin=window.__bhOnLogin; window.__bhOnLogin=function(){ if(_prevLogin) try{ _prevLogin(); }catch(e){} fillAccount(); fillKeysPage(); loadMemories(); }; })();

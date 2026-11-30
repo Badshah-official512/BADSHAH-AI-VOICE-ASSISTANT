@@ -45,6 +45,8 @@ button{font-family:inherit;cursor:pointer;border:0;background:none;color:inherit
 input,select,textarea{font-family:inherit;color:inherit}
 a{color:var(--blue);text-decoration:none}
 .hidden{display:none!important}
+/* Plain boot screen (2026-11-30): neutral dark background only — no logo, no text — shown until the first Firebase auth callback decides sign-in vs chat. */
+#bootView{position:fixed;inset:0;z-index:200;background:var(--bg,#060202)}
 h1,h2,h3,.baloo{font-family:"Baloo 2","Inter",sans-serif}
 .lights{display:none}
 .glow{display:none}
@@ -299,7 +301,8 @@ main{flex:1;display:flex;flex-direction:column;min-height:0}
 .codebox pre{overflow-x:auto;padding:12px 14px}
 .codebox code{color:#F0EFE9;font-size:13px;font-family:Consolas,monospace;background:none;border:0;padding:0}
 .acts{display:flex;gap:2px;margin-top:6px}
-.acts button{width:30px;height:30px;border-radius:8px;font-size:14px;color:var(--mut)}
+.msg.ai .acts{gap:1px;flex-wrap:wrap} /* D-QA-1 fix (2026-11-30): 5x44+4x1=224px fits the 225.8px acts box at 360px on one line; wrap (not shrink) absorbs a 6-button image row */
+.acts button{width:44px;height:44px;flex-shrink:0;border-radius:8px;font-size:14px;color:var(--mut)} /* 30→44px (2026-11-30): message actions are tappable controls too; flex-shrink:0 (D-QA-1 fix) so flexbox can never take the 44px away again */
 .acts button:hover{background:var(--panel2);color:var(--txt)}
 .acts button.on{color:var(--blue)}
 .typing{display:inline-flex;gap:5px;padding:12px 4px}
@@ -465,8 +468,14 @@ main{flex:1;display:flex;flex-direction:column;min-height:0}
 .emo-fade{animation:emoFade 1.9s ease-in-out}
 
 /* ---------- misc pages ---------- */
+/* FIX 2026-11-30: the old ".termslist div" hit EVERY descendant div, so the item
+   wrapper (JS-built: header div + <p>) became a flex ROW and the body <p> sat beside
+   the header and spilled past 360px. Item = block card, header row = flex, body <p>
+   stacks below it (its margin-left:22px only makes sense stacked). */
 .termslist{display:flex;flex-direction:column;gap:7px}
-.termslist div{display:flex;gap:11px;align-items:center;background:var(--bg2);border:1px solid var(--line);border-radius:13px;padding:11px 14px;font-size:14.5px}
+.termslist>div{display:block;background:var(--bg2);border:1px solid var(--line);border-radius:13px;padding:11px 14px;font-size:14.5px}
+.termslist>div>div{display:flex;gap:11px;align-items:center}
+.termslist p{overflow-wrap:break-word}
 .termslist .no{width:27px;height:27px;border-radius:9px;background:#2A1214;color:var(--blue);font-weight:800;font-size:12.5px;display:flex;align-items:center;justify-content:center;flex:none}
 details.acc{background:var(--bg2);border:1px solid var(--line);border-radius:15px;margin-bottom:9px;overflow:hidden}
 details.acc summary{padding:14px 16px;font-weight:600;font-size:15px;color:var(--ink);cursor:pointer;list-style:none}
@@ -477,7 +486,9 @@ details.acc p{padding:0 16px 14px;color:var(--mut);font-size:14px;line-height:1.
 .statcard .num{font-family:"Baloo 2";font-size:25px;font-weight:800;color:var(--ink);margin-top:3px}
 .statcard .sub{font-size:12.5px;color:var(--green)}
 .statcard .sub.mut{color:var(--mut)}
-.roomgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.roomgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px} /* minmax(0,1fr) (2026-11-30): a long unbreakable token — e.g. "(#42/#43/…)" in the Proactive Agent card — must never widen a track past the viewport; galaxy DAILY WORK overflowed to 400px at 360/390px */
+.roomcard{min-width:0}
+.roomcard b,.roomcard small{overflow-wrap:anywhere}
 .roomcard{background:var(--bg2);border:1px solid var(--line);border-radius:19px;padding:16px 14px;text-align:left;display:flex;flex-direction:column;gap:5px;transition:.15s}
 .roomcard:hover{border-color:#3A2024;box-shadow:var(--sh)}
 .roomcard .ric{width:44px;height:44px;border-radius:14px;background:#2A1214;color:var(--blue);display:flex;align-items:center;justify-content:center;margin-bottom:4px}
@@ -1270,8 +1281,12 @@ body.call-open #callView{padding-bottom:calc(100px + env(safe-area-inset-bottom)
 
 /* ===== CHAT v7 + HOME-GRID round (v7.9.0, 2026-11-29) ===== */
 /* Conversation: bounded flex column + chair BG (spec 3.9 / 3.11.1) */
-#dq3ChatConv{display:flex;flex-direction:column;height:100%;min-height:0;overflow:hidden;flex:1 1 auto;
-  background:url(assets/chat-bg.webp) center top/cover no-repeat /* BG v4.1 (Boss 08:48): gradient wash REMOVED — poster poora bright + sharp, neeche koi blur/wash nahi */}
+#dq3ChatConv{display:flex;flex-direction:column;height:100%;min-height:0;overflow:hidden;flex:1 1 auto;position:relative;
+  background:#060202 /* plain dark fallback — the poster lives on the #dq3ChatBg layer now, never white */}
+/* BG layer (blur fix 2026-11-30): separate from the scrolling #msgs — a sibling, never a parent — so message-list height can never stretch or re-crop it. Versioned URL chat-bg-v4.webp (same v4 bytes, md5 c36bc00e) defeats every stale SW/HTTP cache. */
+#dq3ChatBg{position:absolute;inset:0;z-index:0;pointer-events:none;
+  background:url(assets/chat-bg-v4.webp) center top/cover no-repeat}
+#dq3ChatConv>#dq3ChatHead,#dq3ChatConv>#chatPanel{position:relative;z-index:1}
 #dq3ChatConv #chatPanel{flex:1 1 auto;min-height:0;position:relative}
 #dq3ChatConv #msgs{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scroll-behavior:auto}
 /* Empty chat keeps #msgs as the flex spacer (base rule hides #msgs until the
@@ -1281,10 +1296,10 @@ body.call-open #callView{padding-bottom:calc(100px + env(safe-area-inset-bottom)
 #dq3ChatConv #stage{display:none}
 #dq3ChatConv #quickRow{display:none}
 #dq3ChatConv #compHint{display:none}
-#dq3ChatConv .composer{background:transparent}
+#dq3ChatConv .composer{background:transparent;padding-bottom:calc(2px + env(safe-area-inset-bottom))} /* safe-area (2026-11-30): the fixed tabbar grows upward by the gesture-bar inset, so the composer must rise by the same amount or it gets covered */
 /* Direct-chat header (3.2): centred avatar + name + online, dots top-right */
 #dq3ChatHead{flex:0 0 auto;position:relative;display:flex;flex-direction:column;align-items:center;padding:12px 16px 4px}
-#dq3ChatDots{position:absolute;top:14px;right:14px;width:42px;height:42px;border-radius:50%;background:#160404;border:2px solid rgba(243,18,46,1);color:#fff;font-size:20px;line-height:1;display:flex;align-items:center;justify-content:center;cursor:pointer;flex:none}
+#dq3ChatDots{position:absolute;top:14px;right:14px;width:44px;height:44px;border-radius:50%;background:#160404;border:2px solid rgba(243,18,46,1);color:#fff;font-size:20px;line-height:1;display:flex;align-items:center;justify-content:center;cursor:pointer;flex:none}
 #dq3ChatAvatar{width:100px;height:100px;border-radius:50%;border:4px solid rgba(243,18,46,.9);box-shadow:0 0 26px rgba(243,18,46,.5);overflow:visible;padding:0;background:none;cursor:pointer;position:relative;flex:none}
 #dq3ChatAvatar img{width:100%;height:100%;border-radius:50%;object-fit:cover;object-position:50% 12%;display:block}
 #dq3ChatAvatar::after{content:'';position:absolute;right:2px;bottom:4px;width:13px;height:13px;border-radius:50%;background:#4ADE80;border:3px solid #060202}
@@ -1316,11 +1331,16 @@ body.call-open #callView{padding-bottom:calc(100px + env(safe-area-inset-bottom)
 #dq3ToBottom{position:absolute;right:16px;z-index:30;width:44px;height:44px;border-radius:50%;background:linear-gradient(180deg,#FF2E4D,#C40020);box-shadow:0 0 16px rgba(243,18,46,.5),0 6px 18px rgba(0,0,0,.4);color:#fff;font-size:16px;border:0;cursor:pointer;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .15s ease,visibility .15s}
 #dq3ToBottom.show{opacity:1;visibility:visible;pointer-events:auto}
 #dq3ToBottom.has-new::after{content:'';position:absolute;top:-2px;right:-2px;width:10px;height:10px;border-radius:50%;background:#FF2E45;border:2px solid #fff}
-/* Play button on AI bubbles (3.5) */
+/* Play button on AI bubbles (3.5) — D-QA-1 fix (2026-11-30): the play button
+   used to dock bottom-right INSIDE the acts row, so the row had to reserve
+   44px (padding-right:44px) and the 5 buttons shrank to 34.8px at 360px.
+   It now docks top-right over the TEXT block instead: the reservation moves
+   to .txt (padding-right:44px, text reflows around it — no fixed-size
+   victim), the acts row gets its full width back, and the play button
+   itself grows to a true 44x44 hit area (it was 34x34). */
 .msg.ai .body{position:relative}
-.msg.ai .body.has-play .txt{padding-bottom:30px}
-.msg.ai .body.has-play .acts{padding-right:44px}
-.play-bubble{position:absolute;right:10px;bottom:8px;width:34px;height:34px;border-radius:50%;background:linear-gradient(180deg,#FF2E4D,#C40020);box-shadow:0 0 12px rgba(243,18,46,.55);color:#fff;font-size:12px;border:0;cursor:pointer;display:flex;align-items:center;justify-content:center;flex:none}
+.msg.ai .body.has-play .txt{padding-bottom:30px;padding-right:44px}
+.play-bubble{position:absolute;right:10px;top:10px;width:44px;height:44px;border-radius:50%;background:linear-gradient(180deg,#FF2E4D,#C40020);box-shadow:0 0 12px rgba(243,18,46,.55);color:#fff;font-size:14px;border:0;cursor:pointer;display:flex;align-items:center;justify-content:center;flex:none}
 /* Plus sheet rebuild (3.6): 5 circles + 4 pills */
 .plus-circles{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:14px}
 .plus-circles button{display:flex;flex-direction:column;align-items:center;gap:7px;min-height:76px;padding:10px 2px;background:none;border:0;cursor:pointer}
@@ -1332,11 +1352,12 @@ body.call-open #callView{padding-bottom:calc(100px + env(safe-area-inset-bottom)
 /* Composer (3.7): red-gradient +, mic, SEND; SEND always visible, dimmed when empty */
 #dq3ChatConv .comp-in{min-height:56px;border-radius:28px;background:rgba(22,4,4,.92);border:1px solid rgba(255,64,64,.25)}
 #dq3ChatConv .comp-in .icobtn.plus,#dq3ChatConv .comp-in #btnMic,#dq3ChatConv .comp-in #btnSend{background:linear-gradient(180deg,#FF2E4D,#C40020);box-shadow:0 0 16px rgba(243,18,46,.5),0 6px 18px rgba(0,0,0,.4);color:#fff;border-color:transparent}
+#dq3ChatConv .comp-in .icobtn{width:44px;height:44px} /* touch target ≥44px (was 42px) — chat-scoped, the app-wide .icobtn 42px rule is untouched */
 #dq3ChatConv #btnSend{display:flex!important;opacity:.45}
 #dq3ChatConv .comp-in.has-text #btnSend{opacity:1}
 #dq3ChatConv .comp-in.has-text #btnMic{display:flex!important}
 /* Profile (3.4): same chair BG + stronger dark overlay */
-#v-profile{background:linear-gradient(rgba(6,2,2,.35),rgba(6,2,2,.35)),linear-gradient(180deg,rgba(6,2,2,.25),rgba(6,2,2,.55)),url(assets/chat-bg.webp) center top/cover no-repeat}
+#v-profile{background:linear-gradient(rgba(6,2,2,.35),rgba(6,2,2,.35)),linear-gradient(180deg,rgba(6,2,2,.25),rgba(6,2,2,.55)),url(assets/chat-bg-v4.webp) center top/cover no-repeat}
 #v-profile .dq3-back{width:32px;height:32px;background:transparent;border:0;border-radius:0;padding:0;color:var(--ink);font-size:32px}
 #v-profile .dq3-back svg{width:23px;height:23px}
 .dq3-pf-top{display:flex;align-items:center;gap:10px;margin-top:2px}
@@ -1358,10 +1379,10 @@ body.call-open #callView{padding-bottom:calc(100px + env(safe-area-inset-bottom)
 .dq3-restored{margin-top:0}
 @media (max-width:480px){
   #dq3ChatHead{padding:8px 12px 4px}
-  #dq3ChatDots{width:34px;height:34px;top:10px;right:10px}
+  #dq3ChatDots{width:44px;height:44px;top:10px;right:10px}
   #dq3ChatAvatar{width:67px;height:67px}
   #dq3ChatMenu{top:78px}
-  #dq3ChatConv .comp-in{min-height:52px;border-radius:26px}
+  #dq3ChatConv .comp-in{min-height:52px;border-radius:26px;gap:5px;padding:6px} /* gap/padding tightened (2026-11-30): the 44px composer buttons left the input 3px too narrow at 360px, so "Type a message…" wrapped and clipped (needs 146px, had 143px) — this restores 151px */
   .plus-circles i{width:36px;height:36px}
   .plus-circles button{min-height:68px}
   .plus-circles b{font-size:12px}
@@ -1379,11 +1400,11 @@ body.call-open #callView{padding-bottom:calc(100px + env(safe-area-inset-bottom)
 .dq3-refslot p{margin:6px 0 0;color:var(--mut);font-size:13.5px;line-height:1.55}
 
 /* Chat header fix (Boss 2026-11-30): hamburger + call on top of the live header */
-#dq3ChatBurger{position:absolute;top:14px;left:14px;width:42px;height:42px;border-radius:50%;background:#160404;border:2px solid rgba(243,18,46,1);color:#fff;font-size:20px;line-height:1;display:flex;align-items:center;justify-content:center;cursor:pointer;flex:none}
-#dq3ChatCall{position:absolute;top:14px;right:64px;width:42px;height:42px;border-radius:50%;background:linear-gradient(135deg,#FF2E45,#F3122E);border:2px solid rgba(255,255,255,.28);color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;flex:none;box-shadow:0 0 18px rgba(243,18,46,.55)}
+#dq3ChatBurger{position:absolute;top:14px;left:14px;width:44px;height:44px;border-radius:50%;background:#160404;border:2px solid rgba(243,18,46,1);color:#fff;font-size:20px;line-height:1;display:flex;align-items:center;justify-content:center;cursor:pointer;flex:none}
+#dq3ChatCall{position:absolute;top:14px;right:66px;width:44px;height:44px;border-radius:50%;background:linear-gradient(135deg,#FF2E45,#F3122E);border:2px solid rgba(255,255,255,.28);color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;flex:none;box-shadow:0 0 18px rgba(243,18,46,.55)}
 #dq3ChatCall svg{width:20px;height:20px}
 @media (max-width:480px){
-  #dq3ChatBurger{width:34px;height:34px;top:10px;left:10px;font-size:16px}
-  #dq3ChatCall{width:34px;height:34px;top:10px;right:52px}
-  #dq3ChatCall svg{width:16px;height:16px}
+  #dq3ChatBurger{width:44px;height:44px;top:10px;left:10px;font-size:20px}
+  #dq3ChatCall{width:44px;height:44px;top:10px;right:62px}
+  #dq3ChatCall svg{width:20px;height:20px}
 }
