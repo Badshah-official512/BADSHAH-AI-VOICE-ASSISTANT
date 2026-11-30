@@ -35,7 +35,6 @@ import android.provider.ContactsContract
 import android.provider.MediaStore
 import android.provider.Settings
 import android.util.Log
-import android.view.WindowInsets
 import android.view.WindowManager
 import android.view.WindowInsetsController
 import android.webkit.JavascriptInterface
@@ -357,9 +356,11 @@ class MainActivity : ComponentActivity() {
             }
             loadUrl(PRIMARY_URL)
         }
-        // v6.3 top-bar fix: WebView ko ek container mein rakh kar MARGIN se neeche kiya —
-        // status bar + camera cutout ke neeche, upar aur ~30dp extra. Padding WebView par
-        // kuch phones (TECNO waghera) par kaam nahi karti thi, margin hamesha kaam karta hai.
+        // v8.0 full-bleed (Boss order 2026-11-30): the v6.3 margin inset is removed.
+        // The WebView is MATCH_PARENT edge-to-edge; the web app owns safe-area spacing
+        // via viewport-fit=cover + env(safe-area-inset-*) (header top, tabbar bottom).
+        // The old margins painted #060202 bands at the top (status bar + 30dp) and
+        // bottom (nav bar) that no CSS could ever cover.
         val root = FrameLayout(this).apply {
             layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
             // v7.9.0 fix-round-1 D3-1b: Royal Red bg0 #060202 (was #F7F7F4 light flash).
@@ -368,15 +369,6 @@ class MainActivity : ComponentActivity() {
         }
         rootLayout = root
         setContentView(root)
-        val extraTop = (30 * resources.displayMetrics.density).toInt()
-        root.setOnApplyWindowInsetsListener { _, insets ->
-            val bars = insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout())
-            val lp = web.layoutParams as FrameLayout.LayoutParams
-            lp.setMargins(bars.left, bars.top + extraTop, bars.right, bars.bottom)
-            web.layoutParams = lp
-            insets
-        }
-        root.post { root.requestApplyInsets() }
     }
 
     /** v6.1 device bridge: the web assistant (window.BadshahBridge) can open apps,

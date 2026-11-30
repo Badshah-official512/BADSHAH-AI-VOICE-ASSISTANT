@@ -28,8 +28,8 @@ android {
         applicationId = "dev.pages.badshah222ai"   // must match Firebase (google-services.json)
         minSdk = 26
         targetSdk = 35
-        versionCode = 33
-        versionName = "7.9.0" // v7.9.0 fix-round-1: bumped from 32/7.8.3 — CI #191 was stamped 32/7.8.3
+        versionCode = 34
+        versionName = "8.0.0" // v8.0 mobile-memory round: bumped from 33/7.9.0 — Boss order 2026-11-30 "V8.0 APK bana ga"
         buildConfigField("String", "SUPABASE_URL", "\"${project.property("SUPABASE_URL")}\"")
         buildConfigField("String", "SUPABASE_PUBLISHABLE_KEY", "\"${project.property("SUPABASE_PUBLISHABLE_KEY")}\"")
         buildConfigField("String", "FUNCTIONS_REGION", "\"${project.property("FIREBASE_FUNCTIONS_REGION")}\"")
