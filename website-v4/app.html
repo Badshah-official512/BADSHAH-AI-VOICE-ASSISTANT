@@ -292,7 +292,7 @@
         <button class="dq3-row" onclick="dqaSoon('Add to Home Screen')"><span class="dq3-ric"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg></span><span class="dq3-tx" data-ui="setHomeScreen">Add to Home Screen</span><span class="dq3-chev">&rsaquo;</span></button>
             </div>
             <div class="card dq3-card">
-        <button class="dq3-row" onclick="dqaSoon('Redeem Referral Code')"><span class="dq3-ric"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 12 20 22 4 22 4 12"/><rect x="2" y="7" width="20" height="5"/><line x1="12" y1="22" x2="12" y2="7"/><path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"/><path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"/></svg></span><span class="dq3-tx" data-ui="setRedeem">Redeem Referral Code</span><span class="dq3-chev">&rsaquo;</span></button>
+        <button class="dq3-row" onclick="pfRedeemReferral()"><span class="dq3-ric"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 12 20 22 4 22 4 12"/><rect x="2" y="7" width="20" height="5"/><line x1="12" y1="22" x2="12" y2="7"/><path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"/><path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"/></svg></span><span class="dq3-tx" data-ui="setRedeem">Redeem Referral Code</span><span class="dq3-chev">&rsaquo;</span></button>
         <button class="dq3-row" onclick="showView('set-data')"><span class="dq3-ric"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></span><span class="dq3-tx" data-ui="setData">Data Controls</span><span class="dq3-chev">&rsaquo;</span></button>
         <button class="dq3-row" onclick="openHelpPanel()"><span class="dq3-ric"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg></span><span class="dq3-tx" data-ui="setReport">Report an Issue</span><span class="dq3-chev">&rsaquo;</span></button>
         <button class="dq3-row" onclick="dqaSetHub(true)"><span class="dq3-ric"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span><span class="dq3-tx" data-ui="setMore">More settings</span><span class="dq3-chev">&rsaquo;</span></button>
@@ -331,8 +331,8 @@
         <div class="card dq3-card">
           <button class="dq3-pfrow" onclick="pfEditName()"><span class="dq3-pfl"><span class="dq3-pflb" data-ui="pfName">Name</span><span class="dq3-pfv" id="pfRowName">Guest</span></span><span class="dq3-chev">&rsaquo;</span></button>
           <button class="dq3-pfrow" onclick="pfEditEmail()"><span class="dq3-pfl"><span class="dq3-pflb" data-ui="pfEmail">Email</span><span class="dq3-pfv" id="pfRowEmail">Not logged in</span></span><span class="dq3-chev">&rsaquo;</span></button>
-          <button class="dq3-pfrow" onclick="pfPhoneGate()"><span class="dq3-pfl"><span class="dq3-pflb" data-ui="pfPhone">Phone Number</span><span class="dq3-pfv" id="pfRowPhone">+92 325 1787969</span></span><span class="dq3-chev">&rsaquo;</span></button>
-          <button class="dq3-pfrow" onclick="pfAboutGate()"><span class="dq3-pfl"><span class="dq3-pflb" data-ui="pfAbout">About</span><span class="dq3-pfv" id="pfRowAbout">Not added yet</span></span><span class="dq3-chev">&rsaquo;</span></button>
+          <button class="dq3-pfrow" onclick="pfEditPhone()"><span class="dq3-pfl"><span class="dq3-pflb" data-ui="pfPhone">Phone Number</span><span class="dq3-pfv" id="pfRowPhone">+92 325 1787969</span></span><span class="dq3-chev">&rsaquo;</span></button>
+          <button class="dq3-pfrow" onclick="pfEditAbout()"><span class="dq3-pfl"><span class="dq3-pflb" data-ui="pfAbout">About</span><span class="dq3-pfv" id="pfRowAbout">Not added yet</span></span><span class="dq3-chev">&rsaquo;</span></button>
         </div>
         <div class="card dq3-card">
           <button class="dq3-pfrow" onclick="showView('keys')"><span class="dq3-pfl"><span class="dq3-pflb" data-ui="pfKey">My Gemini Key</span><span class="dq3-pfv" id="pfRowKey">No key saved</span></span><span class="dq3-chev">&rsaquo;</span></button>
@@ -345,7 +345,13 @@
         </div>
         <div class="card dq3-card dq3-refslot">
           <div class="dq3-pflb" data-ui="pfReferral">Referral</div>
-          <p data-ui="pfReferralNote">Coming in a follow-on update — your referral link and how many people joined from it will show here. The admin panel will also show who referred whom.</p>
+          <p id="pfRefLink" style="word-break:break-all">Loading…</p>
+          <p id="pfRefCount" class="mut" style="margin-top:6px"></p>
+          <div id="pfRefJoined" style="margin-top:6px"></div>
+          <div style="display:flex;gap:8px;margin-top:10px">
+            <button class="btn btn-p" style="flex:1" onclick="pfCopyRefLink()"><span data-ui="pfRefCopy">Copy link</span></button>
+            <button class="btn" style="flex:1" onclick="pfShareRefLink()"><span data-ui="pfRefShare">Share</span></button>
+          </div>
         </div>
         <button class="dq3-logout" id="pfLogout" onclick="pfLogout()">Log Out</button>
       </div>
@@ -2482,6 +2488,24 @@ window.UI_STR = {
   pfAbout: {en:"About", ru:"About", ur:"تعارف"},
   pfAboutEmpty: {en:"Not added yet", ru:"Not added yet", ur:"ابھی شامل نہیں ہے"},
   pfReferral: {en:"Referral", ru:"Referral", ur:"ریفرل"},
+  pfPhoneEmpty: {en:"Not added yet", ru:"Not added yet", ur:"ابھی شامل نہیں ہے"},
+  pfSaved: {en:"Saved ✓", ru:"Saved ✓", ur:"محفوظ ہو گیا ✓"},
+  pfSaveFailed: {en:"Profile did not save — try again", ru:"Profile did not save — try again", ur:"پروفائل محفوظ نہیں ہوا — دوبارہ کوشش کریں"},
+  pfLoginFirst: {en:"Please log in first", ru:"Please log in first", ur:"پہلے لاگ ان کریں"},
+  pfRefCopy: {en:"Copy link", ru:"Copy link", ur:"لنک کاپی کریں"},
+  pfRefShare: {en:"Share", ru:"Share", ur:"شیئر کریں"},
+  pfRefLogin: {en:"Log in to see your referral link.", ru:"Log in to see your referral link.", ur:"اپنا ریفرل لنک دیکھنے کے لیے لاگ ان کریں۔"},
+  pfRefPending: {en:"Referral is coming soon — the referral tables are not installed yet.", ru:"Referral is coming soon — the referral tables are not installed yet.", ur:"ریفرل جلد آ رہا ہے — ریفرل ٹیبل ابھی انسٹال نہیں ہوا۔"},
+  pfRefFailed: {en:"Referral link could not be loaded — try again later.", ru:"Referral link could not be loaded — try again later.", ur:"ریفرل لنک لوڈ نہیں ہو سکا — بعد میں دوبارہ کوشش کریں۔"},
+  pfRefJoins: {en:"{n} people joined via your link", ru:"{n} people joined via your link", ur:"آپ کے لنک سے {n} لوگ شامل ہوئے"},
+  pfRefOneJoin: {en:"1 person joined via your link", ru:"1 person joined via your link", ur:"آپ کے لنک سے 1 شخص شامل ہوا"},
+  pfRefCopied: {en:"Referral link copied ✓", ru:"Referral link copied ✓", ur:"ریفرل لنک کاپی ہو گیا ✓"},
+  pfRefNoLink: {en:"Your referral link is not ready yet.", ru:"Your referral link is not ready yet.", ur:"آپ کا ریفرل لنک ابھی تیار نہیں ہے۔"},
+  pfRefShareText: {en:"Try BADSHAH AI — free AI chat, images, voice and live calls:", ru:"Try BADSHAH AI — free AI chat, images, voice and live calls:", ur:"BADSHAH AI آزمائیں — مفت AI چیٹ، تصاویر، آواز اور لائیو کالز:"},
+  pfRefJoinedBy: {en:"You joined via {name}'s referral link ✓", ru:"You joined via {name}'s referral link ✓", ur:"آپ {name} کے ریفرل لنک سے شامل ہوئے ✓"},
+  pfRedeemPrompt: {en:"Enter the referral code:", ru:"Enter the referral code:", ur:"ریفرل کوڈ درج کریں:"},
+  pfRedeemAlready: {en:"You already joined via a referral link.", ru:"You already joined via a referral link.", ur:"آپ پہلے ہی ایک ریفرل لنک سے شامل ہو چکے ہیں۔"},
+  pfRedeemFailed: {en:"That code did not work — check it and try again.", ru:"That code did not work — check it and try again.", ur:"یہ کوڈ کام نہیں کیا — چیک کر کے دوبارہ کوشش کریں۔"},
   pfReferralNote: {en:"Coming in a follow-on update — your referral link and how many people joined from it will show here. The admin panel will also show who referred whom.", ru:"Coming in a follow-on update — your referral link and how many people joined from it will show here. The admin panel will also show who referred whom.", ur:"اگلی اپڈیٹ میں آئے گا — آپ کا ریفرل لنک اور اس سے کتنے لوگ شامل ہوئے، یہاں نظر آئے گا۔ ایڈمن پینل میں بھی نظر آئے گا کہ کس نے کس کو ریفر کیا۔"},
   lockPinSub: {en:"The app will ask for the PIN as soon as it opens", ru:"App khulte hi PIN mange ga", ur:"ایپ کھلتے ہی PIN مانگے گا"},
   voiceStudioT: {en:"Voice Studio", ru:"Awaaz Studio", ur:"آواز اسٹوڈیو"},
@@ -2674,10 +2698,41 @@ function showApp(){ $('authView').classList.add('hidden'); $('appView').classLis
 function showAuth(){ $('authView').classList.remove('hidden'); $('appView').classList.add('hidden'); }
 function authErr(m){ $('authErr').textContent=m||''; }
 async function loadProfile(){ /* v3: sab kuch free hai — koi plan check nahi. */ }
+/* Referral capture (migration 031): a visitor who opens /app?ref=CODE
+   keeps the code in localStorage until they sign up / log in; the first
+   authed state change after that attributes the join once. The code is
+   validated against the D1 alphabet before it is stored, so a junk
+   ?ref= value never reaches the server. */
+function refCapture(){
+  try{
+    var q=new URLSearchParams(window.location.search);
+    var c=(q.get('ref')||'').trim().toUpperCase();
+    if(/^[A-HJ-NP-Z2-9]{8}$/.test(c)) localStorage.setItem('ba_pending_ref',c);
+  }catch(e){}
+}
+refCapture();
+async function bhAttributeReferral(){
+  var code=''; try{ code=localStorage.getItem('ba_pending_ref')||''; }catch(e){}
+  if(!code) return;
+  try{
+    var t=await idToken(); if(!t) return;
+    var r=await fetch('/api/referral/attribute',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+t},body:JSON.stringify({code:code})});
+    var d=await r.json().catch(function(){ return {}; });
+    if(r.ok){
+      try{ localStorage.removeItem('ba_pending_ref'); }catch(e){}
+      if(d&&d.referred_by&&d.referred_by.name) bhToast(uiStr('pfRefJoinedBy').replace('{name}',d.referred_by.name));
+    }
+    /* 404 CODE_NOT_FOUND / 400 SELF_REFERRAL / 400 INVALID_CODE: drop the
+       stored code so a bad code never retries forever. 503
+       REFERRAL_NOT_READY (031 not run yet): KEEP it — it retries on the
+       next login. already:true removes the code silently (no toast). */
+    else if(d&&(d.code==='CODE_NOT_FOUND'||d.code==='SELF_REFERRAL'||d.code==='INVALID_CODE')){ try{ localStorage.removeItem('ba_pending_ref'); }catch(e){} }
+  }catch(e){}
+}
 if(auth){
   auth.onAuthStateChanged(async u=>{
     state.user=u;
-    if(u){ $('userName').textContent=u.displayName||'Friend'; $('userEmail').textContent=u.email||''; $('userAv').textContent=(u.displayName||u.email||'B')[0].toUpperCase(); await loadProfile(); showApp(); }
+    if(u){ $('userName').textContent=u.displayName||'Friend'; $('userEmail').textContent=u.email||''; $('userAv').textContent=(u.displayName||u.email||'B')[0].toUpperCase(); await loadProfile(); showApp(); bhAttributeReferral(); }
     else showAuth();
   });
 } else {
@@ -4564,8 +4619,9 @@ function fillProfile(){
   var signed=!!(u&&u.uid&&u.uid!=='guest'&&u.uid!=='demo');
   var nm=u.displayName||'Guest';
   var em=u.email||'';
-  /* Phone literal from the Boss's 2026-11-29 order — no phone field exists in
-     the app: Firebase Email/Google accounts carry no phoneNumber. */
+  /* Phone fallback (Boss's 2026-11-29 order): Firebase Email/Google
+     accounts carry no phoneNumber. The server profile (below) wins
+     whenever it has a phone value. */
   var ph='+92 325 1787969';
   try{ if(typeof auth!=='undefined'&&auth&&auth.currentUser&&auth.currentUser.phoneNumber) ph=auth.currentUser.phoneNumber; }catch(e){}
   var set=function(id,t){ var el=$(id); if(el) el.textContent=t; };
@@ -4585,6 +4641,130 @@ function fillProfile(){
     var fbPhoto=null; try{ if(typeof auth!=='undefined'&&auth&&auth.currentUser&&auth.currentUser.photoURL) fbPhoto=auth.currentUser.photoURL; }catch(e){}
     phImg.src=(signed&&(fbPhoto||saved))||'assets/face-orb.webp';
   }
+  /* Server profile + referral card (migration 031). Fire-and-forget,
+     same pattern as syncUser: the local values above stay until the
+     server answers, and a 503 (031 not run yet) keeps them. */
+  if(signed){ loadServerProfile(); loadReferralCard(); }
+  else{
+    set('pfRefLink',uiStr('pfRefLogin'));
+    set('pfRefCount','');
+    var rj=$('pfRefJoined'); if(rj) rj.innerHTML='';
+    window.__pfRefLink='';
+  }
+}
+/* Server profile (migration 031): GET /api/profile overwrites the local
+   phone/about rows. The cached copy (window.__pfServer) is what the
+   edit prompts default to. A 503 PROFILE_NOT_READY (031 not run yet)
+   or any failure keeps the local fallback values — never a fake save. */
+async function loadServerProfile(){
+  var me=(typeof state!=='undefined'&&state.user)||{}; var myUid=me.uid||'';
+  try{
+    var t=await idToken(); if(!t) return;
+    var r=await fetch('/api/profile',{headers:{'Authorization':'Bearer '+t}});
+    var d=await r.json().catch(function(){ return {}; });
+    if(!r.ok||!d||!d.profile) return;
+    var now=(typeof state!=='undefined'&&state.user)||{};
+    if(!myUid||myUid==='guest'||myUid==='demo'||now.uid!==myUid) return; /* session changed — discard stale data */
+    window.__pfServer=d.profile;
+    var set=function(id,txt){ var el=$(id); if(el) el.textContent=txt; };
+    set('pfRowPhone',d.profile.phone||uiStr('pfPhoneEmpty'));
+    set('pfRowAbout',d.profile.about||uiStr('pfAboutEmpty'));
+  }catch(e){}
+}
+/* Referral card (migration 031): GET /api/referral fills the slot from
+   Hunk 1. Guests see the login string; 503 REFERRAL_NOT_READY (031 not
+   run yet) shows the honest "coming soon" string, never a fake link. */
+async function loadReferralCard(){
+  var me=(typeof state!=='undefined'&&state.user)||{}; var myUid=me.uid||'';
+  var link=$('pfRefLink'), cnt=$('pfRefCount'), joined=$('pfRefJoined');
+  if(!link) return;
+  try{
+    var t=await idToken();
+    if(!t){ link.textContent=uiStr('pfRefLogin'); if(cnt) cnt.textContent=''; if(joined) joined.innerHTML=''; return; }
+    var r=await fetch('/api/referral',{headers:{'Authorization':'Bearer '+t}});
+    var d=await r.json().catch(function(){ return {}; });
+    var now=(typeof state!=='undefined'&&state.user)||{};
+    if(!myUid||myUid==='guest'||myUid==='demo'||now.uid!==myUid) return; /* session changed — discard stale data */
+    if(!r.ok){ link.textContent=(d&&d.code==='REFERRAL_NOT_READY')?uiStr('pfRefPending'):uiStr('pfRefFailed'); return; }
+    window.__pfRefLink=d.link||'';
+    link.textContent=d.link||'';
+    if(cnt) cnt.textContent=(d.joins===1)?uiStr('pfRefOneJoin'):uiStr('pfRefJoins').replace('{n}',String(d.joins||0));
+    if(joined) joined.innerHTML=(d.joined||[]).map(function(j){ return '<div>• '+esc(j.name||'A user')+(j.joined_at?' — '+esc(new Date(j.joined_at).toLocaleDateString('en-PK',{dateStyle:'medium'})):'')+'</div>'; }).join('');
+  }catch(e){
+    var now=(typeof state!=='undefined'&&state.user)||{};
+    if(myUid&&myUid!=='guest'&&myUid!=='demo'&&now.uid===myUid) link.textContent=uiStr('pfRefFailed');
+  }
+}
+function pfCopyRefLink(){
+  var l=window.__pfRefLink||'';
+  if(!l){ bhToast(uiStr('pfRefNoLink')); return; }
+  try{
+    if(navigator.clipboard&&navigator.clipboard.writeText){ navigator.clipboard.writeText(l).then(function(){ bhToast(uiStr('pfRefCopied')); },function(){ bhToast(l); }); }
+    else bhToast(l);
+  }catch(e){ bhToast(l); }
+}
+function pfShareRefLink(){
+  var l=window.__pfRefLink||'';
+  if(!l){ bhToast(uiStr('pfRefNoLink')); return; }
+  try{
+    if(navigator.share){ navigator.share({title:'BADSHAH AI',text:uiStr('pfRefShareText'),url:l}).catch(function(){}); }
+    else pfCopyRefLink();
+  }catch(e){ pfCopyRefLink(); }
+}
+/* POST /api/profile — partial save. 503 PROFILE_NOT_READY (031 not run
+   yet) and 403 BLOCKED are shown honestly, never faked as saved. */
+async function pfSaveProfile(patch){
+  try{
+    var t=await idToken(); if(!t){ bhToast(uiStr('pfLoginFirst')); return; }
+    var r=await fetch('/api/profile',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+t},body:JSON.stringify(patch)});
+    var d=await r.json().catch(function(){ return {}; });
+    if(!r.ok){ bhToast(d&&d.error?d.error:uiStr('pfSaveFailed')); return; }
+    if(d&&d.profile){
+      window.__pfServer=d.profile;
+      var set=function(id,txt){ var el=$(id); if(el) el.textContent=txt; };
+      if('phone' in patch) set('pfRowPhone',d.profile.phone||uiStr('pfPhoneEmpty'));
+      if('about' in patch) set('pfRowAbout',d.profile.about||uiStr('pfAboutEmpty'));
+    }
+    bhToast(uiStr('pfSaved'));
+  }catch(e){ bhToast(uiStr('pfSaveFailed')); }
+}
+function pfEditPhone(){
+  var u=(typeof state!=='undefined'&&state.user)||{};
+  if(!u||!u.uid||u.uid==='guest'||u.uid==='demo'){ bhToast(uiStr('pfLoginFirst')); return; }
+  var cur=(window.__pfServer&&window.__pfServer.phone)||'';
+  var v=prompt('New phone number (leave empty to clear):',cur);
+  if(v===null) return;
+  pfSaveProfile({phone:v.trim()});
+}
+function pfEditAbout(){
+  var u=(typeof state!=='undefined'&&state.user)||{};
+  if(!u||!u.uid||u.uid==='guest'||u.uid==='demo'){ bhToast(uiStr('pfLoginFirst')); return; }
+  var cur=(window.__pfServer&&window.__pfServer.about)||'';
+  var v=prompt('About (max 200 characters, leave empty to clear):',cur);
+  if(v===null) return;
+  pfSaveProfile({about:v.trim()});
+}
+/* Redeem Referral Code (migration 031): the Settings row now attributes
+   a join via POST /api/referral/attribute instead of the honest
+   "coming soon" toast (dqaSoon, app.html ~line 8698). */
+function pfRedeemReferral(){
+  var u=(typeof state!=='undefined'&&state.user)||{};
+  if(!u||!u.uid||u.uid==='guest'||u.uid==='demo'){ bhToast(uiStr('pfLoginFirst')); return; }
+  var code=prompt(uiStr('pfRedeemPrompt'),'');
+  if(code===null) return;
+  code=code.trim().toUpperCase();
+  if(!code) return;
+  pfRedeemCode(code);
+}
+async function pfRedeemCode(code){
+  try{
+    var t=await idToken(); if(!t){ bhToast(uiStr('pfLoginFirst')); return; }
+    var r=await fetch('/api/referral/attribute',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+t},body:JSON.stringify({code:code})});
+    var d=await r.json().catch(function(){ return {}; });
+    if(r.ok&&d&&d.already){ bhToast(uiStr('pfRedeemAlready')); return; }
+    if(r.ok&&d&&d.referred_by){ bhToast(uiStr('pfRefJoinedBy').replace('{name}',d.referred_by.name)); loadReferralCard(); return; }
+    bhToast(d&&d.error?d.error:uiStr('pfRedeemFailed'));
+  }catch(e){ bhToast(uiStr('pfRedeemFailed')); }
 }
 function pfChangePhoto(){
   var u=(typeof state!=='undefined'&&state.user)||{};
@@ -4636,12 +4816,6 @@ function pfEditEmail(){
     if(typeof auth!=='undefined'&&auth&&auth.currentUser){ auth.currentUser.updateEmail(em).then(function(){ state.user.email=em; if(window.syncUser){ try{ window.syncUser(auth.currentUser,false); }catch(e){} } fillProfile(); bhToast('Email changed \u2713'); }).catch(function(e){ if(e&&e.code==='auth/requires-recent-login') bhToast('Please log in again, then try'); else bhToast('Email did not change \u2014 try again'); }); }
   }catch(e){ bhToast('Email did not change \u2014 try again'); }
 }
-/* §3.18 honest gates: no phone/about field exists in the profile record
-   (profiles / web_users) and no worker route accepts a phone/about update,
-   so these edits cannot save yet. The follow-on referral workstream adds the
-   fields + the worker route; until then the reason is stated, not faked. */
-function pfPhoneGate(){ bhToast('Phone number cannot be changed here yet — the profile record has no phone field. It is coming with the referral update.'); }
-function pfAboutGate(){ bhToast('About cannot be saved yet — the profile record has no about field. It is coming with the referral update.'); }
 function pfTogglePass(){ var f=$('dq3PassForm'); if(f) f.classList.toggle('hidden'); }
 function pfSavePass(){
   var u=(typeof state!=='undefined'&&state.user)||{};
@@ -5941,19 +6115,23 @@ document.addEventListener('DOMContentLoaded',()=>{ const y=$('ptYes'), n=$('ptNo
       var dC=Math.abs(bi-2)/2; /* 0 centre -> 1 edges */
       var fi=Math.floor((1-dC)*26)+2;
       var v=an?(data[fi]/255):0;
-      if(!live) v=0.17+0.10*Math.sin(tick/16-dC*5); /* v7.6 idle shimmer */
-      v=Math.max(0.05, v*(1-dC*0.35));
+      /* idle: per-bar flowing shimmer (mock ki tarah — har bar alag height,
+         centre sab se lamba, kinare chhote; uniform fence nahi) */
+      if(!live) v=0.30+0.22*Math.sin(tick/13+bi*1.4);
+      v=Math.max(0.06, v*(1-dC*0.62)); /* strong centre taper (mock) */
       sm[bi]+=(v-sm[bi])*0.35;
-      var hh=Math.max(4, sm[bi]*(H-8));
+      var hh=Math.max(6, sm[bi]*(H-8));
       var x=i*(bw+gap), y=(H-hh)/2;
+      /* solid red + glow (mock: laal bars, halki chamak — gold/orange nahi) */
       var g=ctx.createLinearGradient(0,y,0,y+hh);
-      if(speaking){ g.addColorStop(0,'#F6C445'); g.addColorStop(0.55,'#FF2E45'); g.addColorStop(1,'#F3122E'); }
-      else if(listening){ g.addColorStop(0,'#F3122E'); g.addColorStop(0.55,'#FF2E45'); g.addColorStop(1,'#F6C445'); }
-      else { g.addColorStop(0,'#FF2E45'); g.addColorStop(0.55,'#F3122E'); g.addColorStop(1,'#FF2E45'); }
+      g.addColorStop(0,'#FF2E45'); g.addColorStop(1,'#F3122E');
       ctx.fillStyle=g;
+      ctx.shadowColor='rgba(243,18,46,'+(speaking?'0.95':'0.75')+')';
+      ctx.shadowBlur=speaking?16:11;
       ctx.beginPath();
-      if(ctx.roundRect){ ctx.roundRect(x,y,bw,hh,2); } else { ctx.rect(x,y,bw,hh); }
+      if(ctx.roundRect){ ctx.roundRect(x,y,bw,hh,bw/2); } else { ctx.rect(x,y,bw,hh); }
       ctx.fill();
+      ctx.shadowBlur=0;
     }
   }
   function frame(){
