@@ -55,7 +55,6 @@ import androidx.activity.ComponentActivity
 import androidx.activity.enableEdgeToEdge
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
-import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.credentials.CredentialManager
 import androidx.credentials.CustomCredential
 import androidx.credentials.GetCredentialRequest
@@ -280,7 +279,6 @@ class MainActivity : ComponentActivity() {
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
-        installSplashScreen()
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         captureRoutineIntent(intent)
@@ -290,7 +288,9 @@ class MainActivity : ComponentActivity() {
             layoutParams = FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
             )
-            setBackgroundColor(Color.parseColor("#F7F7F4"))
+            // v7.9.0 fix-round-1 D3-1b: Royal Red bg0 #060202 (was #F7F7F4 — light flash
+            // behind the WebView while the dark web app loads).
+            setBackgroundColor(Color.parseColor("#060202"))
             settings.apply {
                 javaScriptEnabled = true
                 domStorageEnabled = true
@@ -362,7 +362,8 @@ class MainActivity : ComponentActivity() {
         // kuch phones (TECNO waghera) par kaam nahi karti thi, margin hamesha kaam karta hai.
         val root = FrameLayout(this).apply {
             layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
-            setBackgroundColor(Color.parseColor("#F7F7F4"))
+            // v7.9.0 fix-round-1 D3-1b: Royal Red bg0 #060202 (was #F7F7F4 light flash).
+            setBackgroundColor(Color.parseColor("#060202"))
             addView(web)
         }
         rootLayout = root
@@ -520,6 +521,16 @@ class MainActivity : ComponentActivity() {
                 try { CallService.stop(this@MainActivity) } catch (e: Exception) { }
                 try { FloatingOrbService.stop(this@MainActivity) } catch (e: Exception) { }
             }
+        }
+
+        // v7.9.0 BRIDGE-ROUND: live voice level -> floating orb. Called from the
+        // call page (app.html, v7.1 AVATAR MOTION IIFE) ~8x/s while a call is on,
+        // with the combined mic + AI-speaking level (0..1). Runs on the WebView
+        // JS-bridge thread; FloatingOrbService.reportVoiceLevel is @JvmStatic
+        // with @Volatile fields, so no runOnUiThread is needed. No new strings.
+        @JavascriptInterface
+        fun reportVoiceLevel(level: Float) {
+            FloatingOrbService.reportVoiceLevel(level)
         }
 
         @JavascriptInterface
@@ -1062,7 +1073,8 @@ class MainActivity : ComponentActivity() {
             runOnUiThread {
                 try {
                     val dark = mode == "dark"
-                    rootLayout?.setBackgroundColor(Color.parseColor(if (dark) "#0A0F2E" else "#F7F7F4"))
+                    // v7.9.0 fix-round-1 D3-1b: dark chrome = Royal Red bg0 #060202 (was #0A0F2E navy).
+                    rootLayout?.setBackgroundColor(Color.parseColor(if (dark) "#060202" else "#F7F7F4"))
                     if (Build.VERSION.SDK_INT >= 30) {
                         val ctl = window.insetsController
                         if (dark) ctl?.setSystemBarsAppearance(0, WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS)

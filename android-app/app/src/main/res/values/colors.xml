@@ -1,4 +1,6 @@
 <resources>
-    <color name="badshah_bg">#0B0D14</color>
-    <color name="ic_launcher_background">#150A2E</color>
+    <!-- v7.9.0 fix-round-1 D3-1b: Royal Red (was purple-era v7.7.3: badshah_bg #0B0D14,
+         ic_launcher_background #150A2E). bg0 #060202 = DESIGN-SPEC §1.1 / web app-ui.css. -->
+    <color name="badshah_bg">#060202</color>
+    <color name="ic_launcher_background">#060202</color>
 </resources>

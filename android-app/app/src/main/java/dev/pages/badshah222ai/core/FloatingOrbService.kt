@@ -22,25 +22,102 @@ import android.view.View
 import android.view.WindowManager
 import dev.pages.badshah222ai.MainActivity
 import dev.pages.badshah222ai.R
+import java.util.Arrays
+import java.util.Random
 import kotlin.math.cos
 import kotlin.math.min
 import kotlin.math.sin
 
 /**
- * The floating orb (MYRA's signature): a small glowing BADSHAH bubble that floats
- * over other apps once the user grants the overlay permission. Tap = open the app
- * straight into the voice call; drag = move it; long-press = remove it. It never
- * records or listens by itself — it is only a shortcut the user can dismiss.
+ * The floating bubble (Boss-approved RED DOTS SPHERE, v7.9.0, 2026-11-29):
+ * a small glowing red particle globe that floats over other apps once the
+ * user grants the overlay permission. Tap = open the app straight into the
+ * voice call; drag = move it; long-press = remove it. It never records or
+ * listens by itself — it is only a shortcut the user can dismiss.
  *
- * v7.5: agentic look — the orb gets a rotating neon arc-ring, a breathing halo
- * and a live dot; the edge glow becomes two energy comets travelling around the
- * screen border over a soft base glow.
+ * v7.9: purana purple/teal orb + pill hata kar RED DOTS SPHERE laga diya —
+ * MYRA-style green dots globe, red mein dobara banaya gaya (reference:
+ * ~/workspace/v79-stage/work/splash-red/build_red_sphere.py, Fibonacci
+ * sphere + jitter + twinkle). ORB form ab procedural Canvas globe hai
+ * (rotate + twinkle + voice-reactive); BAR form (minimized-call form) ka
+ * avatar zone sphere PNG dikhata hai; EdgeGlow sirf red hai.
+ *
+ * Lifecycle (unchanged): service WebView JS bridge se chalta hai —
+ * micTakeover() (call start) par FloatingOrbService.start(), micRelease()
+ * (call end) par FloatingOrbService.stop(). Call khud CallService /
+ * WebView mein rehti hai, is service mein nahi.
  */
 class FloatingOrbService : Service() {
     companion object {
         @Volatile var running = false
         fun start(ctx: Context) { ctx.startService(Intent(ctx, FloatingOrbService::class.java)) }
         fun stop(ctx: Context) { ctx.stopService(Intent(ctx, FloatingOrbService::class.java)) }
+
+        // ---- v7.9 VOICE LEVEL — live feed WIRED (BRIDGE-ROUND, 2026-11-30) ----
+        // Call engine WebView (Gemini Live) mein hai; us ki VAD/amplitude
+        // native code mein kahin nahi aati (is staged tree mein koi
+        // AudioRecord / RMS / VAD level nahi hai). Is liye yahan
+        // injection point banaya gaya hai: koi bhi caller
+        // reportVoiceLevel(0f..1f) bhej sakta hai, aur orb + bar ki
+        // waveform isi field se react karte hain.
+        // WIRED 2026-11-30 (bridge round): BadshahBridge mein
+        //   @JavascriptInterface fun reportVoiceLevel(level: Float) {
+        //       FloatingOrbService.reportVoiceLevel(level)
+        //   }
+        // (MainActivity.kt:531–534) aur web side se JS (app.html:5229)
+        // live amplitude ~8x/s bhejta hai. Jab reports ruk jayen
+        // (>1.5 s) to neeche FALLBACK breathing pulse chalta hai.
+        // NOTE: ElevenLabs mode mein speaking level synthetic hai
+        // (0.5 + random*0.3 jab elAudio chalta hai) — mic real hai.
+        @Volatile private var voiceLevel = 0f
+        @Volatile private var lastVoiceReportAt = 0L
+        /** Koi report na aaye to is waqt ke baad FALLBACK breathing shuru. */
+        private const val VOICE_STALE_AFTER_MS = 1500L
+        /** Live feed ke rukne par level is grace ke baad dheere dheere giray. */
+        private const val VOICE_DECAY_GRACE_MS = 250L
+        /** Decay time-constant (ms) — slow decay, taake awaz achanak band na ho. */
+        private const val VOICE_DECAY_TAU_MS = 600.0
+
+        /**
+         * Voice loudness feed karo, 0f (khamosh) .. 1f (zor se). Fast attack /
+         * slow decay: zor ki report foran asar karti hai, halki report purani
+         * level ko dheere dheere neeche lati hai. Kisi bhi thread se safe hai.
+         */
+        @JvmStatic
+        fun reportVoiceLevel(level: Float) {
+            val v = level.coerceIn(0f, 1f)
+            voiceLevel = if (v >= voiceLevel) v else voiceLevel * 0.85f + v * 0.15f
+            lastVoiceReportAt = System.currentTimeMillis()
+        }
+
+        /** Aakhri 1.5s mein koi live report aayi ho to true. */
+        fun isVoiceLive(now: Long = System.currentTimeMillis()): Boolean =
+            now - lastVoiceReportAt <= VOICE_STALE_AFTER_MS
+
+        /**
+         * Is frame ke liye effective voice level (0..1). Live feed ho to
+         * smoothed level (rukne par pehle 250ms grace, phir slow decay);
+         * feed 1.5s se khamosh ho to FALLBACK — halki breathing pulse
+         * (0.16..0.44), taake globe "mara hua" na lage. FALLBACK ka matlab
+         * hai live awaz nahi aa rahi; yeh jaan-boojh kar labelled hai.
+         */
+        fun voiceLevelNow(now: Long = System.currentTimeMillis()): Float {
+            val elapsed = now - lastVoiceReportAt
+            if (elapsed > VOICE_STALE_AFTER_MS) {
+                // FALLBACK: koi live level nahi — sirf halki saans (breathing)
+                val ph = (now % 2400L) / 2400.0 * 2 * Math.PI
+                return (0.30f + 0.14f * sin(ph).toFloat()).coerceIn(0f, 1f)
+            }
+            if (elapsed <= VOICE_DECAY_GRACE_MS) return voiceLevel
+            val decay = Math.exp(-(elapsed - VOICE_DECAY_GRACE_MS) / VOICE_DECAY_TAU_MS)
+            return (voiceLevel * decay).toFloat().coerceIn(0f, 1f)
+        }
+
+        /** Service dobara start ho to purani call ka level leak na ho. */
+        private fun resetVoiceLevel() {
+            voiceLevel = 0f
+            lastVoiceReportAt = 0L
+        }
     }
 
     private var wm: WindowManager? = null
@@ -48,7 +125,7 @@ class FloatingOrbService : Service() {
     private var bar: PillBarView? = null
     private var glow: EdgeGlowView? = null
 
-    // v7.8: do forms — circular ORB (idle form, purana behaviour) aur horizontal
+    // v7.8: do forms — circular ORB (red particle globe) aur horizontal
     // pill BAR (ref-2, minimized-call form). App foreground se background jaye
     // (call minimize) to form BAR ho jata hai; bar ke avatar hisse par tap
     // karne se wapas ORB form aa jata hai. Sirf ek form ek waqt mein dikhta hai.
@@ -90,10 +167,24 @@ class FloatingOrbService : Service() {
 
     override fun onCreate() {
         super.onCreate()
+        resetVoiceLevel()
         wm = getSystemService(WindowManager::class.java)
-        val sizePx = (76 * resources.displayMetrics.density).toInt()
-        val bmp = runCatching { BitmapFactory.decodeResource(resources, R.drawable.orb_character) }.getOrNull()
-        val iv = AgenticOrbView(this, bmp).apply { contentDescription = "BADSHAH AI" }
+        // v7.9: ORB 76dp se 96dp — globe chhoti size par parha nahi jata tha.
+        // Drag / tap / long-press handlers wahi purane hain.
+        val sizePx = (96 * resources.displayMetrics.density).toInt()
+        // v7.9: R.drawable.orb_character AB HATAYA GAYA — staged res tree mein
+        // woh drawable maujood hi nahi tha (res mein sirf ic_launcher_fg.png
+        // aur red_dots_sphere.png hain), is liye purana code hamesha null bitmap
+        // par dark disc dikhata tha. Orb ko ab kisi bitmap ki zaroorat nahi
+        // (procedural globe hai); sphere PNG sirf BAR ke avatar ke liye hai.
+        // 1080px asset ko inSampleSize=4 se 270px par decode karo — 46dp
+        // avatar ke liye kaafi tez (sharp) hai aur ~0.3MB leta hai, poora
+        // 4.6MB bitmap rakhne ke bajaye (phone halka rakho).
+        val sphereBmp = runCatching {
+            val opts = BitmapFactory.Options().apply { inSampleSize = 4 }
+            BitmapFactory.decodeResource(resources, R.drawable.red_dots_sphere, opts)
+        }.getOrNull()
+        val iv = AgenticOrbView(this).apply { contentDescription = "BADSHAH AI" }
         val type = if (Build.VERSION.SDK_INT >= 26) WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
             else @Suppress("DEPRECATION") WindowManager.LayoutParams.TYPE_PHONE
         val params = WindowManager.LayoutParams(
@@ -114,7 +205,7 @@ class FloatingOrbService : Service() {
                     val moved = Math.abs(e.rawX.toInt() - downX) + Math.abs(e.rawY.toInt() - downY)
                     if (moved < 12) {
                         if (System.currentTimeMillis() - downAt > 600) {
-                            stopSelf() // long-press removes the orb
+                            stopSelf() // long-press removes the orb — CALL KHATAM NAHI HOTI (neeche note)
                         } else {
                             openApp()
                         }
@@ -133,10 +224,16 @@ class FloatingOrbService : Service() {
         // NOTE: is service ko call ka state maloom nahi hota (CallService koi
         // static flag nahi deta aur naya IPC nahi banaya gaya), is liye bar ki
         // status line "Tap to talk" rehti hai.
+        // LONG-PRESS NOTE (verified): stopSelf() sirf is FloatingOrbService ko
+        // band karta hai — overlay hat jata hai. Call CallService (alag
+        // foreground service) + MainActivity ke WebView / Gemini Live socket
+        // mein chalti hai, jinhein stopSelf() chhoota hi nahi; is liye
+        // long-press se bubble gayab hota hai, call nahi kat-ti. Wapas aane
+        // ke liye app icon ya CallService ki notification se app kholo.
         val density = resources.displayMetrics.density
         val barW = minOf((312 * density).toInt(), resources.displayMetrics.widthPixels - (24 * density).toInt())
         val barH = (68 * density).toInt()
-        val bv = PillBarView(this, bmp).apply { contentDescription = "Ask BADSHAH AI" }
+        val bv = PillBarView(this, sphereBmp).apply { contentDescription = "Ask BADSHAH AI" }
         val barParams = WindowManager.LayoutParams(
             barW, barH, type,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
@@ -154,7 +251,7 @@ class FloatingOrbService : Service() {
                     val moved = Math.abs(e.rawX.toInt() - bDownX) + Math.abs(e.rawY.toInt() - bDownY)
                     if (moved < 12) {
                         if (System.currentTimeMillis() - bDownAt > 600) {
-                            stopSelf() // long-press removes the bar (orb wala hi rule)
+                            stopSelf() // long-press removes the bar (orb wala hi rule — call nahi kat-ti)
                         } else if (e.x < 64 * density) {
                             switchForm(Form.ORB) // avatar zone tap = chhota orb form
                         } else {
@@ -169,8 +266,9 @@ class FloatingOrbService : Service() {
         bv.visibility = View.GONE
         bar = bv
         runCatching { wm?.addView(bv, barParams) }
-        // v7.3: RGB edge glow — call ke doran poori screen ke kinaron par roshni,
-        // app background mein ho tab bhi rehti hai (service sirf call ke doran chalti hai)
+        // v7.9: red edge glow — call ke doran poori screen ke kinaron par
+        // roshni, app background mein ho tab bhi rehti hai (service sirf
+        // call ke doran chalti hai). Sirf red shades, koi blue/green/purple nahi.
         val gv = EdgeGlowView(this)
         val gParams = WindowManager.LayoutParams(
             WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT, type,
@@ -194,44 +292,49 @@ class FloatingOrbService : Service() {
         glow = null
         bar = null
         orb = null; running = false
+        resetVoiceLevel()
         super.onDestroy()
     }
 }
 
 /**
- * v7.8 pill bar (ref-2): horizontal floating bar with a purple neon glow
- * border — round poster centre-cut photo on the left, "Ask BADSHAH AI" +
- * status line, an animated purple waveform of small vertical bars, and two
- * round buttons on the right (mic = filled purple, keyboard = dark with a
- * purple outline; glyphs drawn with canvas strokes). Status line is
- * "Tap to talk": this service has no call-state signal (see service note).
+ * v7.9 pill bar (red theme): horizontal floating bar with a red neon glow
+ * border — left mein sphere PNG (circle-cropped) avatar, "Ask BADSHAH AI" +
+ * status line "Tap to talk", aik animated RED waveform (orb wali hi voice
+ * level se chalta hai — FloatingOrbService.voiceLevelNow), aur right par do
+ * round buttons (mic = deep red fill, keyboard = dark red + red outline;
+ * glyphs canvas strokes se). Status line "Tap to talk" hi rehti hai: is
+ * service ko call ka state maloom nahi hota (see service note).
  * Drawn on the same 40 ms tick style as the orb; no behaviour lives here —
  * drag / tap / long-press are handled by the service's touch listener.
  */
-class PillBarView(ctx: Context, private val bmp: Bitmap?) : View(ctx) {
+class PillBarView(ctx: Context, private val sphereBmp: Bitmap?) : View(ctx) {
     private val d = ctx.resources.displayMetrics.density
     private val sd = ctx.resources.displayMetrics.scaledDensity
-    private val bgPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL; color = Color.argb(238, 23, 17, 48) }
+    private val bgPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL; color = Color.argb(238, 26, 5, 8) }
     private val glowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
     private val borderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        style = Paint.Style.STROKE; strokeWidth = 1.8f * d; color = Color.argb(235, 168, 120, 255)
+        style = Paint.Style.STROKE; strokeWidth = 1.8f * d; color = Color.argb(235, 255, 46, 69)
     }
     private val ringPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        style = Paint.Style.STROKE; strokeWidth = 2f * d; color = Color.argb(230, 168, 120, 255)
+        style = Paint.Style.STROKE; strokeWidth = 2f * d; color = Color.argb(230, 255, 46, 69)
     }
     private val titlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = Color.WHITE; textSize = 14.5f * sd; typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
     }
     private val statusPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.argb(220, 196, 181, 253); textSize = 11.5f * sd
+        color = Color.argb(220, 255, 183, 197); textSize = 11.5f * sd
     }
     private val wavePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND; color = Color.rgb(168, 120, 255); strokeWidth = 3.2f * d
+        style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND; color = Color.rgb(255, 46, 69); strokeWidth = 3.2f * d
     }
-    private val micFill = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL; color = Color.rgb(124, 58, 237) }
-    private val kbFill = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL; color = Color.argb(255, 38, 28, 74) }
+    private val micFill = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL; color = Color.rgb(196, 0, 32) }
+    private val micRing = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE; strokeWidth = 1.2f * d; color = Color.argb(230, 255, 46, 69)
+    }
+    private val kbFill = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL; color = Color.argb(255, 26, 6, 9) }
     private val kbStroke = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        style = Paint.Style.STROKE; strokeWidth = 1.4f * d; color = Color.argb(220, 168, 120, 255)
+        style = Paint.Style.STROKE; strokeWidth = 1.4f * d; color = Color.argb(220, 255, 46, 69)
     }
     private val glyphPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND; color = Color.WHITE; strokeWidth = 1.7f * d
@@ -239,7 +342,6 @@ class PillBarView(ctx: Context, private val bmp: Bitmap?) : View(ctx) {
     private val glyphFill = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL; color = Color.WHITE }
     private val rect = RectF()
     private val clip = Path()
-    private var startAt = System.currentTimeMillis()
     private var animOn = false
     private val tick = object : Runnable {
         override fun run() { invalidate(); if (animOn) handler.postDelayed(this, 40) }
@@ -272,20 +374,24 @@ class PillBarView(ctx: Context, private val bmp: Bitmap?) : View(ctx) {
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
         val w = width.toFloat(); val h = height.toFloat()
+        if (w <= 0f || h <= 0f) return
         val cy = h / 2f
         val now = System.currentTimeMillis()
         val pulse = (sin((now % 2400) / 2400.0 * 2 * Math.PI).toFloat() + 1f) / 2f // 0..1 breathing
+        // Orb wali hi voice level — live ho to asal awaz, warna FALLBACK breathing
+        val level = FloatingOrbService.voiceLevelNow(now)
         val radius = h / 2f - 2f * d
 
-        // purple neon glow (breathing) + body + border
+        // red neon glow (breathing) + body + border
         rect.set(3f * d, 3f * d, w - 3f * d, h - 3f * d)
-        glowPaint.color = Color.argb((40 + pulse * 50).toInt(), 139, 61, 255); glowPaint.strokeWidth = 7f * d
+        glowPaint.color = Color.argb((40 + pulse * 50).toInt(), 243, 18, 46); glowPaint.strokeWidth = 7f * d
         canvas.drawRoundRect(rect, radius, radius, glowPaint)
         canvas.drawRoundRect(rect, radius, radius, bgPaint)
         canvas.drawRoundRect(rect, radius, radius, borderPaint)
 
-        // left: round poster centre-cut photo
+        // left: round sphere PNG (centre-cut) — bitmap na mile to dark red disc
         val avCx = 32f * d; val avR = 23f * d
+        val bmp = sphereBmp
         if (bmp != null) {
             clip.reset(); clip.addCircle(avCx, cy, avR, Path.Direction.CW)
             canvas.save(); canvas.clipPath(clip)
@@ -311,13 +417,16 @@ class PillBarView(ctx: Context, private val bmp: Bitmap?) : View(ctx) {
         canvas.drawCircle(kbCx, cy, btnR, kbStroke)
         drawKeyboardGlyph(canvas, kbCx, cy)
         canvas.drawCircle(micCx, cy, btnR, micFill)
+        canvas.drawCircle(micCx, cy, btnR, micRing)
         drawMicGlyph(canvas, micCx, cy)
 
-        // waveform: 5 small vertical bars between text and buttons, animated
+        // waveform: 5 small vertical bars between text and buttons.
+        // Height = voice level se chalti hai (live awaz par unchi/neeche,
+        // FALLBACK mein halki breathing) + halki sine shimmer.
         val waveCx = kbCx - btnR - 16f * d
         for (i in 0..4) {
             val ph = (now % 900) / 900.0 * 2 * Math.PI + i * 0.9
-            val bh = (5f + 6.5f * (0.5f + 0.5f * sin(ph).toFloat())) * d
+            val bh = (4.5f + 11f * level * (0.55f + 0.45f * sin(ph).toFloat()) + 2.5f * sin(ph).toFloat()) * d
             val x = waveCx + (i - 2) * 6.4f * d
             canvas.drawLine(x, cy - bh / 2f, x, cy + bh / 2f, wavePaint)
         }
@@ -325,30 +434,68 @@ class PillBarView(ctx: Context, private val bmp: Bitmap?) : View(ctx) {
 }
 
 /**
- * v7.7.3 approved circle look (user design): poster CENTRE-CUT photo inside a
- * neon ring, a thick GOLD ARCH over the top, and three tilted ORBIT rings
- * (gold / teal / purple) whose glowing dots travel around the face — high-class
- * neon bloom, the same visual language as the call screen. The orbits turn
- * slowly on the existing 40 ms tick; a breathing halo pulses behind it all.
+ * v7.9 RED DOTS SPHERE (Boss-approved, 2026-11-29): purana purple neon
+ * ring + gold arch + teal/purple orbits HATAYE GAYE. Ab ORB form aik
+ * procedural red particle globe hai — reference render
+ * (build_red_sphere.py) ki tarah Fibonacci sphere, magar phone halka
+ * rakhne ke liye sirf ~300 points (reference ke 950 nahi), 40ms tick
+ * (~25fps, pehle jaisa), points aik dafa precompute, Paint reuse, onDraw
+ * mein koi allocation nahi (sort ke liye pehle se bana LongArray).
+ *
+ * Kaise banta hai (per frame):
+ *  - Y-axis rotation, 10s mein aik poora chakkar (GIF ~2.6s mein ghoomta
+ *    hai — woh 96dp bubble par chakkar kha jata, is liye slow rakha);
+ *    0.42 rad X-tilt taake globe 3D lage (reference jaisa).
+ *  - Har dot ki depth (z) se size + alpha: saamne wale bade/chamakdar,
+ *    peeche wale chhote/madham; white-hot core saamne, deep red peeche.
+ *  - Twinkle: har dot ka apna phase, ~2.4s cycle (reference ke PHASE jaisa).
+ *  - Voice-reactive: FloatingOrbService.voiceLevelNow() se globe halka
+ *    phoolta hai aur dots bade/chamakdar hote hain; khamoshi par chhote/
+ *    madham. Live feed na ho to FALLBACK breathing (report mein dekho).
+ *  - Globe ke neeche 9 chhoti red droplets girti hain (reference ki red
+ *    rain ka ishara — poori rain field 96dp mein nahi sama sakti).
+ *  - Gold arch HATA DIYA GAYA: sunehri arch laal dots ke upar atakti thi
+ *    aur globe se takrati thi — coordinator ke faisle ke mutabiq clash
+ *    par drop karna tha, is liye koi gold nahi rakha.
  */
-class AgenticOrbView(ctx: Context, private val bmp: Bitmap?) : View(ctx) {
+class AgenticOrbView(ctx: Context) : View(ctx) {
     private val d = ctx.resources.displayMetrics.density
+
+    // Palette — Royal Red theme. Sirf red + white-hot cores; koi purple,
+    // blue, teal ya green nahi. Gold bhi nahi (arch wali wajah, upar dekho).
+    private val discPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.FILL; color = Color.argb(150, 10, 2, 3)
+    }
     private val haloPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
-    private val archGlow = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND; color = Color.argb(90, 245, 197, 66)
-    }
-    private val archPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND; color = Color.rgb(242, 193, 78)
-    }
+    private val glowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
+    private val corePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
     private val ringPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        style = Paint.Style.STROKE; color = Color.argb(225, 150, 100, 255)
+        style = Paint.Style.STROKE; strokeWidth = 1.5f * d; color = Color.argb(170, 255, 46, 69)
     }
-    private val orbitPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
-    private val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL; color = 0xFF171130.toInt() }
-    private val dotPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
-    private val rect = RectF()
-    private val clip = Path()
-    private var startAt = System.currentTimeMillis()
+    private val rainPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND; strokeWidth = 1.6f * d
+    }
+    private val rainDotPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
+
+    // ---- Precomputed sphere (aik dafa, onDraw mein dobara nahi banta) ----
+    private val pointCount = 300
+    private val px0 = FloatArray(pointCount)
+    private val py0 = FloatArray(pointCount)
+    private val pz0 = FloatArray(pointCount)
+    private val twinklePhase = FloatArray(pointCount)
+    // Per-frame working arrays (reuse — allocation nahi)
+    private val rotX = FloatArray(pointCount)
+    private val rotY = FloatArray(pointCount)
+    private val depthArr = FloatArray(pointCount)
+    private val sortKeys = LongArray(pointCount)
+    // Rain droplets (9 streaks, deterministic — seed 222, reference jaisa)
+    private val rainCount = 9
+    private val rainXFrac = FloatArray(rainCount) // globe radius ka fraction (-0.8..0.8)
+    private val rainSpeed = FloatArray(rainCount) // cycle ms
+    private val rainPhase = FloatArray(rainCount) // 0..1 offset
+    private val rainLen = FloatArray(rainCount) // dp mein lambai
+
+    private val startAt = System.currentTimeMillis()
     private var animOn = false
     private val tick = object : Runnable {
         override fun run() { invalidate(); if (animOn) handler.postDelayed(this, 40) }
@@ -357,79 +504,124 @@ class AgenticOrbView(ctx: Context, private val bmp: Bitmap?) : View(ctx) {
     override fun onDetachedFromWindow() { stopAnim(); super.onDetachedFromWindow() }
     fun stopAnim() { animOn = false; handler.removeCallbacks(tick) }
 
-    // tilt (deg), period ms, direction, colour, dot phase offset
-    private data class Orbit(val tilt: Float, val period: Long, val dir: Float, val color: Int, val phase: Double)
-    private val orbits = listOf(
-        Orbit(-18f, 9000L, 1f, Color.rgb(245, 197, 66), 0.0),
-        Orbit(48f, 13000L, -1f, Color.rgb(45, 226, 198), 2.1),
-        Orbit(96f, 17000L, 1f, Color.rgb(168, 120, 255), 4.2),
-    )
-
-    private fun drawOrbit(canvas: Canvas, cx: Float, cy: Float, rx: Float, ry: Float, o: Orbit, now: Long) {
-        val elapsed = (now - startAt).toDouble()
-        val tiltNow = o.tilt + (elapsed % 60000.0) / 60000.0 * 360.0 * 0.25 // slow precession
-        canvas.save()
-        canvas.translate(cx, cy)
-        canvas.rotate(tiltNow.toFloat())
-        orbitPaint.color = o.color; orbitPaint.alpha = 205; orbitPaint.strokeWidth = 1.4f * d
-        rect.set(-rx, -ry, rx, ry)
-        canvas.drawOval(rect, orbitPaint)
-        // glowing dot travelling on the ellipse
-        val th = o.phase + o.dir * (elapsed % o.period.toDouble()) / o.period.toDouble() * 2 * Math.PI
-        val dx = (rx * cos(th)).toFloat(); val dy = (ry * sin(th)).toFloat()
-        dotPaint.color = o.color; dotPaint.alpha = 80
-        canvas.drawCircle(dx, dy, 4.6f * d, dotPaint)
-        dotPaint.alpha = 255
-        canvas.drawCircle(dx, dy, 2.1f * d, dotPaint)
-        canvas.restore()
+    init {
+        // Fibonacci sphere (golden angle) + halki jitter, taake regular
+        // grid na lage — wahi math jo build_red_sphere.py mein hai.
+        val rnd = Random(222L)
+        val goldenAngle = Math.PI * (3.0 - Math.sqrt(5.0))
+        for (i in 0 until pointCount) {
+            val y = 1.0 - (i.toDouble() / (pointCount - 1)) * 2.0
+            val r = Math.sqrt(maxOf(0.0, 1.0 - y * y))
+            val th = goldenAngle * i
+            var x = cos(th) * r + rnd.nextGaussian() * 0.03
+            var yy = y + rnd.nextGaussian() * 0.03
+            var z = sin(th) * r + rnd.nextGaussian() * 0.03
+            val len = Math.sqrt(x * x + yy * yy + z * z)
+            px0[i] = (x / len).toFloat()
+            py0[i] = (yy / len).toFloat()
+            pz0[i] = (z / len).toFloat()
+            twinklePhase[i] = (rnd.nextFloat() * 2 * Math.PI).toFloat()
+        }
+        for (i in 0 until rainCount) {
+            rainXFrac[i] = (rnd.nextFloat() * 1.6f - 0.8f)
+            rainSpeed[i] = 1400f + rnd.nextFloat() * 800f
+            rainPhase[i] = rnd.nextFloat()
+            rainLen[i] = (3.5f + (i % 3) * 1.5f) * d
+        }
     }
 
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
         val w = width.toFloat(); val h = height.toFloat()
-        val cx = w / 2f; val cy = h / 2f
+        if (w <= 0f || h <= 0f) return
+        val cx = w / 2f
+        val cy = h * 0.47f // globe halka upar, taake neeche rain ki jagah bache
         val now = System.currentTimeMillis()
+        val elapsed = now - startAt
         val pulse = (sin((now % 2400) / 2400.0 * 2 * Math.PI).toFloat() + 1f) / 2f // 0..1 breathing
-        val faceR = min(w, h) / 2f - 14f * d
+        val level = FloatingOrbService.voiceLevelNow(now) // live awaz, ya FALLBACK breathing
 
-        // breathing halo
-        haloPaint.color = Color.argb((36 + pulse * 46).toInt(), 139, 61, 255)
-        canvas.drawCircle(cx, cy, faceR + 6f * d + pulse * 3.5f * d, haloPaint)
+        val baseR = min(w, h) * 0.40f
+        val globeR = baseR * (1f + 0.05f * level) // awaz par globe halka phoolta hai
 
-        // gold arch (behind the face, over the top)
-        val archR = faceR + 5.5f * d
-        rect.set(cx - archR, cy - archR, cx + archR, cy + archR)
-        archGlow.strokeWidth = 8.5f * d
-        canvas.drawArc(rect, 170f, 200f, false, archGlow)
-        archPaint.strokeWidth = 4.6f * d
-        canvas.drawArc(rect, 170f, 200f, false, archPaint)
+        // Dark disc (kisi bhi wallpaper par dots parhe jayein) + breathing red halo
+        canvas.drawCircle(cx, cy, globeR + 4f * d, discPaint)
+        haloPaint.color = Color.argb((26 + (pulse * 20 + level * 55).toInt()).coerceIn(0, 255), 243, 18, 46)
+        canvas.drawCircle(cx, cy, globeR * 1.12f, haloPaint)
 
-        // face: poster centre-cut photo (circle-cropped) or dark disc
-        if (bmp != null) {
-            clip.reset(); clip.addCircle(cx, cy, faceR, Path.Direction.CW)
-            canvas.save(); canvas.clipPath(clip)
-            val scale = maxOf((faceR * 2) / bmp.width, (faceR * 2) / bmp.height)
-            val dw = bmp.width * scale; val dh = bmp.height * scale
-            canvas.drawBitmap(bmp, cx - dw / 2f, cy - dh / 2f, null)
-            canvas.restore()
-        } else {
-            canvas.drawCircle(cx, cy, faceR, fillPaint)
+        // Rotation: Y-axis, 10s per revolution; 0.42 rad X-tilt (reference jaisa)
+        val angle = (elapsed % 10000L) / 10000.0 * 2 * Math.PI
+        val ca = cos(angle); val sa = sin(angle)
+        val tilt = 0.42; val ct = cos(tilt); val st = sin(tilt)
+        val twBase = (now % 2400L) / 2400.0 * 2 * Math.PI
+        val dotScale = 1f + 0.45f * level
+        for (i in 0 until pointCount) {
+            val x = px0[i].toDouble(); val y = py0[i].toDouble(); val z = pz0[i].toDouble()
+            val xr = x * ca + z * sa
+            val zr = -x * sa + z * ca
+            val yr = y * ct - zr * st
+            val zr2 = y * st + zr * ct
+            val depth = ((zr2 + 1.0) / 2.0).toFloat() // 0 peeche .. 1 saamne
+            rotX[i] = (cx + xr * globeR).toFloat()
+            rotY[i] = (cy - yr * globeR).toFloat()
+            depthArr[i] = depth
+            // Back-to-front order: pehle se bana LongArray sort karo
+            // (depth key upar 32 bits, index neeche — koi allocation nahi)
+            sortKeys[i] = ((depth * 1_000_000f).toLong() shl 32) or (i.toLong() and 0xffffffffL)
+        }
+        Arrays.sort(sortKeys)
+
+        for (k in sortKeys) {
+            val i = (k and 0xffffffffL).toInt()
+            val depth = depthArr[i]
+            val twk = 0.55f + 0.45f * sin(twBase + twinklePhase[i]).toFloat()
+            val radius = (0.9f + depth * 2.0f) * d * 0.55f * dotScale
+            if (radius < 0.4f * d) continue
+            // Soft red glow (sirf saamne wale dots par zyada) + hot core
+            val glowAlpha = ((26 + 70 * depth) * twk * (0.6f + 0.4f * level)).toInt().coerceIn(0, 255)
+            glowPaint.color = Color.rgb(243, 18, 46)
+            glowPaint.alpha = glowAlpha
+            canvas.drawCircle(rotX[i], rotY[i], radius * 2.3f, glowPaint)
+            val coreAlpha = ((70 + 170 * depth) * twk * (0.65f + 0.35f * level)).toInt().coerceIn(0, 255)
+            corePaint.color = when {
+                depth > 0.72f -> Color.rgb(255, 242, 244) // white-hot core (reference jaisa)
+                depth > 0.4f -> Color.rgb(255, 46, 69) // bright red
+                else -> Color.rgb(196, 0, 32) // deep red, peeche
+            }
+            corePaint.alpha = coreAlpha
+            canvas.drawCircle(rotX[i], rotY[i], radius, corePaint)
         }
 
-        // neon ring hugging the photo
-        ringPaint.strokeWidth = 2f * d
-        canvas.drawCircle(cx, cy, faceR + 1.2f * d, ringPaint)
+        // Thin bright-red ring — globe ki edge busy wallpaper par bhi nazar aaye
+        canvas.drawCircle(cx, cy, globeR + 1.5f * d, ringPaint)
 
-        // three tilted orbits with travelling light dots
-        val rx = faceR + 10.5f * d; val ry = faceR + 4f * d
-        for (o in orbits) drawOrbit(canvas, cx, cy, rx, ry, o, now)
+        // Red rain: globe ke neeche girti chhoti droplets (reference ka ishara)
+        val rainTop = cy + globeR + 2f * d
+        val rainRange = h - rainTop - 2f * d
+        if (rainRange > 4f * d) {
+            for (i in 0 until rainCount) {
+                val frac = ((elapsed % rainSpeed[i].toLong()) / rainSpeed[i] + rainPhase[i]) % 1f
+                val rx = cx + rainXFrac[i] * globeR
+                val ry = rainTop + frac * rainRange
+                val fade = 1f - frac * 0.7f
+                val alpha = ((90 + (i % 4) * 30) * fade).toInt().coerceIn(0, 255)
+                rainPaint.color = Color.rgb(255, 46, 69)
+                rainPaint.alpha = alpha
+                canvas.drawLine(rx, ry, rx, ry + rainLen[i], rainPaint)
+                rainDotPaint.color = Color.rgb(255, 120, 130)
+                rainDotPaint.alpha = alpha
+                canvas.drawCircle(rx, ry + rainLen[i], 1.1f * d, rainDotPaint)
+            }
+        }
     }
 }
 
 /**
- * Screen ke kinaron par "energy border": halki base roshni ke upar do
- * chamakti dum-daar dharaein (comets) mukhalif simton mein safar karti
- * hain — purple/blue aur green — bilkul agentic system wali harkat.
+ * Screen ke kinaron par "energy border" — v7.9 mein SIRF RED: halki red
+ * base roshni ke upar do chamakti dum-daar dharaein (comets) mukhalif
+ * simton mein safar karti hain — aik bright-red -> deep-red, dusri
+ * red-pink -> bright-red. Purana blue/green/purple colors array aur
+ * purple/blue + green comets HATAYE GAYE. Structure + 50ms tick wahi hai.
  */
 class EdgeGlowView(ctx: Context) : View(ctx) {
     private val density = ctx.resources.displayMetrics.density
@@ -438,8 +630,8 @@ class EdgeGlowView(ctx: Context) : View(ctx) {
     private val dotPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
     private val rect = RectF()
     private val colors = intArrayOf(
-        Color.rgb(59, 130, 246), Color.rgb(239, 68, 68),
-        Color.rgb(163, 230, 53), Color.rgb(139, 61, 255),
+        Color.rgb(255, 46, 69), Color.rgb(196, 0, 32),
+        Color.rgb(255, 120, 130), Color.rgb(140, 4, 20),
     )
     private var startAt = System.currentTimeMillis()
     private val tick = object : Runnable {
@@ -514,14 +706,14 @@ class EdgeGlowView(ctx: Context) : View(ctx) {
         basePaint.color = baseCol; basePaint.alpha = 64; basePaint.strokeWidth = 2.2f * density
         canvas.drawRoundRect(rect, r, r, basePaint)
 
-        // two energy comets, opposite directions
+        // two energy comets, opposite directions — dono RED
         val wt = (width - 2 * inset) - 2 * r
         val ht = (height - 2 * inset) - 2 * r
         val perim = 2 * wt + 2 * ht + 2 * Math.PI.toFloat() * r
         if (perim <= 0) return
         val headA = ((now - startAt) % 9000) / 9000f * perim
-        drawComet(canvas, headA, perim, inset, r, Color.rgb(139, 61, 255), Color.rgb(59, 130, 246))
+        drawComet(canvas, headA, perim, inset, r, Color.rgb(255, 46, 69), Color.rgb(196, 0, 32))
         val headB = (headA + perim / 2f) % perim
-        drawComet(canvas, headB, perim, inset, r, Color.rgb(34, 255, 170), Color.rgb(163, 230, 53))
+        drawComet(canvas, headB, perim, inset, r, Color.rgb(255, 120, 130), Color.rgb(243, 18, 46))
     }
 }

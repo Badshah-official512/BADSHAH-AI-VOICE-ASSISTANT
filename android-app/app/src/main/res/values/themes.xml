@@ -1,16 +1,37 @@
 <resources>
+    <!-- v7.9.0 BRIDGE-ROUND (Boss order 2026-11-29 ~21:50): NO loading screen at all.
+         The two old splash styles are DELETED (they belonged to MainActivity and to the
+         deleted 1500 ms art activity); MainActivity now uses this plain theme directly,
+         so the compat-library splash install call is gone too and there is nothing to swap.
+         Android 12+ (API 31+) constraint, stated honestly: the OS enforces a system splash screen
+         on cold start and it CANNOT be fully disabled. What CAN be controlled is what it shows,
+         via the android:windowSplashScreen* attributes below, which the platform reads from the
+         LAUNCHER activity's theme (no splash-screen parent theme and no compat-library install
+         call are needed for the platform to honour them — those belong to the Jetpack compat
+         library, which only backports the API to API 23-30 and swaps the post-splash theme).
+         Setup chosen: background plain #060202 (@color/badshah_bg, same as android:windowBackground
+         — the docs say windowBackground is used by default when the splash background is unset,
+         so this is belt-and-braces); animated icon = @drawable/splash_blank_icon, a fully
+         transparent vector drawable (the docs require the splash icon to be a vector drawable,
+         so a transparent PNG would be off-spec — the transparent VECTOR renders nothing);
+         icon background #060202 (invisible even if the system draws the disc); animation
+         duration 0 (no icon animation; duration does not control how long the splash shows —
+         it is dismissed when the app draws its first frame, which is the plain #060202 window).
+         Net effect on API 31+: a splash that is visually nothing — plain #060202, no icon/art/
+         bar/text — so the app appears to open directly. On API 26-30 there is no system splash
+         at all; the app opens straight onto the #060202 window. windowSplashScreenBrandingImage
+         is deliberately NOT set (default none; design guidelines recommend against it).
+         compileSdk is 35, so the android: attributes (API 31+) resolve at build time; on
+         API 26-30 they are ignored at runtime. If the transparent icon ever misbehaves on a
+         device, delete the windowSplashScreenAnimatedIcon line only: the fallback is the
+         default launcher-icon splash on a #060202 background (still no art, no 1500 ms wait). -->
     <style name="Theme.Badshah" parent="android:Theme.Material.NoActionBar">
         <item name="android:windowBackground">@color/badshah_bg</item>
         <item name="android:statusBarColor">@color/badshah_bg</item>
         <item name="android:navigationBarColor">@color/badshah_bg</item>
-    </style>
-    <style name="Theme.Badshah.Splash" parent="Theme.SplashScreen">
-        <item name="windowSplashScreenBackground">@color/badshah_bg</item>
-        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_launcher_fg</item>
-        <item name="postSplashScreenTheme">@style/Theme.Badshah</item>
-    </style>
-    <!-- v7.7.3: custom premium splash (SplashActivity) — dark stage behind the art -->
-    <style name="Theme.Badshah.SplashArt" parent="Theme.Badshah">
-        <item name="android:windowBackground">@color/badshah_bg</item>
+        <item name="android:windowSplashScreenBackground">@color/badshah_bg</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/splash_blank_icon</item>
+        <item name="android:windowSplashScreenIconBackgroundColor">@color/badshah_bg</item>
+        <item name="android:windowSplashScreenAnimationDuration">0</item>
     </style>
 </resources>
