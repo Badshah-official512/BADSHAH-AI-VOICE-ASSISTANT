@@ -1,0 +1,18 @@
+name: Delete splash files (v7.9.0)
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  delete-splash:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Remove SplashActivity and splash art
+        run: |
+          git rm -q android-app/app/src/main/java/dev/pages/badshah222ai/SplashActivity.kt || echo "SplashActivity.kt already gone"
+          git rm -q android-app/app/src/main/res/drawable-nodpi/splash_art.jpg || echo "splash_art.jpg already gone"
+          git config user.name "BADSHAH AI"
+          git config user.email "zainff043@gmail.com"
+          git commit -m "v7.9.0: remove SplashActivity + splash_art.jpg (no loading screen)" || echo "nothing to commit"
+          git push
