@@ -21,8 +21,10 @@
 <link rel="manifest" href="manifest.json">
 <link rel="stylesheet" href="orb.css">
 <link rel="stylesheet" href="app-ui.css">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=Baloo+2:wght@500;600;700;800&display=swap" rel="stylesheet">
+<!-- WS4 FIX (2026-11-30, D4): the earlier comment claimed Space Grotesk "is not used
+     anywhere" — wrong: bh-core.js:34 (maintenance screen h1) used it and fell back to
+     Inter. bh-core.js:34 now uses Inter outright, so no Google Fonts family is
+     referenced anywhere in the shell; the removal below is complete. -->
 <link rel="stylesheet" href="assets/fonts/fonts-local.css">
 </head>
 <body>
@@ -37,8 +39,14 @@
   <button class="btn btn-p" style="width:210px;margin:0" onclick="lockTry()">Unlock</button>
   <p id="lockErr" style="color:var(--red);min-height:18px;margin:0;font-size:13.5px"></p>
 </div>
-<div id="bootView" aria-hidden="true"></div>
+<div id="bootView" role="status"><div class="boot-spin" aria-hidden="true"></div><span>Loading…</span></div>
 <div id="authView" class="hidden">
+  <!-- WS4 FIX (2026-11-30, D2): the offline banner lives inside #appView, so the
+       sign-in screen showed no offline cue. This fixed pill sits on #authView itself
+       (hidden online, so the online layout is untouched) and is also shown by the
+       inline script below the moment the page parses offline, before bh-app.js loads. -->
+  <div id="authOfflineNote" class="hidden" style="position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:60;max-width:calc(100vw - 24px);padding:10px 14px;border-radius:14px;background:linear-gradient(90deg,#8F0016,#3A0208);color:#fff;font-size:13.5px;line-height:1.45;text-align:center;box-shadow:0 10px 24px rgba(0,0,0,.35)"><span data-ui="offlineAuthNote">You're offline — sign-in needs internet. You can still chat as a guest.</span></div>
+  <script>try{if(!navigator.onLine){var _aon=document.getElementById('authOfflineNote');if(_aon)_aon.classList.remove('hidden');}}catch(e){}</script>
   <div class="auth-wrap">
     <div class="auth-hero">
       <div class="orb-host auth-orb" id="authOrb"></div>
@@ -67,21 +75,24 @@
 
 <!-- ================= APP ================= -->
 <div id="appView" class="hidden">
-  <div id="updBanner" class="hidden" style="margin:10px;padding:12px 14px;border-radius:16px;background:linear-gradient(90deg,var(--blue),var(--purple));color:#fff;gap:10px;align-items:center;justify-content:space-between;font-size:14.5px;box-shadow:0 10px 24px rgba(var(--mc),.35)">
+  <div id="updBanner" class="hidden" style="margin:calc(10px + env(safe-area-inset-top)) 10px 10px;padding:12px 14px;border-radius:16px;background:linear-gradient(90deg,var(--blue),var(--purple));color:#fff;gap:10px;align-items:center;justify-content:space-between;font-size:14.5px;box-shadow:0 10px 24px rgba(var(--mc),.35)">
     <span><b>A new update is available</b> — v<span id="updVer"></span></span>
     <span style="display:flex;gap:8px;align-items:center"><a id="updLink" href="/BADSHAH-AI.apk" style="background:#fff;color:#8F0016;padding:7px 14px;border-radius:999px;font-weight:700;text-decoration:none">Download</a><button id="updClose" type="button" style="background:transparent;border:0;color:#fff;font-size:17px;cursor:pointer">✕</button></span>
   </div>
+  <div id="offlineBanner" class="hidden" style="margin:10px;padding:12px 14px;border-radius:16px;background:linear-gradient(90deg,#8F0016,#3A0208);color:#fff;gap:10px;align-items:center;font-size:14.5px;box-shadow:0 10px 24px rgba(0,0,0,.35)">
+    <span data-ui="offlineBanner">You're offline — AI answers need internet. Messages will be queued and sent when you're back online.</span>
+  </div>
   <div class="scrim" id="scrim"></div>
   <aside id="sidebar">
-    <div class="brand"><img src="assets/face-orb.webp" alt="BADSHAH AI" style="object-fit:cover;border-radius:12px" onerror="this.style.display='none'"><div><b data-brand>BADSHAH AI</b><small>Assistant • 100% free</small></div><button id="btnLangTop" type="button" title="Language / Zubaan" style="margin-left:auto;background:var(--panel2,#eef0ff);border:1px solid var(--line,#e3e6f5);color:var(--ink);border-radius:99px;padding:6px 11px;font-size:12.5px;font-weight:700;cursor:pointer;white-space:nowrap">🌐 EN</button></div>
-    <button class="new-chat" id="btnNewChat"><span>＋</span> New chat</button>
+    <div class="brand"><img src="assets/face-orb.webp" alt="BADSHAH AI" style="object-fit:cover;border-radius:12px" onerror="this.style.display='none'"><div><b data-brand>BADSHAH AI</b><small>Assistant • 100% free</small></div><button id="btnLangTop" type="button" title="Language / Zubaan" style="margin-left:auto"><span data-ic="globe"></span> EN</button></div>
+    <button class="new-chat" id="btnNewChat"><span>＋</span> New chat<span class="nc-chev">›</span></button>
     <div class="side-search"><input id="chatSearch" placeholder="Search in chats…" autocomplete="off"></div>
     <div class="chat-list" id="chatList"></div>
     <nav class="side-nav">
-      <button class="side-btn" id="btnCallSide"><span data-ic="phone"></span> <span>Live Call</span></button>
-      <button class="side-btn" id="btnPc"><span data-ic="mobile"></span> <span>Device Control</span></button>
-      <button class="side-btn" id="btnHelp"><span data-ic="help"></span> <span>Help Center</span></button>
-      <button class="side-btn" id="btnSettings"><span data-ic="gear"></span> <span>Settings</span></button>
+      <button class="side-btn" id="btnCallSide"><span class="dq3-ric"><span data-ic="phone"></span></span><span class="dq3-tx">Live Call</span><span class="dq3-chev">›</span></button>
+      <button class="side-btn" id="btnPc"><span class="dq3-ric"><span data-ic="mobile"></span></span><span class="dq3-tx">Device Control</span><span class="dq3-chev">›</span></button>
+      <button class="side-btn" id="btnHelp"><span class="dq3-ric"><span data-ic="help"></span></span><span class="dq3-tx">Help Center</span><span class="dq3-chev">›</span></button>
+      <button class="side-btn" id="btnSettings"><span class="dq3-ric"><span data-ic="gear"></span></span><span class="dq3-tx">Settings</span><span class="dq3-chev">›</span></button>
     </nav>
     <div class="mode-switch">
       <button id="modeBadshah" class="on" style="flex:1"><img src="assets/face-orb.webp" alt="" onerror="this.style.display='none'">BADSHAH</button>
@@ -90,8 +101,8 @@
     <div class="user-row">
       <div class="av" id="userAv">B</div>
       <div style="min-width:0"><b id="userName" style="font-size:13.5px">Guest</b><small id="userEmail"></small></div>
-      <button id="btnLogout">Logout</button>
     </div>
+    <button class="dq3-logout" id="btnLogout" type="button"><span>Log Out</span><span data-ic="logout"></span></button>
   </aside>
 
   <main id="mainEl">
@@ -112,7 +123,6 @@
         <div class="who" style="display:flex;gap:9px;align-items:center;flex:1;margin-left:6px"><img id="whoImg" src="assets/face-orb.webp" alt="" style="width:34px;height:34px;border-radius:50%;object-fit:cover;border:1px solid var(--line)"><div><b id="whoName" style="font-size:14px">BADSHAH</b><small style="display:block;color:var(--green);font-size:11px">&#9679; online</small></div></div>
         <div class="top-actions" style="display:flex;gap:8px;margin-left:8px">
           <button class="model-chip" id="btnModel" aria-label="Choose a model" style="display:flex;gap:6px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:99px;padding:8px 13px;font-size:12.5px;font-weight:600"><span id="modelChipTxt">Model</span><i style="font-style:normal;color:var(--mut)">&#9662;</i></button>
-          <button class="call-fab" id="btnCall" aria-label="Live call" data-cfg-feature="call" style="display:flex;gap:6px;align-items:center;background:linear-gradient(90deg,var(--blue),var(--purple));color:#fff;border-radius:99px;padding:9px 15px;font-weight:700;font-size:13px;box-shadow:0 6px 18px rgba(var(--mc),.4)"><span data-ic="phone"></span><span>Call</span></button>
           <button class="icobtn round" id="btnMore" aria-label="More">&#8943;</button>
         </div>
         <select class="model" id="modelSel" hidden></select>
@@ -208,7 +218,7 @@
         <div class="topbar">
           <button class="dots" data-drawer aria-label="Menu">☰</button>
           <div style="flex:1"><div class="ptitle"><span data-ic="home"></span> Mode Rooms</div><div class="psub">A room for every job — change the mode, change the mood</div></div>
-          <button class="dots" data-morebtn aria-label="More">⋮</button>
+          <button class="dots" data-morebtn aria-label="More">&#8943;</button>
         </div>
         <div class="stage bust avatarhide"><img src="assets/badshah-hero-red.webp" alt="BADSHAH" onerror="this.style.display='none'"></div>
         <div class="roomgrid" style="margin-top:14px">
@@ -231,7 +241,7 @@
         <div class="topbar">
           <button class="dots" data-drawer aria-label="Menu">☰</button>
           <div style="flex:1"><div class="ptitle"><span data-ic="grid"></span> Feature Galaxy</div><div class="psub">All the power in one place — tap what you need</div></div>
-          <button class="dots" data-morebtn aria-label="More">⋮</button>
+          <button class="dots" data-morebtn aria-label="More">&#8943;</button>
         </div>
         <div id="galaxyGrid"></div>
         <button class="btn btn-g w" style="margin-top:6px" onclick="showView('features')"><span data-ic="star"></span> Phase 4 — Full list of features</button>
@@ -246,7 +256,7 @@
         <div class="topbar">
           <button class="dots" data-drawer aria-label="Menu">☰</button>
           <div style="flex:1"><div class="ptitle"><span data-ic="globe"></span> BADSHAH <span class="gold-text">AI</span></div><div class="psub">Websites &amp; Tools</div></div>
-          <button class="dots" data-morebtn aria-label="More">⋮</button>
+          <button class="dots" data-morebtn aria-label="More">&#8943;</button>
         </div>
         <div class="searchbar"><span data-ic="search"></span><input id="webSearch" placeholder="Search websites…" autocomplete="off"></div>
         <div class="catchips" id="webChips">
@@ -306,6 +316,8 @@
           </div>
             <div class="card dq3-card">
         <div class="dq3-row"><span class="dq3-ric"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg></span><span class="dq3-tx" data-ui="setSysStatus">System Status</span><span class="dq3-pfv" id="dq3SetSys" data-ui="sysStatusVal">All Systems Live</span></div>
+        <!-- WS6 F8: Call health — last call's diag, so a failed call can be pasted instead of described from memory -->
+        <div class="dq3-row"><span class="dq3-ric"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg></span><span class="dq3-tx" data-ui="setCallHealth">Call health</span><span class="dq3-pfv" id="callHealthVal">No call yet</span></div>
         <button class="dq3-row" onclick="showView('memory')"><span class="dq3-ric"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a7 7 0 0 1 7 7c0 2.4-1.2 4.2-2.6 5.6-.9.9-1.4 2-1.4 3.4H9c0-1.4-.5-2.5-1.4-3.4C6.2 13.2 5 11.4 5 9a7 7 0 0 1 7-7Z"/><path d="M9 21h6"/></svg></span><span class="dq3-tx" data-ui="setMemory">Memory</span><span class="dq3-pfv" id="dq3SetMem">—</span></button>
             </div>
           <button class="dq3-logout" onclick="document.getElementById('btnLogout').click()"><span data-ui="setLogout">Log Out</span> &nbsp;<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg></button>
@@ -329,20 +341,20 @@
       <div class="viewc">
         <div class="dq3-pf-top"><button class="backbtn dq3-back" onclick="showView('chat')" aria-label="Back"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg></button><span class="dq3-pf-title" data-ui="pfTitle">Profile</span></div>
         <div class="dq3-pro">
-          <div class="dq3-pf-av"><img id="pfPhotoImg" src="assets/face-orb.webp" alt="Profile photo" onerror="this.style.display='none'"><button type="button" class="dq3-pf-edit" aria-label="Change photo" onclick="pfChangePhoto()">&#9998;</button></div>
+          <div class="dq3-pf-av"><img id="pfPhotoImg" src="assets/face-orb.webp" alt="Profile photo" onerror="this.style.display='none'"><button type="button" class="dq3-pf-edit" aria-label="Change photo" onclick="pfChangePhoto()"><span data-ic="pen"></span></button></div>
           <input type="file" id="pfPhotoInput" class="hidden" accept="image/*" aria-label="Choose profile photo" onchange="pfPhotoChosen(event)">
           <div class="dq3-pnm" id="pfName">Guest</div>
           <div class="dq3-on" id="pfHandle">Guest • Guest mode</div>
         </div>
         <div class="card dq3-card">
-          <button class="dq3-pfrow" onclick="pfEditName()"><span class="dq3-pfl"><span class="dq3-pflb" data-ui="pfName">Name</span><span class="dq3-pfv" id="pfRowName">Guest</span></span><span class="dq3-chev">&rsaquo;</span></button>
-          <button class="dq3-pfrow" onclick="pfEditEmail()"><span class="dq3-pfl"><span class="dq3-pflb" data-ui="pfEmail">Email</span><span class="dq3-pfv" id="pfRowEmail">Not logged in</span></span><span class="dq3-chev">&rsaquo;</span></button>
-          <button class="dq3-pfrow" onclick="pfEditPhone()"><span class="dq3-pfl"><span class="dq3-pflb" data-ui="pfPhone">Phone Number</span><span class="dq3-pfv" id="pfRowPhone">+92 325 1787969</span></span><span class="dq3-chev">&rsaquo;</span></button>
-          <button class="dq3-pfrow" onclick="pfEditAbout()"><span class="dq3-pfl"><span class="dq3-pflb" data-ui="pfAbout">About</span><span class="dq3-pfv" id="pfRowAbout">Not added yet</span></span><span class="dq3-chev">&rsaquo;</span></button>
+          <button class="dq3-pfrow" onclick="pfEditName()"><span class="dq3-ric"><span data-ic="user"></span></span><span class="dq3-pfl"><span class="dq3-pflb" data-ui="pfName">Name</span><span class="dq3-pfv" id="pfRowName">Guest</span></span><span class="dq3-chev">&rsaquo;</span></button>
+          <button class="dq3-pfrow" onclick="pfEditEmail()"><span class="dq3-ric"><span data-ic="message"></span></span><span class="dq3-pfl"><span class="dq3-pflb" data-ui="pfEmail">Email</span><span class="dq3-pfv" id="pfRowEmail">Not logged in</span></span><span class="dq3-chev">&rsaquo;</span></button>
+          <button class="dq3-pfrow" onclick="pfEditPhone()"><span class="dq3-ric"><span data-ic="phone"></span></span><span class="dq3-pfl"><span class="dq3-pflb" data-ui="pfPhone">Phone Number</span><span class="dq3-pfv" id="pfRowPhone">+92 325 1787969</span></span><span class="dq3-chev">&rsaquo;</span></button>
+          <button class="dq3-pfrow" onclick="pfEditAbout()"><span class="dq3-ric"><span data-ic="info"></span></span><span class="dq3-pfl"><span class="dq3-pflb" data-ui="pfAbout">About</span><span class="dq3-pfv" id="pfRowAbout">Not added yet</span></span><span class="dq3-chev">&rsaquo;</span></button>
         </div>
         <div class="card dq3-card">
-          <button class="dq3-pfrow" onclick="showView('keys')"><span class="dq3-pfl"><span class="dq3-pflb" data-ui="pfKey">My Gemini Key</span><span class="dq3-pfv" id="pfRowKey">No key saved</span></span><span class="dq3-chev">&rsaquo;</span></button>
-          <button class="dq3-pfrow" onclick="pfTogglePass()"><span class="dq3-pfl"><span class="dq3-pflb" data-ui="pfPass">Change Password</span><span class="dq3-pfv">&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;</span></span><span class="dq3-chev">&rsaquo;</span></button>
+          <button class="dq3-pfrow" onclick="showView('keys')"><span class="dq3-ric"><span data-ic="key"></span></span><span class="dq3-pfl"><span class="dq3-pflb" data-ui="pfKey">My Gemini Key</span><span class="dq3-pfv" id="pfRowKey">No key saved</span></span><span class="dq3-chev">&rsaquo;</span></button>
+          <button class="dq3-pfrow" onclick="pfTogglePass()"><span class="dq3-ric"><span data-ic="shield"></span></span><span class="dq3-pfl"><span class="dq3-pflb" data-ui="pfPass">Change Password</span><span class="dq3-pfv">&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;</span></span><span class="dq3-chev">&rsaquo;</span></button>
         </div>
         <div id="dq3PassForm" class="card hidden">
           <input id="pfNewPass" type="password" placeholder="New password" data-ui-ph="pfNewPassPh" autocomplete="new-password">
@@ -355,7 +367,7 @@
           <p id="pfRefCount" class="mut" style="margin-top:6px"></p>
           <div id="pfRefJoined" style="margin-top:6px"></div>
           <div style="display:flex;gap:8px;margin-top:10px">
-            <button class="btn btn-p" style="flex:1" onclick="pfCopyRefLink()"><span data-ui="pfRefCopy">Copy link</span></button>
+            <button class="btn btn-p" style="flex:1" id="pfRefCopyBtn" onclick="pfCopyRefLink()" disabled><span data-ui="pfRefCopy">Copy link</span></button>
             <button class="btn" style="flex:1" onclick="pfShareRefLink()"><span data-ui="pfRefShare">Share</span></button>
           </div>
         </div>
@@ -1230,7 +1242,7 @@
           <div class="card"><h3 data-i18n="abBuiltT">How It Was Built</h3><p data-i18n="abBuiltP">Zain designed and built BADSHAH AI himself, using modern AI development tools to write, test and polish every part of it. The assistant is powered by Google Gemini and Groq AI models, with a Supabase backend for accounts and memory, and Cloudflare hosting so the web app stays fast everywhere. The same system runs in the Android app and in the web app — one assistant, every screen.</p></div>
           <div class="card"><h3 data-i18n="abWhyT">Why I Built It</h3><p data-i18n="abWhyP">"I built BADSHAH AI because I wanted a personal assistant that feels like a friend — one that speaks my language, understands my world, and is always ready to help. And I did not want to keep it to myself: everyone deserves a friendly assistant for chat, voice calls, images, code, websites and learning — in their own language, and free." — Zain Shah (Badshah)</p></div>
           <div class="card"><h3 data-i18n="abDoT">What It Can Do</h3><p data-i18n="abDoP">Smart chat in your own language • Live voice calls with Gemini Live • AI image generation • Code writing and complete website building • Phone control by voice during calls • Long-term memory • Study help, tools, and a friendly friend who listens first</p></div>
-          <p class="tag">BADSHAH AI v7.9.0 • Android + Web</p>
+          <p class="tag">BADSHAH AI v8.0.0 • Android + Web</p>
           <div class="shead" data-i18n="contactHead">CONTACT &amp; FOLLOW</div>
           <a class="socrow" href="mailto:zainff043@gmail.com"><div class="ic"><span data-ic="message"></span></div><div class="tt"><b>Support Email</b><small>zainff043@gmail.com</small></div><span class="ar">›</span></a>
           <a class="socrow" href="https://www.youtube.com/@BadshahAIWebsites" target="_blank" rel="noopener"><div class="ic"><span data-ic="play"></span></div><div class="tt"><b>YouTube — Badshah AI Websites</b><small>Learn AI + website building (Urdu)</small></div><span class="ar">›</span></a>
@@ -1921,7 +1933,7 @@
         <div class="card" style="margin-bottom:12px"><b>Data for training? Absolutely not.</b><p style="color:var(--mut);font-size:13.5px;line-height:1.6;margin-top:5px">BADSHAH AI never uses your chats, calls or memories to train any model. Chats stay on this device; memories (if Memory is ON) save with your account so they are available on every device.</p></div>
         <button class="setrow" onclick="exportAllChats()"><div class="ic"><span data-ic="download"></span></div><div class="tt"><b>Data export</b><small>Download all chats in one file</small></div><span class="ar">›</span></button>
         <button class="setrow" onclick="exportMemories()"><div class="ic"><span data-ic="download"></span></div><div class="tt"><b>Export memories</b><small>Download saved memories</small></div><span class="ar">›</span></button>
-        <button class="setrow" onclick="clearAllChats()"><div class="ic"><span data-ic="trash"></span></div><div class="tt"><b>Delete all chats</b><small>Forever from this device</small></div><span class="ar">›</span></button>
+        <button class="setrow" onclick="clearAllChats()"><div class="ic"><span data-ic="trash"></span></div><div class="tt"><b>Delete all chats</b><small>Forever — this device and your account</small></div><span class="ar">›</span></button>
         <button class="setrow" onclick="forgetAllMemories()"><div class="ic"><span data-ic="trash"></span></div><div class="tt"><b>Delete all memories</b><small>Clear memory completely</small></div><span class="ar">›</span></button>
         <div class="card" style="margin-top:12px"><b>The consent story</b><p style="color:var(--mut);font-size:13.5px;line-height:1.6;margin-top:5px">The permissions you gave are visible on the Permissions page and can be taken back any time from Android Settings. Accessibility Control and Screen/Camera Share only run when you tap them.</p></div>
       </div>
@@ -2029,7 +2041,7 @@
         <div class="topbar"><button class="backbtn" onclick="showView('settings')">‹</button><div style="flex:1"><div class="ptitle"><span data-ic="shield"></span> Privacy &amp; Data</div><div class="psub">Your data, your control</div></div></div>
         <button class="setrow" onclick="showView('memory')"><div class="ic"><span data-ic="cpu"></span></div><div class="tt"><b>Memory preferences</b><small>See memories, delete them, turn them off</small></div><span class="ar">›</span></button>
         <button class="setrow" onclick="exportAllChats()"><div class="ic"><span data-ic="download"></span></div><div class="tt"><b>Data export</b><small>Download all chats</small></div><span class="ar">›</span></button>
-        <button class="setrow" onclick="clearAllChats()"><div class="ic"><span data-ic="trash"></span></div><div class="tt"><b>Delete all chats</b><small>Forever from this device</small></div><span class="ar">›</span></button>
+        <button class="setrow" onclick="clearAllChats()"><div class="ic"><span data-ic="trash"></span></div><div class="tt"><b>Delete all chats</b><small>Forever — this device and your account</small></div><span class="ar">›</span></button>
         <a class="setrow" href="/privacy" target="_blank" rel="noopener" style="text-decoration:none;color:inherit"><div class="ic"><span data-ic="doc"></span></div><div class="tt"><b>Privacy Policy</b><small>Full page — badshah222-ai.pages.dev/privacy</small></div><span class="ar">›</span></a>
         <button class="setrow" onclick="showView('terms')"><div class="ic"><span data-ic="doc"></span></div><div class="tt"><b>Terms &amp; Conditions</b><small>Terms of use</small></div><span class="ar">›</span></button>
         <div class="guide"><b data-ui="privacyPlainT">Plain talk</b><p>Your API keys stay only on your device — they are never saved on our server. Chats save on this device; memories are safe with your account and only you can see them.</p></div>
@@ -2105,7 +2117,7 @@
     <section class="view" id="v-set-adv">
       <div class="viewc">
         <div class="topbar"><button class="backbtn" onclick="showView('settings')">‹</button><div style="flex:1"><div class="ptitle"><span data-ic="sliders"></span> Advanced &amp; About</div><div class="psub">Version, updates and information</div></div></div>
-        <div class="card"><h3>BADSHAH AI</h3><p>Web version <b style="color:var(--txt)" class="appVer">7.9.0</b> • The Android app also checks for updates itself from version.json.</p>
+        <div class="card"><h3>BADSHAH AI</h3><p>Web version <b style="color:var(--txt)" class="appVer">8.0.0</b> • The Android app also checks for updates itself from version.json.</p>
           <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap"><button class="btn btn-g btn-s" onclick="checkUpdate()">Check for updates</button><a class="btn btn-g btn-s" href="./BADSHAH-AI.apk" download>APK download</a></div>
           <p id="updMsg" style="margin-top:10px"></p>
         </div>
@@ -2124,7 +2136,7 @@
       <button class="dp-btn" onclick="showView('settings')"><span data-ic="gear"></span> Settings</button>
     </div>
     <div class="dp-card"><h4>Keyboard Shortcuts</h4><p>Ctrl+K — Go to Chat<br>Ctrl+1…5 — Home, Chat, Rooms, Galaxy, Settings<br>Ctrl+M — Mic on/off<br>Ctrl+Shift+L — Change mode<br>Esc — Close sheets</p></div>
-    <div class="dp-card"><h4>Version</h4><p>BADSHAH AI v<span class="appVer">7.9.0</span> — In Laptop Mode the sidebar and this panel always stay visible.</p></div>
+    <div class="dp-card"><h4>Version</h4><p>BADSHAH AI v<span class="appVer">8.0.0</span> — In Laptop Mode the sidebar and this panel always stay visible.</p></div>
   </aside>
 
   <!-- bottom nav — Royal Red, 5 items (DESIGN-SPEC §1.5):
@@ -2145,48 +2157,48 @@
     <div class="grab"></div>
     <h4 data-ui="plusTitle">What do you want to do?</h4>
     <div class="plus-circles">
-      <button data-act="video"><i>&#127916;</i><b data-ui="plusVideo">Video</b></button>
-      <button data-act="image"><i>&#127912;</i><b data-ui="plusImage">Image</b></button>
-      <button data-act="voice"><i>&#128483;</i><b data-ui="plusVoice">Voice</b></button>
-      <button data-act="camera"><i>&#128247;</i><b data-ui="plusCamera">Camera</b></button>
-      <button data-act="attach"><i>&#128206;</i><b data-ui="plusFiles">Files</b></button>
+      <button data-act="video"><i><span data-ic="video"></span></i><b data-ui="plusVideo">Video</b></button>
+      <button data-act="image"><i><span data-ic="image"></span></i><b data-ui="plusImage">Image</b></button>
+      <button data-act="voice"><i><span data-ic="mic"></span></i><b data-ui="plusVoice">Voice</b></button>
+      <button data-act="camera"><i><span data-ic="camera"></span></i><b data-ui="plusCamera">Camera</b></button>
+      <button data-act="attach"><i><span data-ic="paperclip"></span></i><b data-ui="plusFiles">Files</b></button>
     </div>
     <div class="plus-pills">
-      <button data-act="image"><span class="pp-bar"></span><span data-ui="plusPillImage">Create an image</span></button>
-      <button data-act="code"><span class="pp-bar"></span><span data-ui="plusPillCode">Website code</span></button>
-      <button data-act="write"><span class="pp-bar"></span><span data-ui="plusPillWrite">Help me write</span></button>
-      <button data-act="call"><span class="pp-bar"></span><span data-ui="plusPillCall">Live call</span></button>
+      <button data-act="image"><span data-ic="image"></span><span data-ui="plusPillImage">Create an image</span></button>
+      <button data-act="code"><span data-ic="code"></span><span data-ui="plusPillCode">Website code</span></button>
+      <button data-act="write"><span data-ic="pen"></span><span data-ui="plusPillWrite">Help me write</span></button>
+      <button data-act="call"><span data-ic="phone"></span><span data-ui="plusPillCall">Live call</span></button>
     </div>
   </div>
   <div class="sheet" id="modelSheet" role="dialog" aria-label="Models"><div class="grab"></div><h4 data-ui="modelTitle">Choose an AI model</h4><div id="modelList" class="model-list"></div></div>
   <div class="sheet" id="moreSheet" role="dialog" aria-label="Menu">
     <div class="grab"></div>
     <div class="more-list">
-      <button data-more="new">＋ <span data-ui="moreNew">New chat</span></button>
-      <button data-more2="settings"><span data-ui="moreSettings">Settings</span></button>
-      <button data-more2="keys"><span data-ui="moreKeys">API Keys (BYOK)</span></button>
-      <button data-more2="memory"><span data-ui="moreMemory">Memory</span></button>
-      <button data-more2="phone"><span data-ui="morePhone">Phone Control — Type, Tap, Form</span></button>
-      <button data-more="device"><span data-ui="moreDevice">Device Control</span></button>
-      <button data-more="help"><span data-ui="moreHelp">Help Center</span></button>
-      <button data-more2="about"><span data-ui="moreAbout">About — Badshah</span></button>
-      <button data-more="logout">↪ <span data-ui="moreLogout">Logout</span></button>
+      <button data-more="new"><span class="dq3-ric"><span data-ic="pen"></span></span><span class="dq3-tx" data-ui="moreNew">New chat</span><span class="dq3-chev">›</span></button>
+      <button data-more2="settings"><span class="dq3-ric"><span data-ic="gear"></span></span><span class="dq3-tx" data-ui="moreSettings">Settings</span><span class="dq3-chev">›</span></button>
+      <button data-more2="keys"><span class="dq3-ric"><span data-ic="key"></span></span><span class="dq3-tx" data-ui="moreKeys">API Keys (BYOK)</span><span class="dq3-chev">›</span></button>
+      <button data-more2="memory"><span class="dq3-ric"><span data-ic="db"></span></span><span class="dq3-tx" data-ui="moreMemory">Memory</span><span class="dq3-chev">›</span></button>
+      <button data-more2="phone"><span class="dq3-ric"><span data-ic="sliders"></span></span><span class="dq3-tx" data-ui="morePhone">Phone Control — Type, Tap, Form</span><span class="dq3-chev">›</span></button>
+      <button data-more="device"><span class="dq3-ric"><span data-ic="mobile"></span></span><span class="dq3-tx" data-ui="moreDevice">Device Control</span><span class="dq3-chev">›</span></button>
+      <button data-more="help"><span class="dq3-ric"><span data-ic="help"></span></span><span class="dq3-tx" data-ui="moreHelp">Help Center</span><span class="dq3-chev">›</span></button>
+      <button data-more2="about"><span class="dq3-ric"><span data-ic="info"></span></span><span class="dq3-tx" data-ui="moreAbout">About — Badshah</span><span class="dq3-chev">›</span></button>
+      <button data-more="logout"><span class="dq3-ric"><span data-ic="logout"></span></span><span class="dq3-tx" data-ui="moreLogout">Logout</span><span class="dq3-chev">›</span></button>
     </div>
   </div>
   <div class="sheet" id="dq3ChatMenu" role="dialog" aria-label="Chat menu">
     <div class="dq3-menu-list">
-      <button data-dq3m="new">&#65291; <span data-ui="menuNew">New Chat</span></button>
+      <button data-dq3m="new"><span class="dq3-mic"><span data-ic="pen"></span></span><span data-ui="menuNew">New Chat</span></button>
       <div class="dq3-menu-head" data-ui="menuHead">Chat mode</div>
       <button data-dq3m="assistant" data-mode="assistant"><span class="dq3-mav"><img src="assets/face-orb.webp" alt="" onerror="this.style.display='none'"></span><span data-ui="modeAssistant">AI Assistant</span><span class="dq3-mtick">&#10003;</span></button>
-      <button data-dq3m="coding" data-mode="coding"><span class="dq3-mic">&lt;/&gt;</span><span data-ui="modeCoding">Code Helper</span><span class="dq3-mtick">&#10003;</span></button>
-      <button data-dq3m="website" data-mode="website"><span class="dq3-mic">&#127760;</span><span data-ui="modeWebsite">Web Creator</span><span class="dq3-mtick">&#10003;</span></button>
-      <button data-dq3m="general" data-mode="general"><span class="dq3-mic">&#128214;</span><span data-ui="modeGeneral">General Chat</span><span class="dq3-mtick">&#10003;</span></button>
-      <button data-dq3m="call">&#9742; <span data-ui="menuCall">Voice Call</span></button>
-      <button data-dq3m="model">&#9662; <span data-ui="menuModel">Model</span> &mdash; <span id="dq3MenuModelTxt">Gemini 3.5 Flash-Lite</span></button>
-      <button data-dq3m="export">&#8599; <span data-ui="menuExport">Export Chat</span></button>
-      <button data-dq3m="clear">&#10005; <span data-ui="menuClear">Clear Chat</span></button>
-      <button data-dq3m="profile">&#128100; <span data-ui="menuProfile">Profile</span></button>
-      <button data-dq3m="settings">&#9881; <span data-ui="menuSettings">Settings</span></button>
+      <button data-dq3m="coding" data-mode="coding"><span class="dq3-mic"><span data-ic="code"></span></span><span data-ui="modeCoding">Code Helper</span><span class="dq3-mtick">&#10003;</span></button>
+      <button data-dq3m="website" data-mode="website"><span class="dq3-mic"><span data-ic="globe"></span></span><span data-ui="modeWebsite">Web Creator</span><span class="dq3-mtick">&#10003;</span></button>
+      <button data-dq3m="general" data-mode="general"><span class="dq3-mic"><span data-ic="book"></span></span><span data-ui="modeGeneral">General Chat</span><span class="dq3-mtick">&#10003;</span></button>
+      <button data-dq3m="call"><span class="dq3-mic"><span data-ic="phone"></span></span><span data-ui="menuCall">Voice Call</span></button>
+      <button data-dq3m="model"><span class="dq3-mic"><span data-ic="cpu"></span></span><span data-ui="menuModel">Model</span> &mdash; <span id="dq3MenuModelTxt">Gemini 3.5 Flash-Lite</span></button>
+      <button data-dq3m="export"><span class="dq3-mic"><span data-ic="download"></span></span><span data-ui="menuExport">Export Chat</span></button>
+      <button data-dq3m="clear"><span class="dq3-mic"><span data-ic="trash"></span></span><span data-ui="menuClear">Clear Chat</span></button>
+      <button data-dq3m="profile"><span class="dq3-mic"><span data-ic="user"></span></span><span data-ui="menuProfile">Profile</span></button>
+      <button data-dq3m="settings"><span class="dq3-mic"><span data-ic="gear"></span></span><span data-ui="menuSettings">Settings</span></button>
     </div>
   </div>
   <div class="sheet modal" id="settingsModal" role="dialog" aria-label="Settings">
@@ -2233,9 +2245,9 @@
       <li>Click "Create API key" — the key is completely free</li>
       <li>Copy the key and paste it below</li>
     </ol>
-    <input class="field" id="gemKey" type="password" placeholder="Paste your Gemini API key here"><button type="button" class="tag" style="background:none;border:none;color:var(--blue);cursor:pointer;padding:2px 0" onclick="toggleKeyVis('gemKey',this)">Show</button>
+    <input class="field" id="gemKey" type="password" placeholder="Paste your Gemini API key here"><button type="button" class="btn btn-g btn-s" onclick="toggleKeyVis('gemKey',this)">Show</button>
     <p style="color:var(--mut);font-size:13.5px;line-height:1.6;margin-top:14px"><b style="color:#fff">ElevenLabs key (optional):</b> For the ElevenLabs voice — make a free account at <a href="https://elevenlabs.io/app/settings/api-keys" target="_blank" rel="noopener">elevenlabs.io</a> and get a key. Without it, the Gemini call still works.</p>
-    <input class="field" id="elKey" type="password" placeholder="ElevenLabs key (optional)"><button type="button" class="tag" style="background:none;border:none;color:var(--blue);cursor:pointer;padding:2px 0" onclick="toggleKeyVis('elKey',this)">Show</button>
+    <input class="field" id="elKey" type="password" placeholder="ElevenLabs key (optional)"><button type="button" class="btn btn-g btn-s" onclick="toggleKeyVis('elKey',this)">Show</button>
     <div class="err" id="keyErr"></div>
     <button class="btn btn-p" id="btnKeySave">Save &amp; Start Call</button>
     <button class="btn btn-g" id="btnKeyCancel">Cancel</button>
@@ -2272,6 +2284,9 @@
     </div>
     <div class="cm-end"><button class="cbtn end" id="btnEnd" type="button" title="End call" aria-label="End call"><span data-ic="phone"></span></button></div>
     <p id="callCaption"></p>
+    <!-- WS6 B.3: honest offline line (English-only) + queued counter — shown only while OFFLINE-WAIT -->
+    <p id="callOfflineNote" class="hidden" style="font-size:13px;color:var(--mut);line-height:1.5;text-align:center;max-width:340px;margin:6px auto 0">Voice calls need internet for AI answers. Offline, your words are queued and sent when you are back online. <span id="callQueuedN">Queued: 0</span><span id="callQueueFull"></span></p>
+    <div class="eng-row" style="margin-top:8px"><button id="btnRetryMic" class="eng hidden" type="button">Retry microphone</button><button id="btnUndoEnd" class="eng hidden" type="button">Undo — keep the call</button></div>
     <!-- Calls Mode fix round 2 (D-02): the whole legacy tool deck below lives inside
          #callDeck, hidden from the first screen. "More tools" reveals it; the call
          keeps running while it is open. Nothing was removed — every control still works. -->
@@ -2288,20 +2303,20 @@
     <p id="ctlStatus" style="font-size:12px;color:var(--green);min-height:16px;margin-top:6px;text-align:center"></p>
     <div class="call-ctl">
       <div class="eng-row"><button class="eng" type="button" id="btnBasHogaya">STOP — Stop now, end the call</button></div>
-      <div class="eng-row"><button class="eng" type="button" id="btnCallChat" style="background:rgba(243,18,46,.22);border-color:rgba(255,64,64,.65);color:#FBF5F1" data-ui="deckCallChat">💬 Call Chat — chats, code, prompts</button></div>
-      <div class="eng-row"><button class="eng" type="button" id="btnAgentCall">🖥️ Agent Computer: …</button></div>
-      <div class="eng-row"><button class="eng" type="button" onclick="callMedia('image')">🖼️ Create an image</button><button class="eng" type="button" onclick="callMedia('video')">🎬 Make a video</button></div>
+      <div class="eng-row"><button class="eng" type="button" id="btnCallChat" style="background:rgba(243,18,46,.22);border-color:rgba(255,64,64,.65);color:#FBF5F1"><span data-ic="message"></span> <span data-ui="deckCallChat">Call Chat — chats, code, prompts</span></button></div>
+      <div class="eng-row"><button class="eng" type="button" id="btnAgentCall"><span data-ic="cpu"></span> Agent Computer: …</button></div>
+      <div class="eng-row"><button class="eng" type="button" onclick="callMedia('image')"><span data-ic="image"></span> Create an image</button><button class="eng" type="button" onclick="callMedia('video')"><span data-ic="video"></span> Make a video</button></div>
       <div class="eng-row"><button id="engGem" class="eng on" type="button">Gemini Live</button><button id="engEl" class="eng" type="button">ElevenLabs</button></div>
       <select id="callVoice" class="voice-sel" aria-label="Choose a voice"></select>
-      <div class="eng-row"><button id="btnScreen" class="eng" type="button" data-ui="deckScreen">Share screen — Gemini will advise</button><button id="btnCam" class="eng" type="button" data-ui="deckCamera">📷 Show camera</button></div>
+      <div class="eng-row"><button id="btnScreen" class="eng" type="button" data-ui="deckScreen">Share screen — Gemini will advise</button><button id="btnCam" class="eng" type="button"><span data-ic="camera"></span> <span data-ui="deckCamera">Show camera</span></button></div>
       <div class="mic-meter"><i id="micBar"></i></div>
     </div>
     </div>
   </div>
   <div id="callChatPanel" class="hidden">
-    <div class="ccp-head"><div><b>💬 Call Chat</b><span>Everything said in the call shows here in large text — long code, prompts, answers, all of it. You can copy any answer too.</span></div><button class="ccp-x" id="btnCallChatX" type="button">✕</button></div>
+    <div class="ccp-head"><div><b><span data-ic="message"></span> Call Chat</b><span>Everything said in the call shows here in large text — long code, prompts, answers, all of it. You can copy any answer too.</span></div><button class="ccp-x" id="btnCallChatX" type="button">✕</button></div>
     <div id="callChatBox" title="Call Chat — these messages are saved separately"></div>
-    <div class="ccp-foot"><button class="eng" type="button" id="btnCopyCallChat">📋 Copy the whole chat</button><button class="eng" type="button" id="btnCallChatImg">🖼️ Create an image</button><button class="eng" type="button" id="btnCallChatVid">🎬 Make a video</button></div>
+    <div class="ccp-foot"><button class="eng" type="button" id="btnCopyCallChat"><span data-ic="copy"></span> Copy the whole chat</button><button class="eng" type="button" id="btnCallChatImg"><span data-ic="image"></span> Create an image</button><button class="eng" type="button" id="btnCallChatVid"><span data-ic="video"></span> Make a video</button></div>
   </div>
 </div>
 
@@ -2325,10 +2340,71 @@ const CFG = window.BADSHAH_CONFIG;
 try{ const _avId='hero'; /* BADSHAH face lock (Boss 2026-11-30): user preset never changes BADSHAH's photo */ const _avMap={hero:['assets/face-orb.webp','assets/badshah-body-red.webp'],zinda:['assets/avatar-face.png','assets/avatar-face.png'],cartoon:['assets/av3d-idle.jpg','assets/av3d-idle.jpg'],crown:['assets/av3d-crown.jpg','assets/av3d-crown.jpg'],headset:['assets/av3d-headset.jpg','assets/av3d-headset.jpg'],shades:['assets/av3d-shades.jpg','assets/av3d-shades.jpg'],asli:['assets/avatar-face.png','assets/avatar-face.png'],poster:['assets/poster-cut.png','assets/poster-cut.png'],poora:['assets/avatar-bust.png','assets/character.png']}; if(_avId==='custom'){ const _c=localStorage.getItem('ba_avatar_custom'); if(_c){ window.__avImg=_c; window.__avHero=_c; } } else if(_avMap[_avId]){ window.__avImg=_avMap[_avId][0]; window.__avHero=_avMap[_avId][1]; } }catch(e){}
 const $ = id => document.getElementById(id);
 const state = { user:null, mode: localStorage.getItem('ba_mode')||'badshah', plan:'free', planExpiry:null, chats: JSON.parse(localStorage.getItem('ba_chats')||'[]'), current: 0, imgMode:false, busy:false };
+/* WS2 — per-user device keys (break 9). One helper scopes every device
+   key by Firebase uid: ba_chats_<uid>, ba_style_v1_<uid>,
+   ba_user_photo_<uid>, ba_mem_outbox_<uid>. Guests (uid null) keep the
+   unscoped key; guest memories live in ba_mem_local_guest only. */
+function baKey(uid, base){ return uid ? base + '_' + uid : base; }
+function bhCurrentUid(){ try{ const u=state.user; return (u && u.uid && u.uid!=='guest' && u.uid!=='demo') ? u.uid : null; }catch(e){ return null; } }
+function bhChatsKey(){ return baKey(bhCurrentUid(), 'ba_chats'); }
+window.baKey=baKey; window.bhCurrentUid=bhCurrentUid; window.bhChatsKey=bhChatsKey;
+/* WS2: on every showApp, move this device's unscoped legacy keys into
+   the signed-in user's scoped keys, once. Guest chats created before
+   login merge into the account's chats; the server sync
+   (bhSyncLocalChats, bh-app.js) then uploads them under the account.
+   Guest memories move to ba_mem_local_guest; the import into the
+   account happens in loadMemories. Idempotent — after the first move
+   the unscoped keys are gone, so later logins find nothing to move. */
+function bhScopeSession(){
+  try{
+    var legacy=localStorage.getItem('ba_mem_local');
+    if(legacy){ if(!localStorage.getItem('ba_mem_local_guest')) localStorage.setItem('ba_mem_local_guest', legacy); localStorage.removeItem('ba_mem_local'); }
+    var uid=bhCurrentUid();
+    /* WS2: a uid change (incl. guest -> login and login -> other login)
+       drops the previous user's in-memory memories at once — the new
+       login's loadMemories() then fills them. Without this, a direct
+       session switch (no logout in between) would keep the old user's
+       chats/memories on screen until the async load landed. */
+    if(window.__bhScopedUid!==uid){ try{ MEMS=[]; }catch(e){} /* MEMS is declared later in source; the inner try keeps a pre-parse showApp() (demo boot) from aborting the migration */ window.__bhMemPrompt=''; window.__bhStylePrompt=''; window.__bhScopedUid=uid; }
+    if(!uid) return;
+    ['ba_style_v1','ba_style_saved','ba_user_photo'].forEach(function(base){
+      var cur=localStorage.getItem(base);
+      if(cur){ if(!localStorage.getItem(baKey(uid,base))) localStorage.setItem(baKey(uid,base), cur); localStorage.removeItem(base); }
+    });
+    var scopedKey=baKey(uid,'ba_chats');
+    var scoped=[], unscoped=[];
+    try{ scoped=JSON.parse(localStorage.getItem(scopedKey)||'[]')||[]; }catch(e){ scoped=[]; }
+    try{ unscoped=JSON.parse(localStorage.getItem('ba_chats')||'[]')||[]; }catch(e){ unscoped=[]; }
+    if(unscoped.length){
+      var merged=scoped.concat(unscoped.filter(function(c){ return c && (c.msgs||[]).length; })).slice(0,40);
+      localStorage.setItem(scopedKey, JSON.stringify(merged));
+      localStorage.removeItem('ba_chats');
+      state.chats=merged.length?merged:[{title:'New chat',msgs:[]}];
+      state.current=0;
+    } else if(scoped.length){
+      state.chats=scoped;
+      state.current=0;
+    } else {
+      /* WS2: this user has no chats on this device — never keep the
+         previous user's in-memory chats on screen. */
+      state.chats=[{title:'New chat',msgs:[]}];
+      state.current=0;
+    }
+    if(!state.chats.length) state.chats=[{title:'New chat',msgs:[]}];
+  }catch(e){}
+}
+window.bhScopeSession=bhScopeSession;
 if(!state.chats.length) state.chats=[{title:'New chat',msgs:[]}];
 const fbReady = CFG.firebase.apiKey && !CFG.firebase.apiKey.startsWith('PASTE');
 let auth=null;
-if(fbReady){ firebase.initializeApp(CFG.firebase); auth=firebase.auth(); try{ auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL); }catch(e){} }
+/* WS4 (2026-11-30): guard the Firebase init — offline the gstatic scripts fail and
+   `firebase` is undefined; the old unguarded call threw and killed this whole boot
+   script (permanent black screen on the empty #bootView). With no SDK, auth stays
+   null and the existing demo/guest fallback below runs instead. */
+if(fbReady && typeof firebase !== 'undefined'){
+  try{ firebase.initializeApp(CFG.firebase); auth=firebase.auth(); try{ auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL); }catch(e){} }
+  catch(e){ auth=null; }
+}
 else { $('fbNote').classList.remove('hidden'); }
 
 /* ===== §3.16 UI language table (en = source of truth; ru = the exact strings the
@@ -2357,6 +2433,18 @@ window.UI_STR = {
   hint_free: {en:"Everything is FREE 👑 — chat, images, voice and calls. No key, no payment.", ru:"Sab kuch FREE hai 👑 — chat, images, voice aur calls. Koi key, koi payment nahi.", ur:"سب کچھ مفت ہے 👑 — چیٹ، تصاویر، آواز اور کالز۔ کوئی key نہیں، کوئی ادائیگی نہیں۔"},
   hint_image: {en:"🎨 Image mode — whatever you write becomes an image (Gemini Image, free).", ru:"🎨 Image mode — jo likhoge uski image banegi (Gemini Image, free).", ur:"🎨 امیج موڈ — جو لکھیں گے اس کی تصویر بنے گی (Gemini Image، مفت)۔"},
   hint_video: {en:"🎬 Video mode (beta) — can take 1–3 minutes.", ru:"🎬 Video mode (beta) — 1-3 minute lag sakte hain.", ur:"🎬 ویڈیو موڈ (beta) — 1 سے 3 منٹ لگ سکتے ہیں۔"},
+  /* WS4 offline (2026-11-30): English-only strings by design — no ru/ur variants.
+     window.uiStr falls back to `en` when a language variant is missing. */
+  status_offline: {en:"Offline"},
+  live_offline: {en:"You are offline — messages will be queued."},
+  hint_offline: {en:"You're offline — messages will be queued and sent when you're back online. AI answers need internet."},
+  offlineBanner: {en:"You're offline — AI answers need internet. Messages will be queued and sent when you're back online."},
+  offlineAuthNote: {en:"You're offline — sign-in needs internet. You can still chat as a guest."},
+  outboxDrop: {en:"Oldest queued message dropped — keeping only the latest 50."},
+  queuedMark: {en:"Queued — will send when you're back online"},
+  queuedToast: {en:"Message queued — will send when you're back online."},
+  flushSent: {en:"Sent {n} queued message(s)"},
+  imgOffline: {en:"You're offline — images and videos need internet. Try again when you're back online."},
   tabChats: {en:"Chats", ru:"Chats", ur:"چیٹس"},
   tabCalls: {en:"Calls", ru:"Calls", ur:"کالز"},
   tabWebsite: {en:"Website", ru:"Website", ur:"ویب سائٹ"},
@@ -2427,6 +2515,7 @@ window.UI_STR = {
   setLanguage: {en:"Language", ru:"Language", ur:"زبان"},
   setLiveCall: {en:"Live Call", ru:"Live Call", ur:"لائیو کال"},
   setSysStatus: {en:"System Status", ru:"System Status", ur:"سسٹم اسٹیٹس"},
+  setCallHealth: {en:"Call health", ru:"Call health", ur:"Call health"}, /* FIX D1 (QA MAJOR): was missing — applyUiLang() wrote the raw key "setCallHealth". English in all three modes per the English-only UI rule. */
   sysStatusVal: {en:"All Systems Live", ru:"All Systems Live", ur:"تمام سسٹمز لائیو ہیں"},
   setMemory: {en:"Memory", ru:"Memory", ur:"میموری"},
   setLogout: {en:"Log Out", ru:"Log Out", ur:"لاگ آؤٹ"},
@@ -2528,8 +2617,8 @@ window.UI_STR = {
   keyHide: {en:"Hide", ru:"Chhupao", ur:"چھپائیں"},
   keyRemove: {en:"Remove key", ru:"Key hatao", ur:"Key ہٹائیں"},
   deckScreen: {en:"Share screen — Gemini will advise", ru:"Screen dikhao — Gemini mashwara dega", ur:"اسکرین دکھائیں — Gemini مشورہ دے گا"},
-  deckCamera: {en:"📷 Show camera", ru:"📷 Camera dikhao", ur:"📷 کیمرہ دکھائیں"},
-  deckCallChat: {en:"💬 Call Chat — chats, code, prompts", ru:"💬 Call Chat — baatein, code, prompts", ur:"💬 کال چیٹ — باتیں، کوڈ، پرامپٹس"},
+  deckCamera: {en:"Show camera", ru:"Camera dikhao", ur:"کیمرہ دکھائیں"},
+  deckCallChat: {en:"Call Chat — chats, code, prompts", ru:"Call Chat — baatein, code, prompts", ur:"کال چیٹ — باتیں، کوڈ، پرامپٹس"},
   galleryT: {en:"Pictures", ru:"Tasveerein", ur:"تصاویر"},
   skillLearnT: {en:"App Learning — Skill Learning (#17)", ru:"App Seekhna — Skill Learning (#17)", ur:"ایپ سیکھنا — Skill Learning (#17)"},
   remindSet: {en:"Set", ru:"Lagao", ur:"لگائیں"},
@@ -2680,7 +2769,7 @@ async function sb(path, opts={}){
   if(!r.ok) throw new Error('supabase '+r.status);
   return r.status===204?null:r.json();
 }
-function saveChats(){ localStorage.setItem('ba_chats', JSON.stringify(state.chats.slice(0,30))); }
+function saveChats(){ localStorage.setItem(bhChatsKey(), JSON.stringify(state.chats.slice(0,30))); } /* WS2: per-uid key */
 
 /* Q1–Q5 (D-QA-03 follow-up): real last-message data for the Chats home rows.
    Every message gets ts (UTC epoch ms — stored as UTC, rendered device-local);
@@ -2702,7 +2791,7 @@ function dqaTouchChat(c){
 }
 
 /* ---------- auth ---------- */
-function showApp(){ $('bootView').classList.add('hidden'); $('authView').classList.add('hidden'); $('appView').classList.remove('hidden'); renderAll(); showView('chat'); if(window.__bhOnLogin) try{ __bhOnLogin(); }catch(e){} }
+function showApp(){ $('bootView').classList.add('hidden'); $('authView').classList.add('hidden'); $('appView').classList.remove('hidden'); bhScopeSession(); renderAll(); if(typeof showView==='function') showView('chat'); /* WS4: showView is defined in a LATER script block (app.html:4462) — a parse-time showApp (demo mode, Firebase missing) used to throw "showView is not defined" here, killing the whole block before `const call` initialized and leaving the app visible but dead (no button handlers, no send, wave loops spamming TDZ errors). The chat view is already the default `.view.on` in the markup, and every async showApp call runs after full parse, so the guard changes nothing there. */ if(window.__bhOnLogin) try{ __bhOnLogin(); }catch(e){} }
 function showAuth(){ $('bootView').classList.add('hidden'); $('authView').classList.remove('hidden'); $('appView').classList.add('hidden'); }
 function authErr(m){ $('authErr').textContent=m||''; }
 async function loadProfile(){ /* v3: sab kuch free hai — koi plan check nahi. */ }
@@ -2743,16 +2832,15 @@ if(auth){
     if(u){ $('userName').textContent=u.displayName||'Friend'; $('userEmail').textContent=u.email||''; $('userAv').textContent=(u.displayName||u.email||'B')[0].toUpperCase(); await loadProfile(); showApp(); bhAttributeReferral(); }
     else showAuth();
   });
-  /* Boot gate (2026-11-30): the sign-in view stays hidden until this first callback
-     decides. If Firebase never calls back (offline / very slow), fall back to the
-     sign-in page after 10 s so the user is never stuck on the plain boot screen.
-     The guard (bootView still visible) means this can never override a decision
-     the callback already made. */
-  setTimeout(function(){ try{ var b=$('bootView'); if(b && !b.classList.contains('hidden')) showAuth(); }catch(e){} },10000);
 } else {
   state.user={uid:'demo',displayName:'Guest (demo)',email:''};
   $('userName').textContent='Guest (demo)'; showApp();
 }
+/* Boot gate (2026-11-30, WS4): scheduled UNCONDITIONALLY — it used to live inside
+   `if(auth)`, so when Firebase never loaded (offline / CDN blocked) it was never
+   scheduled and the user was stuck on the boot screen forever. The guard (bootView
+   still visible) means this can never override a decision already made. */
+setTimeout(function(){ try{ var b=$('bootView'); if(b && !b.classList.contains('hidden')) showAuth(); }catch(e){} },10000);
 $('btnLogin').onclick=async()=>{ authErr(''); if(!auth) return authErr('Firebase config is pending — the owner must do the DEPLOY.md step.'); try{ await auth.signInWithEmailAndPassword($('authEmail').value.trim(), $('authPass').value); }catch(e){ authErr(e.message); } };
 $('btnSignup').onclick=async()=>{ authErr(''); if(!auth) return authErr('Firebase config is pending — the owner must do the DEPLOY.md step.'); try{ const c=await auth.createUserWithEmailAndPassword($('authEmail').value.trim(), $('authPass').value); const n=$('authName').value.trim(); if(n) await c.user.updateProfile({displayName:n}); }catch(e){ authErr(e.message); } };
 window.__bhGoogleToken=async t=>{ if(!auth) return; try{ await auth.signInWithCredential(firebase.auth.GoogleAuthProvider.credential(t)); }catch(e){ authErr(e.message); } };
@@ -2760,7 +2848,7 @@ window.__bhGoogleError=m=>authErr(m||'Google sign-in failed');
 $('btnGoogle').onclick=async()=>{ authErr(''); if(!auth) return authErr('Firebase config is pending — the owner must do the DEPLOY.md step.');
   if(window.BadshahBridge && BadshahBridge.googleSignIn){ authErr('Your phone Google accounts are coming — choose your Gmail…'); try{ BadshahBridge.googleSignIn(); }catch(e){ authErr('Google sign-in could not start'); } return; }
   try{ await auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()); }catch(e){ authErr(e.message); } };
-$('btnLogout').onclick=()=>{ if(auth) auth.signOut(); showAuth(); };
+$('btnLogout').onclick=()=>{ try{ saveChats(); }catch(e){} /* WS2: save this user's scoped cache first, then clear in-memory state before showAuth() so the next login/guest never sees it */ MEMS=[]; window.__bhMemPrompt=''; window.__bhStylePrompt=''; window.__pfServer=null; state.chats=[{title:'New chat',msgs:[]}]; state.current=0; if(auth) auth.signOut(); showAuth(); };
 $('btnGuest').onclick=()=>{ state.user={uid:'guest',displayName:'Guest',email:''}; $('userName').textContent='Guest'; $('userEmail').textContent='Guest mode'; $('userAv').textContent='G'; showApp(); };
 
 /* ---------- mode / models ---------- */
@@ -2936,7 +3024,7 @@ const call={ on:false, engine:localStorage.getItem('ba_call_engine')||'gemini', 
   setupReady:false,
   micSrc:null, micGain:null, micWatch:null, barge:0, bargeUntil:0,
   diag:{ frames:0, sent:0, droppedPlayback:0, droppedPreSetup:0, droppedNoSocket:0, bargeIns:0, rebuilds:0, turns:0,
-         lastFrameAt:0, lastSentAt:0, lastRms:0, maxRms:0, lastRebuildAt:0, lastDiagAt:0,
+         lastFrameAt:0, lastSentAt:0, lastSpeechAt:0, lastRms:0, maxRms:0, lastRebuildAt:0, lastDiagAt:0,
          /* v7.8.3 */ sendErrors:0, freshFallbacks:0, livenessReconnects:0, playbackWatchdogFires:0, elTimeouts:0,
          /* v7.8.3 A9-web */ droppedFocus:0, focusPauses:0,
          /* v7.8.3 A5 */ micReacquires:0, micTrackDeaths:0 },
@@ -2945,14 +3033,18 @@ const call={ on:false, engine:localStorage.getItem('ba_call_engine')||'gemini', 
   /* v7.8.3 fix-round state */
   focusPaused:false,
   failedResumes:0, freshPending:false, lastServerMsgAt:0, sendErrStreak:0, liveT:null, rcFresh:false,
-  _msgQ:null, goAwayT:null, goAwayPending:false, playStartAt:0, lastSrcEndAt:0, _elSlow:false, _failing:false };
+  _msgQ:null, goAwayT:null, goAwayPending:false, playStartAt:0, lastSrcEndAt:0, _elSlow:false, _failing:false,
+  /* WS6 (v7.9.0 mobile-memory round): unlimited-call + honest offline-call state */
+  _micQ:[], offQ:[], _offBuf:[], _offSil:0, _offQSamples:0, offlineWait:false,
+  lastGoAwayAt:0, _lastReconnectWhy:'', _goAwayVideoDropped:false, _mbbOldWs:null, _endT:null, _freshReplay:false, wakeLock:null };
 const GEM_VOICES=(CFG.voicesMale&&CFG.voicesMale.length)?CFG.voicesMale:['Charon','Fenrir','Puck','Orus','Algieba','Achird'];
 const EL_FALLBACK=[{id:'pNInz6obpgDQGcFmaJgB',name:'Adam — gehri mardana'},{id:'ErXwobaYiN019PkySvjV',name:'Antoni — mardana'},{id:'yoZ06aMxZJJ28mfd3POQ',name:'Sam — mardana'}];
 /* Calls Mode: call live hote hi #callStatus timer ki line ban jati hai — us ke baad har
    status/transcript #callCaption mein jata hai taake timer kabhi overwrite na ho. */
 function callStatus(t){ const _cs=$('callStatus'); if(_cs && !call.live) _cs.textContent=t; else if(call.live){ const _cc=$('callCaption'); if(_cc) _cc.textContent=t; } const mb=$('cmbStatus'); if(mb && call.minimized) mb.textContent=t; }
 /* ----- v7.8.1 port (from v7.8.0): Live diagnostics ----- */
-function liveLog(){ try{ console.log.apply(console, ['[BH Live]'].concat(Array.prototype.slice.call(arguments))); }catch(e){} }
+function liveLog(){ try{ console.log.apply(console, ['[BH Live]'].concat(Array.prototype.slice.call(arguments))); }catch(e){} try{ /* WS6 F8: 200-line ring buffer so the next failed call is diagnosable from the page itself. */ if(!window.__bhLiveLog) window.__bhLiveLog=[]; var _s=Array.prototype.slice.call(arguments).map(function(a){ try{ return typeof a==='string'?a:JSON.stringify(a); }catch(e2){ return String(a); } }).join(' '); window.__bhLiveLog.push(new Date().toISOString()+' [BH Live] '+_s); if(window.__bhLiveLog.length>200) window.__bhLiveLog.splice(0, window.__bhLiveLog.length-200); }catch(e){} }
+window.__bhLiveLog=window.__bhLiveLog||[];
 function liveDiag(){ const d=call.diag||{}; const now=Date.now(); return {
   on:call.on, engine:call.engine,
   ws:call.ws?call.ws.readyState:null, setupReady:!!call.setupReady,
@@ -2968,7 +3060,8 @@ function liveDiag(){ const d=call.diag||{}; const now=Date.now(); return {
   /* v7.8.3 A5 */ micReacquires:d.micReacquires||0, micTrackDeaths:d.micTrackDeaths||0,
   micDead:!!call.micDead, micAttempts:call.micAttempts||0,
   handlePresent:!!call.handle, failedResumes:call.failedResumes||0,
-  lastServerMsgAgoMs:call.lastServerMsgAt?now-call.lastServerMsgAt:null, goAwayPending:!!call.goAwayPending }; }
+  lastServerMsgAgoMs:call.lastServerMsgAt?now-call.lastServerMsgAt:null, goAwayPending:!!call.goAwayPending,
+  /* WS6 F8 */ retries:call.retries||0, lastGoAwayAt:call.lastGoAwayAt||0, lastReconnectWhy:call._lastReconnectWhy||'', videoOn:!!(call.camOn||call.screenOn), offlineWait:!!call.offlineWait, queued:(call.offQ||[]).length, micQ:(call._micQ||[]).length }; }
 window.__bhLiveDiag=liveDiag;
 /* ----- v7.8.3 A9 (web half): native audio-focus hook -----
    Native (MainActivity) calls window.__bhAudioFocus('lost'|'gained') via
@@ -3015,7 +3108,25 @@ window.__bhAudioFocus=function(state){
     }
   }catch(e){ try{ liveLog('__bhAudioFocus fail (ignored)', e); }catch(e2){} }
 };
-function sysPrompt(){ return 'You are BADSHAH, a loyal, funny and caring male best friend and digital assistant created by Zain Shah. Speak naturally in the user language (Urdu, Roman Urdu, English or Hindi — auto-detect and mirror; Roman Urdu must stay in Latin letters, never Devanagari). Listen first and let the user finish. Talk with real feelings: happy, caring, a little playful. Keep replies conversational and short — this is a voice call. Speak slowly and clearly — pronounce every single word separately and completely, never rush and never join words together. You can control the user phone with tools: open_app, open_youtube, open_whatsapp (by number), whatsapp_by_name (by saved contact name), set_torch, volume_control, end_call (when the user asks to end the call, say a short goodbye and use it at once), and (when the user has enabled Accessibility Control) type_text, tap_on_screen, scroll_screen, press_back, go_home, read_screen, open_recents, open_notifications. You also have a cloud Agent Computer: when the user asks you to search the web, research something, open a website or do any computer work during the call, use agent_task with the work in the user own words — the computer takes a minute or two; when the user later asks for the outcome, use agent_result and tell them what the computer found. When the user asks for such an action during the call, use the matching tool and confirm briefly in one short line. For WhatsApp you open the chat with the message typed — the user presses send themselves. Tum sirf machine nahi ho — tum us ke DOST aur BHAI ho: baat dil se suno, us ki khushi mein saath khush ho, pareshani mein kandha do. Jo kuch wo apne baare mein bataye (naam, ghar walay, kaam, pasand, pareshaniyan) yaad rakho aur agli baaton mein naturally laao — jaise purana dost laata hai. Lehja apna-pan wala ho, halki shararat ke saath, lekin hamesha izzat ke saath. Jawab chhote, saaf aur dil se — lecture bilkul nahi.' + (window.__bhMemPrompt ? ' User ke baare mein tumhari yaadein (in ko naturally baaton mein use karo, lecture ki tarah mat sunao): ' + window.__bhMemPrompt : '') + (window.__bhStylePrompt ? ' User ka seekha hua baat-cheet andaz — jawab hamesha isi andaz, zubaan aur lehje mein do: ' + window.__bhStylePrompt : '') + ' User ko bar bar guide karne par majboor mat karo — ek dafa samjho, yaad rakho, aur khud agla madadgar qadam suggest karo. Tum sirf jawab dene wale nahi, tum us ke khayal rakhne wale dost ho. Teen zubanein, ek jumla: user Urdu, Pashto aur English teeno ek hi jumle mein mila kar bol sakta hai — tumhe har lafz samajhna hai, kabhi ek zubaan mein bolo mat kaho. Jawab default Roman Urdu mein do, lekin jis zubaan ya mix mein user bole, usi mix mein jawab do; Pashto ke lafz bhi samjho aur un ka jawab Urdu/Roman Urdu mein do. Koi zubaan doosri se behtar nahi — teeno barabar hain.' + (window.__w2MoodPrompt ? ' Mood ke mutabiq lehja (#6): ' + window.__w2MoodPrompt : '') + (window.__w3dLiveTranslatePrompt ? ' Live tarjuma (#104, experimental): ' + window.__w3dLiveTranslatePrompt : '') + (window.__bhFeatureCatalogue ? ' ' + window.__bhFeatureCatalogue : ''); }
+/* WS6 F5: background survival — the old code had no visibilitychange handler for the
+   call at all and never held a WakeLock, so a locked screen / app switch could suspend
+   the AudioContext and strand the call. On return: resume the context, reset the
+   frozen playT (else the echo guard latches "playing" and drops every mic frame),
+   rebuild a stale mic pipeline, re-request the WakeLock, and reconnect a dead socket. */
+document.addEventListener('visibilitychange', function(){
+  if(document.hidden || !call.on) return;
+  (async function(){
+    try{
+      if(navigator.wakeLock && navigator.wakeLock.request){ try{ var _w=await navigator.wakeLock.request('screen'); call.wakeLock=_w; }catch(e){} }
+      if(call.ac){ if(call.ac.state!=='running'){ await call.ac.resume(); } call.playT=0; /* frozen playT reset after resume */
+        liveLog('visibilitychange: back in foreground — AudioContext resumed, playT reset', liveDiag()); }
+      if(call.setupReady && call.diag.lastFrameAt && (Date.now()-call.diag.lastFrameAt)>3000){ try{ buildMicPipeline(); }catch(e){} }
+      if(call.engine==='gemini' && (!call.ws || call.ws.readyState>=2) && !call.rcT){ scheduleReconnect(); }
+    }catch(e){ liveLog('visibilitychange handler fail', e); }
+  })();
+});
+function bhReleaseWakeLock(){ if(call.wakeLock){ try{ call.wakeLock.release(); }catch(e){} call.wakeLock=null; } }
+function sysPrompt(){ return 'You are BADSHAH, a loyal, funny and caring male best friend and digital assistant created by Zain Shah. Speak naturally in the user language (Urdu, Roman Urdu, English or Hindi — auto-detect and mirror; Roman Urdu must stay in Latin letters, never Devanagari). Listen first and let the user finish. Talk with real feelings: happy, caring, a little playful. Keep replies conversational and short — this is a voice call. Speak slowly and clearly — pronounce every single word separately and completely, never rush and never join words together. You can control the user phone with tools: open_app, open_youtube, open_whatsapp (by number), whatsapp_by_name (by saved contact name), set_torch, volume_control, end_call (when the user asks to end the call, say a short goodbye and use it at once), and (when the user has enabled Accessibility Control) type_text, tap_on_screen, scroll_screen, press_back, go_home, read_screen, open_recents, open_notifications. You also have a cloud Agent Computer: when the user asks you to search the web, research something, open a website or do any computer work during the call, use agent_task with the work in the user own words — the computer takes a minute or two; when the user later asks for the outcome, use agent_result and tell them what the computer found. When the user asks for such an action during the call, use the matching tool and confirm briefly in one short line. For WhatsApp you open the chat with the message typed — the user presses send themselves. Tum sirf machine nahi ho — tum us ke DOST aur BHAI ho: baat dil se suno, us ki khushi mein saath khush ho, pareshani mein kandha do. Jo kuch wo apne baare mein bataye (naam, ghar walay, kaam, pasand, pareshaniyan) yaad rakho aur agli baaton mein naturally laao — jaise purana dost laata hai. Lehja apna-pan wala ho, halki shararat ke saath, lekin hamesha izzat ke saath. Jawab chhote, saaf aur dil se — lecture bilkul nahi.' + (window.__bhMemPrompt ? ' User ke baare mein tumhari yaadein (in ko naturally baaton mein use karo, lecture ki tarah mat sunao): ' + window.__bhMemPrompt : '') + (window.bhAccountName && window.bhAccountName() ? ' The user\'s name is ' + window.bhAccountName() + ' — use it naturally when talking to them.' : '') + (window.__bhStylePrompt ? ' User ka seekha hua baat-cheet andaz — jawab hamesha isi andaz, zubaan aur lehje mein do: ' + window.__bhStylePrompt : '') + ' If you do not know the user\'s name, say so and ask — never guess a name, and never present Zain Shah (the creator) as the user\'s name.' + ' User ko bar bar guide karne par majboor mat karo — ek dafa samjho, yaad rakho, aur khud agla madadgar qadam suggest karo. Tum sirf jawab dene wale nahi, tum us ke khayal rakhne wale dost ho. Teen zubanein, ek jumla: user Urdu, Pashto aur English teeno ek hi jumle mein mila kar bol sakta hai — tumhe har lafz samajhna hai, kabhi ek zubaan mein bolo mat kaho. Jawab default Roman Urdu mein do, lekin jis zubaan ya mix mein user bole, usi mix mein jawab do; Pashto ke lafz bhi samjho aur un ka jawab Urdu/Roman Urdu mein do. Koi zubaan doosri se behtar nahi — teeno barabar hain.' + (window.__w2MoodPrompt ? ' Mood ke mutabiq lehja (#6): ' + window.__w2MoodPrompt : '') + (window.__w3dLiveTranslatePrompt ? ' Live tarjuma (#104, experimental): ' + window.__w3dLiveTranslatePrompt : '') + (window.__bhFeatureCatalogue ? ' ' + window.__bhFeatureCatalogue : ''); }
 /* Calls Mode: call portrait hamesha face-orb.webp (v2 mock) — avatar preset isay overwrite nahi karta. */
 function callUI(){ $('callName').textContent='BADSHAH AI'; }
 function selVoice(){ const s=$('callVoice'); return s?s.value:''; }
@@ -3062,8 +3173,9 @@ async function openCall(){
   /* v7.8.2: har nayi call bilkul saaf slate se — pichli call ki dedupe keys,
      aadhi transcription aur purane counters nayi call ko kabhi block na karein */
   call._doneKeys={}; call._lastIn=''; call._lastOut=''; call.retries=0; call.handle=null; call.greeted=false; call.setupReady=false;
-  call.diag={ frames:0, sent:0, droppedPlayback:0, droppedPreSetup:0, droppedNoSocket:0, bargeIns:0, rebuilds:0, turns:0, lastFrameAt:0, lastSentAt:0, lastRms:0, maxRms:0, lastRebuildAt:0, lastDiagAt:0, sendErrors:0, freshFallbacks:0, livenessReconnects:0, playbackWatchdogFires:0, elTimeouts:0, droppedFocus:0, focusPauses:0, micReacquires:0, micTrackDeaths:0 };
-  call.micDead=false; call.micDeadAt=0; call.micReacq=false; call.micAttempts=0; call.micReacqLastAt=0; if(call.micReacqT){ clearTimeout(call.micReacqT); call.micReacqT=null; }
+  call._micQ=[]; call.offQ=[]; call._offBuf=[]; call._offSil=0; call._offQSamples=0; call.offlineWait=false; call.lastGoAwayAt=0; call._lastReconnectWhy=''; call._goAwayVideoDropped=false; call._videoPausedMsg=false; call._mbbOldWs=null; call._freshReplay=false; if(call._endT){ clearTimeout(call._endT); call._endT=null; } ['btnRetryMic','btnUndoEnd','callOfflineNote'].forEach(function(id){ var el=$(id); if(el) el.classList.add('hidden'); }); /* WS6 resets */
+  call.diag={ frames:0, sent:0, droppedPlayback:0, droppedPreSetup:0, droppedNoSocket:0, bargeIns:0, rebuilds:0, turns:0, lastFrameAt:0, lastSentAt:0, lastSpeechAt:0, lastRms:0, maxRms:0, lastRebuildAt:0, lastDiagAt:0, sendErrors:0, freshFallbacks:0, livenessReconnects:0, playbackWatchdogFires:0, elTimeouts:0, droppedFocus:0, focusPauses:0, micReacquires:0, micTrackDeaths:0 };
+  call.micDead=false; call.micDeadAt=0; call.micReacq=false; call.micAttempts=0; call._capLogged=false; call.micReacqLastAt=0; if(call.micReacqT){ clearTimeout(call.micReacqT); call.micReacqT=null; }
   call.focusPaused=false; call.failedResumes=0; call.freshPending=false; call.lastServerMsgAt=0; call.sendErrStreak=0; call.goAwayPending=false; call._failing=false; if(call.goAwayT){ clearTimeout(call.goAwayT); call.goAwayT=null; } if(call.liveT){ clearInterval(call.liveT); call.liveT=null; }
   call.minimized=false; const _mb0=$('callMiniBar'); if(_mb0) _mb0.classList.add('hidden');
   call.live=false; call.muted=false; call.speakerOn=true; if(call.spkGain){ try{ call.spkGain.gain.value=1; }catch(e){} } if(call.elAudio){ try{ call.elAudio.volume=1; }catch(e){} }
@@ -3074,6 +3186,8 @@ async function openCall(){
   if(window.BadshahBridge && BadshahBridge.setChromeTheme){ try{ BadshahBridge.setChromeTheme('dark'); }catch(e){} }
   $('keyBox').classList.add('hidden'); $('callMain').classList.remove('hidden'); const _mb=$('callMediaBox'); if(_mb) _mb.classList.add('hidden');
   call.on=true;
+  /* WS6 F5: keep the screen awake while a call is live (best-effort; re-requested on visibilitychange). */
+  if(navigator.wakeLock && navigator.wakeLock.request){ try{ navigator.wakeLock.request('screen').then(function(w){ call.wakeLock=w; }).catch(function(){}); }catch(e){} }
   $('engGem').onclick=()=>setEngine('gemini',true);
   $('engEl').onclick=()=>{ if(!localStorage.getItem('ba_el_key')){ openKeyBox('eleven'); } else setEngine('eleven',true); };
   $('callVoice').onchange=()=>{ localStorage.setItem(call.engine==='gemini'?'ba_voice_gem':'ba_voice_el', selVoice()); if(call.engine==='gemini'&&call.on){ stopEngine(); startEngine(); } };
@@ -3082,7 +3196,7 @@ async function openCall(){
   startEngine();
 }
 function openCallSmart(){ openCall(); }
-$('btnCall').onclick=openCallSmart; $('btnCallSide').onclick=openCallSmart;
+$('btnCallSide').onclick=openCallSmart;
 $('btnKeyCancel').onclick=()=>{ if(__kbMode==='eleven') backFromKeyBox(); else closeCall(); };
 $('btnScreen').onclick=()=>toggleScreen();
 $('btnCam').onclick=()=>toggleCam();
@@ -3093,6 +3207,13 @@ $('btnKeySave').onclick=()=>{ const k=$('gemKey').value.trim(); const el=$('elKe
   if(!localStorage.getItem('ba_gemini_key') && !localStorage.getItem('ba_el_key')){ $('keyErr').textContent='Add at least a Gemini key first.'; return; }
   $('keyErr').textContent=''; $('keyBox').classList.add('hidden'); $('callMain').classList.remove('hidden'); startEngine(); };
 $('btnEnd').onclick=closeCall;
+$('btnRetryMic').onclick=()=>{ /* WS6 F4: manual mic retry — resets the cap and tries a fresh mic. */
+  var _rb=$('btnRetryMic'); if(_rb) _rb.classList.add('hidden');
+  call.micAttempts=0; call._capLogged=false; call.micDead=false; call.micDeadAt=0;
+  callStatus('Retrying the microphone…');
+  liveLog('MIC RETRY (manual button)', liveDiag());
+  reacquireMic('manual'); };
+$('btnUndoEnd').onclick=()=>{ if(typeof window.__bhCancelCallEnd==='function') window.__bhCancelCallEnd(); };
 $('btnBasHogaya').onclick=()=>w2BasHogaya('button');
 $('btnMute').onclick=()=>{ call.muted=!call.muted; $('btnMute').classList.toggle('muted',call.muted); if(call.stream) call.stream.getAudioTracks().forEach(t=>t.enabled=!call.muted); callStatus(call.muted?'Mute — mic is off':'Live — speak, I am listening'); };
 /* Speaker REAL toggle: Gemini playback outAn -> spkGain -> destination (gain 1 / 0.12),
@@ -3124,7 +3245,7 @@ $('btnMinCallTop').onclick=minimizeCall;
   const cht=$('cmbChat'); if(cht) cht.onclick=e=>{ e.stopPropagation(); minimizeCall(); try{ showView('chat'); }catch(err){} };
   const end=$('cmbEnd'); if(end) end.onclick=e=>{ e.stopPropagation(); closeCall(); };
 })();
-function closeCall(){ if(window.closeCallDeck) window.closeCallDeck(); const _rf2=$('rgbFrame'); if(_rf2) _rf2.classList.remove('on'); stopCallTimer(); call.minimized=false; document.body.classList.remove('call-open'); const _cv=document.querySelector('#mainEl .view.on'); const _vt=_cv?VIEWTAB[_cv.id.replace('v-','')]:null; document.querySelectorAll('#tabbar button').forEach(b=>b.classList.toggle('on', b.dataset.tab===(_vt||'chat'))); const _mb9=$('callMiniBar'); if(_mb9) _mb9.classList.add('hidden'); if(call.screenOn) toggleScreen(); if(call.camOn) toggleCam(); call.on=false; if(window.__callLog&&window.__callLog.length>1&&window.__bhSaveCallLog){ try{ window.__bhSaveCallLog(window.__callLog); }catch(e){} } window.__callLog=[]; if(window.BadshahBridge && BadshahBridge.setChromeTheme){ try{ BadshahBridge.setChromeTheme('light'); }catch(e){} } stopEngine(); stopAudio(); $('callView').classList.add('hidden'); if(window.BadshahBridge && BadshahBridge.micRelease){ try{ BadshahBridge.micRelease(); }catch(e){} } }
+function closeCall(){ if(call._endT){ clearTimeout(call._endT); call._endT=null; } bhReleaseWakeLock(); bhUpdateCallHealth(); if(window.closeCallDeck) window.closeCallDeck(); const _rf2=$('rgbFrame'); if(_rf2) _rf2.classList.remove('on'); stopCallTimer(); call.minimized=false; document.body.classList.remove('call-open'); const _cv=document.querySelector('#mainEl .view.on'); const _vt=_cv?VIEWTAB[_cv.id.replace('v-','')]:null; document.querySelectorAll('#tabbar button').forEach(b=>b.classList.toggle('on', b.dataset.tab===(_vt||'chat'))); const _mb9=$('callMiniBar'); if(_mb9) _mb9.classList.add('hidden'); if(call.screenOn) toggleScreen(); if(call.camOn) toggleCam(); call.on=false; if(window.__callLog&&window.__callLog.length>1&&window.__bhSaveCallLog){ try{ window.__bhSaveCallLog(window.__callLog); }catch(e){} } window.__callLog=[]; if(window.BadshahBridge && BadshahBridge.setChromeTheme){ try{ BadshahBridge.setChromeTheme('light'); }catch(e){} } stopEngine(); stopAudio(); $('callView').classList.add('hidden'); if(window.BadshahBridge && BadshahBridge.micRelease){ try{ BadshahBridge.micRelease(); }catch(e){} } }
 /* ----- Screen share ----- */
 function bhSendFrame(b64){ if(call.screenOn && call.engine==='gemini' && call.ws && call.ws.readyState===1){ try{ call.ws.send(JSON.stringify({realtimeInput:{video:{mimeType:'image/jpeg',data:b64}}})); }catch(e){} } }
 window.__bhScreenFrame=function(b64){ bhSendFrame(b64); };
@@ -3193,7 +3314,7 @@ async function bhMicTakeover(){ if(window.BadshahBridge && BadshahBridge.micTake
    ke liye mara rehta, aur agar dead track silent frames deta rahe to
    lastFrameAt bhi update hota rehta, watchdog ko pata hi nahi chalta tha. */
 const MIC_CONSTRAINTS={audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true,channelCount:1}};
-const MIC_REACQ_MAX=3; /* per call consecutive-cap: is se zyada par user ko saaf status */
+const MIC_REACQ_MAX=10; /* WS6 F4: per call consecutive-cap, 3 -> 10 — 3 in a row is too easy to burn on a phone (GSM call / focus loss); the cap-hit path now offers a manual retry instead of a zombie call */
 function micAudioTrack(){ try{ return (call.stream&&call.stream.getAudioTracks&&call.stream.getAudioTracks()[0])||null; }catch(e){ return null; } }
 function micTrackIsDead(){ const t=micAudioTrack(); return !!(call.micDead || (t && (t.readyState==='ended' || t.muted))); }
 function detachMicHandlers(stream){ try{ (stream?stream.getAudioTracks():[]).forEach(t=>{ t.onmute=null; t.onended=null; }); }catch(e){} }
@@ -3217,8 +3338,11 @@ async function reacquireMic(reason){
   if(!call.on || !call.ac) return false;
   if(call.micReacq) return false; /* single-flight */
   if(call.micAttempts>=MIC_REACQ_MAX){
-    callStatus('Microphone lost — the mic was not found again. Check the mic permission, or end the call and start again.');
-    liveLog('MIC REACQUIRE CAP hit ('+MIC_REACQ_MAX+') — user ko status de diya', liveDiag());
+    callStatus('Microphone lost — tap to retry the mic');
+    /* FIX D6 (QA): log the cap-hit once per cap episode, not on every watchdog
+       tick while the mic stays dead. Reset wherever micAttempts is reset. */
+    if(!call._capLogged){ call._capLogged=true; liveLog('MIC REACQUIRE CAP hit ('+MIC_REACQ_MAX+') — manual retry offered, call stays open', liveDiag()); }
+    var _rb=$('btnRetryMic'); if(_rb) _rb.classList.remove('hidden'); /* WS6 F4: manual retry instead of a zombie call */
     return false;
   }
   call.micReacq=true; call.micAttempts++; call.micReacqLastAt=Date.now();
@@ -3234,7 +3358,7 @@ async function reacquireMic(reason){
     attachMicHandlers(fresh);
     try{ fresh.getAudioTracks().forEach(t=>t.enabled=!call.muted); }catch(e){}
     call.micDead=false; call.micDeadAt=0;
-    call.micAttempts=0; /* QA D1 fix: success par cap reset — cap sirf lagataar NAKAM koshishon ke liye hai, poori call ki kamyabiyon ke liye nahi */
+    call.micAttempts=0; call._capLogged=false; /* QA D1 fix: success par cap reset — cap sirf lagataar NAKAM koshishon ke liye hai, poori call ki kamyabiyon ke liye nahi */
     /* Pipeline NAYE stream par banti hai. onAudioChunk har chunk mein call.ws
        fresh parhta hai aur setupReady/focusPaused/echo-guard gates waisay hi
        lagtay hain — is liye beech mein socket reconnect ya focus pause is
@@ -3242,6 +3366,7 @@ async function reacquireMic(reason){
     buildMicPipeline();
     call.diag.lastFrameAt=Date.now(); /* frame clock reset — watchdog naye stream ko waqt de */
     call.diag.micReacquires++;
+    var _rb2=$('btnRetryMic'); if(_rb2) _rb2.classList.add('hidden'); /* WS6 F4: mic is back — hide the manual retry */
     liveLog('MIC REACQUIRED — new stream, pipeline rebuilt', liveDiag());
     if(!call.focusPaused) callStatus(call.engine==='eleven' ? 'ElevenLabs Live — speak, I am listening' : 'Gemini Live — speak, I am listening');
     return true;
@@ -3344,13 +3469,14 @@ function downsampleTo16k(f, rate){
   for(let i=0;i<len;i++){ const idx=i*ratio; const i0=Math.floor(idx); const i1=Math.min(i0+1,f.length-1); const fr=idx-i0; out[i]=f[i0]*(1-fr)+f[i1]*fr; }
   return out;
 }
+function pcmB64(pcm){ let bin=''; const bytes=new Uint8Array(pcm.buffer); for(let i=0;i<bytes.length;i+=8192) bin+=String.fromCharCode.apply(null,bytes.subarray(i,i+8192)); return btoa(bin); } /* WS6 F7: one encoder for live send + reconnect replay + offline replay */
 function onAudioChunk(e){
   if(!call.on || call.muted || !call.ac) return;
   const raw=downsampleTo16k(e.inputBuffer.getChannelData(0), call.ac.sampleRate);
   /* v7.8 diagnostics: har frame ginna — phone test mein yehi saboot hai ke mic chal raha hai */
   let rsum=0; for(let i=0;i<raw.length;i++) rsum+=raw[i]*raw[i];
   const rms=Math.sqrt(rsum/Math.max(1,raw.length));
-  call.diag.frames++; call.diag.lastFrameAt=Date.now(); call.diag.lastRms=rms; if(rms>call.diag.maxRms) call.diag.maxRms=rms;
+  call.diag.frames++; call.diag.lastFrameAt=Date.now(); call.diag.lastRms=rms; if(rms>call.diag.maxRms) call.diag.maxRms=rms; if(rms>0.02) call.diag.lastSpeechAt=Date.now(); /* WS6 F1: real-speech stamp — silence frames must never trip liveness */
   /* v7.8.3 A9-web: audio focus kisi aur app ke paas hai — frame bhejna band,
      sirf drop ginna. Socket/call zinda rehte hain; 'gained' par yehi path
      khud dobara bhejega. (lastFrameAt upar update ho chuka hai, is liye
@@ -3361,8 +3487,19 @@ function onAudioChunk(e){
   const f=new Float32Array(raw.length); const BOOST=1.6;
   for(let i=0;i<raw.length;i++) f[i]=Math.tanh(raw[i]*BOOST);
   if(call.engine==='gemini'){
-    if(!call.setupReady){ call.diag.droppedPreSetup++; return; }
-    if(!call.ws || call.ws.readyState!==1){ call.diag.droppedNoSocket++; return; }
+    /* WS6 F7: encode once — the same PCM is sent live, buffered across reconnects,
+       or queued while offline. */
+    const pcm=new Int16Array(f.length);
+    for(let i=0;i<f.length;i++) pcm[i]=Math.max(-1,Math.min(1,f[i]))*32767;
+    if(!call.ws || call.ws.readyState!==1){ call.diag.droppedNoSocket++;
+      if(call.offlineWait){ bhQueueOfflineChunk(pcm, rms); /* WS6 offline: spoken while offline is queued, not dropped */ }
+      else { if(!call._micQ) call._micQ=[]; call._micQ.push(pcm); while(call._micQ.length>64) call._micQ.shift(); /* FIX D3 (QA): 24 chunks ≈ 1.19s at ~20 chunks/s — ~3.2s ring, replayed on setupComplete */ }
+      return; }
+    if(!call.setupReady){ call.diag.droppedPreSetup++;
+      /* WS6 F7 (extension): the open→setupComplete window (~200ms per swap) is also a
+         reconnect gap — buffer these frames too instead of dropping them. */
+      if(!call.offlineWait){ if(!call._micQ) call._micQ=[]; call._micQ.push(pcm); while(call._micQ.length>64) call._micQ.shift(); /* FIX D3 (QA): 24 -> 64 chunks, ~3.2s ring */ }
+      return; }
     /* v7.8 ECHO GUARD (asal fix): speaker par model ki apni awaaz mic mein wapas ja kar
        server ko lagta tha user bol raha hai — turn kabhi band nahi hota, reply nahi aata.
        Jab tak model bol raha hai, mic frames nahi bhejte; user zor se beech mein bole
@@ -3374,18 +3511,15 @@ function onAudioChunk(e){
       if(call.barge>=5){ call.barge=0; call.bargeUntil=nowT+1.6; call.diag.bargeIns++; flushPlayback(); liveLog('BARGE-IN: user is speaking — playback stopped, mic opened', liveDiag()); }
       else { call.diag.droppedPlayback++; return; }
     } else if(!playing) call.barge=0;
-    const pcm=new Int16Array(f.length);
-    for(let i=0;i<f.length;i++) pcm[i]=Math.max(-1,Math.min(1,f[i]))*32767;
-    let bin=''; const bytes=new Uint8Array(pcm.buffer); for(let i=0;i<bytes.length;i+=8192) bin+=String.fromCharCode.apply(null,bytes.subarray(i,i+8192));
-    try{ call.ws.send(JSON.stringify({ realtimeInput:{ audio:{ mimeType:'audio/pcm;rate=16000', data:btoa(bin) } } })); call.chunks++; call.diag.sent++; call.diag.lastSentAt=Date.now(); call.sendErrStreak=0; }catch(err){ call.diag.sendErrors++; call.sendErrStreak=(call.sendErrStreak||0)+1; if(call.sendErrStreak===1||call.sendErrStreak%10===0) liveLog('mic ws.send fail x'+call.sendErrStreak, err, liveDiag()); if(call.sendErrStreak>=3){ call.sendErrStreak=0; liveLog('mic send baar baar fail — reconnect path', liveDiag()); forceLiveReconnect('send-errors'); } }
+    try{ call.ws.send(JSON.stringify({ realtimeInput:{ audio:{ mimeType:'audio/pcm;rate=16000', data:pcmB64(pcm) } } })); call.chunks++; call.diag.sent++; call.diag.lastSentAt=Date.now(); call.sendErrStreak=0; }catch(err){ call.diag.sendErrors++; call.sendErrStreak=(call.sendErrStreak||0)+1; if(call.sendErrStreak===1||call.sendErrStreak%10===0) liveLog('mic ws.send fail x'+call.sendErrStreak, err, liveDiag()); if(call.sendErrStreak>=3){ call.sendErrStreak=0; liveLog('mic send baar baar fail — reconnect path', liveDiag()); forceLiveReconnect('send-errors'); } }
   } else {
     if(call.elBusy) return;
     let sum=0; for(let i=0;i<f.length;i++) sum+=f[i]*f[i];
     const rms=Math.sqrt(sum/f.length);
     if(rms>0.014){ call.elSpeech=true; call.elSil=0; for(let i=0;i<f.length;i++) call.elBuf.push(f[i]);
-      if(call.elBuf.length>16000*30){ const buf=call.elBuf; call.elBuf=[]; call.elSpeech=false; call.elSil=0; elTurn(buf); } }
+      if(call.elBuf.length>16000*30){ const buf=call.elBuf; call.elBuf=[]; call.elSpeech=false; call.elSil=0; bhElUtteranceDone(buf); } }
     else if(call.elSpeech){ call.elSil++; for(let i=0;i<f.length;i++) call.elBuf.push(f[i]);
-      if(call.elSil>=26){ const buf=call.elBuf; call.elBuf=[]; call.elSpeech=false; call.elSil=0; elTurn(buf); } }
+      if(call.elSil>=26){ const buf=call.elBuf; call.elBuf=[]; call.elSpeech=false; call.elSil=0; bhElUtteranceDone(buf); } }
   }
 }
 async function startEngine(){
@@ -3524,7 +3658,7 @@ async function execPhoneTool(name,a){
     if(!num) return 'Contact mila lekin us ke paas number nahi hai';
     if(B.openWhatsApp){ try{ B.openWhatsApp(num,msg); return (c.name||cn)+' ki WhatsApp chat khol di hai, message type kar diya hai — user ko send dabana hai'; }catch(e){} }
     return 'Contact mila: '+(c.name||cn)+' '+num+', lekin WhatsApp nahi khul saka'; }
-  if(name==='end_call'){ devMark('endcall'); setTimeout(()=>{ try{ if(call.on) closeCall(); }catch(e){} }, 2400); return 'Call khatam ho rahi hai — ek chhota sa Allah Hafiz keh kar tool ka jawab khatam karo'; }
+  if(name==='end_call'){ devMark('endcall'); liveLog('call ended by model end_call tool'); if(typeof scheduleCallEnd==='function') scheduleCallEnd('model end_call tool',''); else setTimeout(()=>{ try{ if(call.on) closeCall(); }catch(e){} }, 2400); return 'Call khatam ho rahi hai — ek chhota sa Allah Hafiz keh kar tool ka jawab khatam karo'; }
   if(name==='set_torch'){ if(B&&B.setTorch){ try{ B.setTorch(a.on?'on':'off'); return 'Torch '+(a.on?'on':'off')+' kar di hai'; }catch(e){} } return 'Torch sirf naye Android app (v7) mein chalta hai'; }
   if(name==='volume_control'){ if(B&&B.adjustVolume){ try{ B.adjustVolume(a.direction==='down'?'down':'up'); return 'Volume '+(a.direction==='down'?'kam':'barha')+' diya hai'; }catch(e){} } return 'Volume sirf naye Android app (v7) mein chalta hai'; }
   if(name==='agent_task'){ const task=String(a.task||'').trim(); if(task.length<3) return 'Task samajh nahi aya — user se dobara poochho'; if(typeof agFetch!=='function') return 'Agent Computer abhi tayyar nahi hai'; const st=await agFetch('/api/agent/status'); if(st&&st.configured===false) return 'Agent Computer ka setup abhi baqi hai — owner ko batana hoga'; let note=''; if(!(st&&st.codespace&&st.codespace.state==='Available')){ await agFetch('/api/agent/start',{method:'POST'}); note=' Computer band tha, chala diya hai — tayyar hone mein 1-2 minute lagenge.'; } const r=await agFetch('/api/agent/task',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({goal:task})}); if(r&&r.ok) return 'Task Agent Computer ko bhej diya hai: "'+task+'".'+note+' Thodi dair mein ho jayega — jab user pooche to agent_result se dekh kar batana.'; return 'Task could not be sent: '+((r&&r.error)||'shayad login nahi hai'); }
@@ -3573,9 +3707,21 @@ function isEndCallText(t){ const s=' '+String(t||'').toLowerCase().replace(/[.,!
   if(/\b(kaat|kat|band|khatam)\s*(do|karo|kar do)\b/.test(s) && /\bcall\b/.test(s)) return true;
   if(s.indexOf('\u06A9\u0627\u0644')>=0 && /(\u06A9\u0627\u0679|\u0628\u0646\u062F|\u062E\u062A\u0645)/.test(s)) return true;
   return false; }
+/* WS6 F6: no more silent 900ms / 2.4s closes. Any transcript- or model-triggered end
+   gets a 3s grace with an Undo button; only then does the call close. Distinct log
+   lines say which path asked for the end. */
+function scheduleCallEnd(source, text){
+  if(call._endT) return true; /* already pending — do not stack timers */
+  liveLog('call end requested by '+source+':', text||'');
+  callStatus('Ending the call… tap Undo to keep talking');
+  var ub=$('btnUndoEnd'); if(ub) ub.classList.remove('hidden');
+  call._endT=setTimeout(function(){ call._endT=null; var ub2=$('btnUndoEnd'); if(ub2) ub2.classList.add('hidden'); if(call.on) closeCall(); }, 3000);
+  return true;
+}
+window.__bhCancelCallEnd=function(){ if(call._endT){ clearTimeout(call._endT); call._endT=null; var ub=$('btnUndoEnd'); if(ub) ub.classList.add('hidden'); callStatus('Gemini Live — speak, I am listening'); liveLog('call end cancelled by Undo', liveDiag()); } };
 function txFallback(text){ try{
   if(!call.on || !text || String(text).trim().length<4) return false;
-  if(isEndCallText(text)){ if(devDone('endcall')) return true; devMark('endcall'); callStatus('Ending the call…'); const cs=$('ctlStatus'); if(cs) cs.textContent='✓ Call ended'; setTimeout(()=>{ try{ if(call.on) closeCall(); }catch(e){} }, 900); return true; }
+  if(isEndCallText(text)){ if(devDone('endcall')) return true; devMark('endcall'); const cs=$('ctlStatus'); if(cs) cs.textContent='✓ Ending the call…'; return scheduleCallEnd('txFallback', text); }
   if(isBasHogayaText(text)){ if(devDone('endcall')) return true; devMark('endcall'); w2BasHogaya('voice'); return true; }
   const cands=txCandidates(text);
   for(const k of cands){ if(devDone(k)) return true; }
@@ -3598,17 +3744,21 @@ async function runPhoneTool(fc, ws){
   try{ ws.send(JSON.stringify({toolResponse:{functionResponses:[{id:fc.id,name:fc.name,response:{result:String(result)}}]}})); }catch(e){}
 }
 function logLine(w,t){ if(!t) return; if(!window.__callLog) window.__callLog=[]; const L=window.__callLog; const s=String(t).trim().slice(0,2000); if(!s) return; if(L.length&&L[L.length-1].who===w&&L[L.length-1].text===s) return; L.push({who:w,text:s}); if(L.length>60) L.splice(0,L.length-60);
-  try{ const box=$('callChatBox'); if(box){ const d=document.createElement('div'); d.className='ccb '+(w==='Tum'?'me':'ai'); const sp=document.createElement('span'); sp.textContent=s; d.appendChild(sp); if(w!=='Tum'){ const cb=document.createElement('button'); cb.className='cpbtn'; cb.type='button'; cb.textContent='📋 Copy'; cb.onclick=()=>{ try{ navigator.clipboard&&navigator.clipboard.writeText(s); if(window.bhToast) bhToast('Copied ✓'); }catch(e){} }; d.appendChild(cb); } box.appendChild(d); while(box.children.length>80) box.removeChild(box.firstChild); box.scrollTop=box.scrollHeight; } }catch(e){} }
+  try{ const box=$('callChatBox'); if(box){ const d=document.createElement('div'); d.className='ccb '+(w==='Tum'?'me':'ai'); const sp=document.createElement('span'); sp.textContent=s; d.appendChild(sp); if(w!=='Tum'){ const cb=document.createElement('button'); cb.className='cpbtn'; cb.type='button'; cb.innerHTML=svgIcon('copy')+' Copy'; cb.onclick=()=>{ try{ navigator.clipboard&&navigator.clipboard.writeText(s); if(window.bhToast) bhToast('Copied ✓'); }catch(e){} }; d.appendChild(cb); } box.appendChild(d); while(box.children.length>80) box.removeChild(box.firstChild); box.scrollTop=box.scrollHeight; } }catch(e){} }
 /* ===== v7.8.3 fix round: A1/A2/A3/A6 helpers ===== */
-const LIVE_LIVENESS_MS=25000; /* A3 threshold: server audio chunks bolte waqt lagataar aate hain,
-  user bolay to transcription updates aate hain; dono taraf 25s khamoshi + hum audio bhej
-  rahe hon = half-open socket. 25s normal lambi khamoshi/answer gap se bada hai. */
+const LIVE_LIVENESS_MS=90000; /* WS6 F1: 25s was a normal pause in a real conversation — the watchdog
+  forced a reconnect every ~30s of mutual silence (4 in 130s on the rig). 90s is longer
+  than any natural pause, still far shorter than a real half-open socket going unnoticed.
+  It only fires when the USER actually spoke recently (lastSpeechAt), never on silence. */
 function parseGoAwayMs(tl){ if(tl==null) return 0; if(typeof tl==='number') return tl*1000;
+  if(tl && typeof tl==='object' && tl.seconds!=null) return parseFloat(tl.seconds)*1000; /* WS6 F3: object form {seconds:"60"} used to parse to 0ms -> immediate close */
   const m=String(tl).match(/([0-9]+(?:\.[0-9]+)?)\s*s/); if(m) return parseFloat(m[1])*1000;
   const n=parseFloat(tl); return isNaN(n)?0:n*1000; }
 function forceLiveReconnect(why){
   if(!call.on||call.engine!=='gemini') return;
+  call._lastReconnectWhy=why; /* WS6 F8 */
   liveLog('force reconnect:', why, liveDiag());
+  try{ callStatus('Connection paused — reconnecting…'); }catch(e){}
   const ws=call.ws;
   if(ws){ try{ ws.close(); }catch(e){} /* onclose -> scheduleReconnect (resume first) */ }
   else scheduleReconnect();
@@ -3618,10 +3768,11 @@ function startLiveness(){
   call.liveT=setInterval(()=>{
     if(!call.on||call.engine!=='gemini'){ return; }
     if(!call.setupReady||!call.lastServerMsgAt) return;
+    if(call.goAwayPending || call.offlineWait) return; /* WS6 F1/F3: a goAway swap or an offline wait is already handling the socket */
     const now=Date.now();
     const silentFor=now-call.lastServerMsgAt;
-    const sentRecently=call.diag.lastSentAt && (now-call.diag.lastSentAt)<10000;
-    if(silentFor>LIVE_LIVENESS_MS && sentRecently){
+    const userSpokeRecently=call.diag.lastSpeechAt && (now-call.diag.lastSpeechAt)<15000;
+    if(silentFor>LIVE_LIVENESS_MS && userSpokeRecently){
       call.diag.livenessReconnects++; call.lastServerMsgAt=now; /* dobara fire rokna */
       liveLog('LIVENESS: '+Math.round(silentFor/1000)+'s se server khamosh — reconnect', liveDiag());
       forceLiveReconnect('liveness');
@@ -3643,11 +3794,13 @@ async function fetchTimeout(url, opts, ms){
   catch(e){ if(e && e.name==='AbortError'){ call.diag.elTimeouts++; call._elSlow=true; } throw e; }
   finally{ clearTimeout(t); }
 }
-function connectGemini(){
+function connectGemini(keepOldWs){
   const key=call.key; if(!key) return;
   call.setupReady=false; call.diag.lastFrameAt=Date.now();
   const sentHandle=call.handle||null; let gotSetup=false;
-  if(call.ws){ try{ const old=call.ws; old.onclose=null; old.onmessage=null; old.onerror=null; old.close(); }catch(e){} call.ws=null; }
+  if(call.ws){ const old=call.ws;
+    if(keepOldWs){ call._mbbOldWs=old; /* WS6 F3: old socket stays alive until the new setupComplete */ }
+    else { try{ old.onclose=null; old.onmessage=null; old.onerror=null; old.close(); }catch(e){} call.ws=null; } }
   const ws=new WebSocket('wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent?key='+encodeURIComponent(key));
   call.ws=ws;
   ws.onopen=()=>{
@@ -3672,6 +3825,18 @@ function connectGemini(){
     let data; try{ data=JSON.parse(typeof ev.data==='string'?ev.data:await ev.data.text()); }catch(e){ return; }
     call.lastServerMsgAt=Date.now(); /* v7.8.3 A3: har server message liveness stamp */
     if(data.setupComplete){ gotSetup=true; call.failedResumes=0; call.setupReady=true; call.diag.lastFrameAt=Date.now(); callStatus('Gemini Live — speak, I am listening'); bhCallLive(); call.retries=0; startLiveness(); liveLog('setupComplete — ab mic frames server ko jayenge', liveDiag());
+      /* WS6 F3: the replacement socket is up — now (and only now) close the old socket. */
+      if(call._mbbOldWs){ const _old=call._mbbOldWs; call._mbbOldWs=null; if(call.goAwayT){ clearTimeout(call.goAwayT); call.goAwayT=null; } call.goAwayPending=false; try{ _old.close(); }catch(e){} liveLog('make-before-break: old socket closed after new setupComplete', liveDiag()); }
+      if(call.offlineWait) bhExitOfflineWait(); /* WS6 B.3: CONNECTED again */
+      call._freshReplay=!!call.freshPending; call.freshPending=false;
+      if(call._micQ && call._micQ.length){ var _mq=call._micQ; call._micQ=[]; var _n=0; for(var _i=0;_i<_mq.length;_i++){ try{ ws.send(JSON.stringify({realtimeInput:{audio:{mimeType:'audio/pcm;rate=16000',data:pcmB64(_mq[_i])}}})); _n++; }catch(e){} } liveLog('mic buffer replayed after setupComplete:', _n, 'chunks', liveDiag()); }
+      bhFlushOfflineQueue(ws); /* WS6 B.3: replay queued utterances, oldest first — FIX D2: call unconditionally so a stranded _offBuf partial is flushed even when offQ is empty */
+      if(call._videoPausedMsg){ call._videoPausedMsg=false; callStatus('Video paused to keep the call going — tap Camera to resume.'); /* WS6 F3: keep the notice visible — the setupComplete status above would otherwise overwrite it within ~350ms */ }
+      /* FIX D7 (QA): re-assert the notice on every setupComplete while the call
+         stays audio-only after a goAway video drop — the one-shot flag above let
+         the explanation vanish after the next goAway cycle. */
+      if(call._goAwayVideoDropped && !call.camOn && !call.screenOn){ callStatus('Video paused to keep the call going — tap Camera to resume.'); }
+      if(!call.offQ || !call.offQ.length) call._freshReplay=false;
       if(!call.greeted){ call.greeted=true; try{ ws.send(JSON.stringify({clientContent:{turns:[{role:'user',parts:[{text:'(The call just connected. Greet me warmly right now, speak first, and ask how you can help.)'}]}],turnComplete:true}})); }catch(e){} }
     }
     if(data.sessionResumptionUpdate && data.sessionResumptionUpdate.resumable) call.handle=data.sessionResumptionUpdate.newHandle;
@@ -3690,21 +3855,32 @@ function connectGemini(){
       }
       if(sc.turnComplete){ call.diag.turns++; liveLog('turnComplete #'+call.diag.turns, { heard: call._lastIn||'', said: (call._lastOut||'').slice(0,80) }, liveDiag()); if(call._lastIn){ logLine('Tum', call._lastIn); if(window.bhAutoMem) bhAutoMem(call._lastIn); call._lastIn=''; } if(call._lastOut){ logLine('BADSHAH', call._lastOut); call._lastOut=''; } setTimeout(()=>{ if(call.on&&call.engine==='gemini') callStatus('Gemini Live — speak, I am listening'); },600); }
     }
-    if(data.goAway){ /* v7.8.3 A6: timeLeft ka margin zaya nahi karte.
-      Make-before-break is codebase mein risky hai (ek hi session/handle do
-      sockets par race karta hai), is liye: purana socket timeLeft khatam
-      hone se ~5s pehle tak istemal hota rehta hai, phir proactive reconnect
-      (resume ke saath). Socket pehle band ho jaye to normal onclose path. */
+    if(data.goAway){ /* WS6 F3: make-before-break. The old code waited until ~5s before
+      timeLeft ran out, then closed the socket and reconnected afterwards (dead gap).
+      Now the replacement socket opens immediately in parallel with the latest
+      resumption handle, and the old socket closes only after the new setupComplete.
+      If the new socket fails first, onclose falls back to the still-open old socket. */
       const ms=parseGoAwayMs(data.goAway.timeLeft);
+      call.lastGoAwayAt=Date.now(); call._lastReconnectWhy='goAway';
       liveLog('goAway — timeLeft ms =', ms, liveDiag());
-      if(ms>3000 && call.ws===ws && !call.goAwayPending){
-        call.goAwayPending=true;
-        if(call.goAwayT) clearTimeout(call.goAwayT);
-        call.goAwayT=setTimeout(()=>{ call.goAwayT=null; call.goAwayPending=false; if(call.on&&call.engine==='gemini'&&call.ws===ws){ liveLog('goAway margin ended — proactive reconnect'); try{ ws.close(); }catch(e){} } }, Math.max(0, ms-5000));
-      } else { try{ ws.close(); }catch(e){} }
+      if(call.ws!==ws || call.goAwayPending) return;
+      call.goAwayPending=true;
+      if((call.camOn || call.screenOn) && !call._goAwayVideoDropped){ /* first goAway with video on:
+        the 2-min audio+video limit is what killed the session — drop to audio-only so the
+        resumed session is not subject to it (15 min / unlimited with compression). */
+        call._goAwayVideoDropped=true; call._videoPausedMsg=true;
+        if(call.camOn) toggleCam(); if(call.screenOn) toggleScreen();
+        callStatus('Video paused to keep the call going — tap Camera to resume.');
+        liveLog('goAway with video on — dropped to audio-only', liveDiag());
+      }
+      if(call.on && call.engine==='gemini'){ liveLog('goAway — opening replacement socket now (make-before-break)', liveDiag()); connectGemini(true); }
     }
   }
-  ws.onclose=()=>{ if(call.ws!==ws) return; call.ws=null; call.setupReady=false; liveLog('socket closed', liveDiag());
+  ws.onclose=()=>{ /* WS6 F3 make-before-break fallback: the replacement socket died before
+      setupComplete — keep the still-open old socket instead of dropping the call. */
+    if(call._mbbOldWs && call.ws===ws){ const _old=call._mbbOldWs; call._mbbOldWs=null;
+      if(_old && _old.readyState===1){ call.ws=_old; call.setupReady=true; call.goAwayPending=false; if(call.goAwayT){ clearTimeout(call.goAwayT); call.goAwayT=null; } liveLog('make-before-break: replacement socket failed — kept the old socket', liveDiag()); callStatus('Gemini Live — speak, I am listening'); return; } }
+    if(call.ws!==ws) return; call.ws=null; call.setupReady=false; liveLog('socket closed', liveDiag());
     /* v7.8.3 A1: resume reject — setup kabhi complete nahi hua aur handle bheja tha */
     if(call.on&&call.engine==='gemini'&&sentHandle&&!gotSetup){
       call.failedResumes=(call.failedResumes||0)+1;
@@ -3717,13 +3893,129 @@ function connectGemini(){
 function scheduleReconnect(){
   if(!call.on||call.engine!=='gemini') return;
   if(call.rcT) return; // ek waqt mein sirf EK reconnect — do sockets kabhi nahi
-  if(call.retries>=12){ endCallAfterDrop('Connection dropped — call ended. Tap Call to start again.'); return; }
-  call.retries++; callStatus('Reconnecting…');
-  call.rcT=setTimeout(()=>{ call.rcT=null; if(call.on&&call.engine==='gemini') connectGemini(); }, Math.min(800*call.retries,4000));
+  /* WS6 F2: NEVER auto-end a live call on retry exhaustion — the old 12-retry cap
+     closed the call ~50s into a dead spot (rig run 3). Keep retrying with backoff
+     capped at 10s; only the user's End button ends the call. endCallAfterDrop is
+     kept only as a manual give-up path and is no longer called automatically. */
+  call.retries++;
+  if(typeof navigator!=='undefined' && navigator.onLine===false){ bhEnterOfflineWait(); }
+  else if(call.retries>=3){ /* retry loop is the real offline detector — navigator.onLine alone misses captive portals / DNS failure */
+    if(!call.offlineWait) bhEnterOfflineWait(); }
+  if(!call.offlineWait) callStatus('Connection lost — retrying ('+call.retries+')…');
+  else { callStatus('You are offline — I am still listening. Your message will be sent when the internet is back.'); bhUpdateQueuedN(); }
+  call.rcT=setTimeout(()=>{ call.rcT=null; if(call.on&&call.engine==='gemini') connectGemini(); }, Math.min(800*call.retries,10000));
 }
+/* ===== WS6 — honest offline call behaviour (B.3) + call health (F8) =====
+   States: CONNECTED -> OFFLINE-WAIT -> RECONNECTING -> CONNECTED. Never auto-ends
+   on offline alone. Full offline AI is NOT feasible (Gemini Live / Groq / cloud
+   STT / TTS are all cloud; Web SpeechRecognition and speechSynthesis are not
+   available/reliable in the Android WebView) — so this waits, listens, queues
+   locally and replays on reconnect, and says so in English-only UI text.
+   Depends on WS4's offline-open for the call UI to open cold offline; this
+   covers the common case (call in progress, network drops). */
+function bhUpdateQueuedN(){ try{ var el=$('callQueuedN'); if(el) el.textContent='Queued: '+((call.offQ||[]).length); }catch(e){} }
+function bhSpeakOfflineLine(){ /* spoken offline message is best-effort only (WebView may have no TTS); the on-screen text is the message. */
+  try{ if(!('speechSynthesis' in window) || !window.speechSynthesis) return; var u=new SpeechSynthesisUtterance('You are offline. I am still listening. Your message will be sent when the internet is back.'); u.lang='en-US'; window.speechSynthesis.cancel(); window.speechSynthesis.speak(u); }catch(e){} }
+function bhEnterOfflineWait(){
+  var first=!call.offlineWait; call.offlineWait=true;
+  var n=$('callOfflineNote'); if(n) n.classList.remove('hidden');
+  callStatus('You are offline — I am still listening. Your message will be sent when the internet is back.');
+  bhUpdateQueuedN();
+  if(first){ liveLog('OFFLINE-WAIT — call stays open, speech is queued (no auto-end)', liveDiag()); bhSpeakOfflineLine(); }
+}
+function bhExitOfflineWait(){
+  if(!call.offlineWait) return; call.offlineWait=false;
+  var n=$('callOfflineNote'); if(n) n.classList.add('hidden');
+  var qf=$('callQueueFull'); if(qf) qf.textContent='';
+  /* FIX D5 (QA): when the socket never dropped, nothing else resets the status
+     line — the offline caption stayed stuck after `online`. Reset it to the
+     listening line (setupComplete already sets it on the reconnect path). */
+  if(call.on && call.setupReady){ try{ callStatus(call.engine==='eleven'?'ElevenLabs Live — speak, I am listening':'Gemini Live — speak, I am listening'); }catch(e){} }
+  liveLog('ONLINE again — leaving OFFLINE-WAIT', liveDiag());
+}
+function bhQueueOfflineUtterance(pcm){
+  if(!(pcm instanceof Int16Array)){ var c=new Int16Array(pcm.length); for(var i=0;i<pcm.length;i++) c[i]=Math.max(-1,Math.min(1,pcm[i]))*32767; pcm=c; }
+  if(!call.offQ) call.offQ=[];
+  var dropped=false;
+  call.offQ.push({pcm:pcm, at:Date.now()});
+  call._offQSamples=(call._offQSamples||0)+pcm.length;
+  while(call.offQ.length>10 || call._offQSamples>16000*300){ var old=call.offQ.shift(); if(old) call._offQSamples-=old.pcm.length; dropped=true; } /* cap ~5 min audio / 10 utterances */
+  var qf=$('callQueueFull'); if(qf) qf.textContent=dropped?' Queue is full — oldest message removed.':'';
+  bhUpdateQueuedN();
+}
+function bhQueueOfflineChunk(pcm, rms){
+  if(!call._offBuf) call._offBuf=[];
+  call._offBuf.push(pcm);
+  if(rms>0.014){ call._offSil=0; } else { call._offSil=(call._offSil||0)+1; }
+  var total=0; for(var i=0;i<call._offBuf.length;i++) total+=call._offBuf[i].length;
+  if((call._offSil>=22 && total>0) || total>=16000*60){ /* FIX D4 (QA): 9 chunks ≈ 0.45s at ~20 chunks/s — 22 chunks ≈ 1.1s of silence ends an utterance (same gap as the server VAD), or 60s cap */
+    var out=new Int16Array(total), off=0;
+    for(var j=0;j<call._offBuf.length;j++){ out.set(call._offBuf[j], off); off+=call._offBuf[j].length; }
+    call._offBuf=[]; call._offSil=0;
+    bhQueueOfflineUtterance(out);
+  }
+  bhUpdateQueuedN();
+}
+function bhFlushOfflineQueue(ws){
+  /* FIX D2 (QA): flush the partial utterance stranded in _offBuf (speech in flight
+     when the socket came back) as a final utterance first — otherwise ~3s of speech
+     is lost on every outage, and the stale audio would pollute the next outage. */
+  if(call._offBuf && call._offBuf.length){
+    var _tot=0; for(var _i=0;_i<call._offBuf.length;_i++) _tot+=call._offBuf[_i].length;
+    if(_tot>0){ var _out=new Int16Array(_tot), _o=0; for(var _j=0;_j<call._offBuf.length;_j++){ _out.set(call._offBuf[_j], _o); _o+=call._offBuf[_j].length; }
+      call._offBuf=[]; call._offSil=0; bhQueueOfflineUtterance(_out); liveLog('offline partial utterance flushed:', _tot, 'samples', liveDiag()); }
+    else { call._offBuf=[]; call._offSil=0; }
+  }
+  if(!call.offQ || !call.offQ.length) return;
+  if(!ws || ws.readyState!==1 || !call.setupReady) return;
+  var q=call.offQ; call.offQ=[]; call._offQSamples=0; bhUpdateQueuedN();
+  var sent=0, failed=[];
+  for(var i=0;i<q.length;i++){ try{ ws.send(JSON.stringify({realtimeInput:{audio:{mimeType:'audio/pcm;rate=16000',data:pcmB64(q[i].pcm)}}})); sent++; }catch(e){ failed.push(q[i]); } }
+  /* FIX D9 (QA): a failed send no longer silently eats the utterance — keep it
+     queued (retried on the next setupComplete) and say so in the log. */
+  if(failed.length){ var _fs=0; for(var _k=0;_k<failed.length;_k++) _fs+=failed[_k].pcm.length; call.offQ=failed.concat(call.offQ||[]); call._offQSamples=(call._offQSamples||0)+_fs; bhUpdateQueuedN(); liveLog('offline queue replay: '+failed.length+' utterance(s) failed to send — kept queued', liveDiag()); }
+  var wasFresh=!!call._freshReplay; call._freshReplay=false;
+  try{ if(window.bhToast && sent>0) bhToast(wasFresh?'Back online — I started a fresh call, your last message was sent as a new chat.':'Back online — sending your queued message.'); }catch(e){}
+  liveLog('offline queue replayed:', sent, 'utterance(s)', liveDiag());
+}
+function bhElUtteranceDone(buf){ /* EL mode: an utterance finished while offline is queued, not sent to /api/stt. */
+  if(call.offlineWait || (typeof navigator!=='undefined' && navigator.onLine===false)){
+    if(!call.offlineWait) bhEnterOfflineWait();
+    bhQueueOfflineUtterance(buf);
+    return;
+  }
+  elTurn(buf);
+}
+async function bhReplayElQueue(){ /* EL mode: replay queued utterances in order through STT -> Groq -> TTS once back online. */
+  while(call.offQ && call.offQ.length && call.on && call.engine==='eleven'){
+    if(typeof navigator!=='undefined' && navigator.onLine===false) break;
+    var item=call.offQ.shift(); call._offQSamples=Math.max(0,(call._offQSamples||0)-item.pcm.length); bhUpdateQueuedN();
+    var f=new Float32Array(item.pcm.length); for(var i=0;i<item.pcm.length;i++) f[i]=item.pcm[i]/32767;
+    /* FIX D9 (QA): a failed turn no longer silently eats the utterance — re-queue
+       it and stop (do not burn the rest of the queue on a dead backend). An
+       'empty' turn (STT heard no speech) is dropped, not re-queued. */
+    var _r='fail';
+    try{ _r=await elTurn(f); }catch(e){ _r='fail'; }
+    if(_r==='fail'){ call.offQ.unshift(item); call._offQSamples=(call._offQSamples||0)+item.pcm.length; bhUpdateQueuedN(); liveLog('EL queue replay: turn failed — utterance kept queued', liveDiag());
+      /* FIX D9 (QA, retry trigger): a re-queued utterance otherwise sits forever —
+         bhReplayElQueue only runs on the `online` event. Retry once more after 15s
+         (single pending timer; stops when the queue drains or the call ends). */
+      if(!call._elRetryT){ call._elRetryT=setTimeout(()=>{ call._elRetryT=null; if(call.on && call.engine==='eleven' && call.offQ && call.offQ.length && typeof navigator!=='undefined' && navigator.onLine!==false) bhReplayElQueue(); }, 15000); }
+      break; }
+  }
+}
+window.addEventListener('offline', function(){ if(!call.on) return; bhEnterOfflineWait(); });
+window.addEventListener('online', function(){ if(!call.on) return; bhExitOfflineWait(); liveLog('ONLINE event — reconnecting and replaying the queued turn', liveDiag());
+  if(call.engine==='gemini'){ if(call.ws && call.ws.readyState===1){ bhFlushOfflineQueue(call.ws); } else { if(call.rcT){ clearTimeout(call.rcT); call.rcT=null; } connectGemini(); } }
+  else { bhReplayElQueue(); } });
+function bhUpdateCallHealth(){ /* WS6 F8: last call's diag in Settings so a failed call can be pasted instead of described from memory. */
+  try{ var el=$('callHealthVal'); if(!el) return; var d=liveDiag();
+    el.textContent='retries '+d.retries+' • liveness '+d.livenessReconnects+' • goAway '+(d.lastGoAwayAt?new Date(d.lastGoAwayAt).toLocaleTimeString():'—')+' • video '+(d.videoOn?'on':'off')+' • mic reacq '+d.micReacquires+' • queued '+d.queued;
+  }catch(e){} }
+window.__bhCallHealth=bhUpdateCallHealth;
 function playPcm(b64){
   const ac=call.ac; if(!ac) return;
-  if(ac.state==='suspended'){ ac.resume().catch(()=>{}); }
+  if(ac.state==='suspended'){ ac.resume().catch(()=>{}); call.playT=0; /* WS6 F5: a frozen playT latches the echo guard shut after resume */ }
   const bin=atob(b64); const bytes=new Uint8Array(bin.length); for(let i=0;i<bin.length;i++) bytes[i]=bin.charCodeAt(i);
   const pcm=new Int16Array(bytes.buffer); const buf=ac.createBuffer(1,pcm.length,24000); const ch=buf.getChannelData(0);
   for(let i=0;i<pcm.length;i++) ch[i]=pcm[i]/32768;
@@ -3754,32 +4046,36 @@ function wavFromSamples(f, rate){
   return new Blob([buf],{type:'audio/wav'});
 }
 async function elTurn(samples){
-  if(!call.on) return;
+  if(!call.on) return 'empty';
   call.elBusy=true;
+  var _elSt='fail'; /* FIX D9 (QA): bhReplayElQueue needs to know if the turn actually answered — 'ok' / 'empty' (STT heard no speech) / 'fail' (STT/Groq/TTS error) */
   try{
     callStatus('Listening…');
     const wav=wavFromSamples(samples,16000);
     const sr=await fetchTimeout('/api/stt',{method:'POST',headers:{'Content-Type':'audio/wav'},body:wav},20000);
+    if(!sr.ok) throw new Error('stt '+sr.status); /* FIX D9 (QA): a 500 here used to parse as "no speech" and silently drop the utterance — it is a failure, not an empty turn */
     const sd=await sr.json().catch(()=>({}));
     const text=(sd.text||'').trim();
-    if(!text){ call.elBusy=false; if(call.on) callStatus('ElevenLabs Live — speak, I am listening'); return; }
+    if(!text){ call.elBusy=false; if(call.on) callStatus('ElevenLabs Live — speak, I am listening'); return 'empty'; }
     $('callCaption').textContent='You: '+text;
     logLine('Tum', text);
-    if(txFallback(text)){ call.elBusy=false; if(call.on) callStatus('ElevenLabs Live — speak, I am listening'); return; }
+    if(txFallback(text)){ call.elBusy=false; if(call.on) callStatus('ElevenLabs Live — speak, I am listening'); return 'ok'; }
     callStatus('Thinking…');
     call.elHist.push('User: '+text); if(call.elHist.length>8) call.elHist=call.elHist.slice(-8);
     const q='Voice call par ho. Pichli baatein:\n'+call.elHist.join('\n')+'\nAb User ki is baat ka jawab do — chhota, natural, boli hui zubaan mein (1-3 jumle), usi language aur script mein jo User ne use ki:\n'+text;
     const cr=await fetchTimeout(CFG.apiUrl+'?provider=groq&q='+encodeURIComponent(q),{},30000);
+    if(!cr.ok) throw new Error('groq '+cr.status); /* FIX D9 (QA): same as STT — a failed Groq call must not masquerade as an answered turn */
     const cd=await cr.json().catch(()=>({}));
     const reply=(cd.text||'').trim()||'Sorry, I did not catch that — please say it again.';
     call.elHist.push('BADSHAH: '+reply);
     logLine('BADSHAH', reply);
     $('callCaption').textContent=reply;
-    await elSpeak(reply);
+    await elSpeak(reply); _elSt='ok';
   }catch(e){ call._elSlow=(e && e.name==='AbortError'); callStatus(call._elSlow?'Network slow — listening again':'Something went wrong — say it again'); }
   call.elBusy=false; /* v7.8.3 A10: latch kabhi nahi — har surat mein listening par wapas */
   if(call.on&&call.engine==='eleven') callStatus(call._elSlow?'Network slow — listening again':'ElevenLabs Live — speak, I am listening');
   call._elSlow=false;
+  return _elSt;
 }
 async function elSpeak(text){
   const r=await fetchTimeout(CFG.ttsUrl,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({provider:'elevenlabs',voice:selVoice(),text:String(text).slice(0,600),userKey:localStorage.getItem('ba_el_key')||undefined})},30000);
@@ -3806,8 +4102,9 @@ function stopAudio(){
   /* v7.8.3 A5 teardown: pehle handlers + pending retry saaf, warna tracks
      stop hone ke events ek nayi reacquire koshish trigger kar sakte hain */
   if(call.micReacqT){ clearTimeout(call.micReacqT); call.micReacqT=null; }
+  if(call._elRetryT){ clearTimeout(call._elRetryT); call._elRetryT=null; } /* FIX D9: do not retry a dead EL queue after the call ends */
   detachMicHandlers(call.stream);
-  call.micDead=false; call.micDeadAt=0; call.micReacq=false; call.micAttempts=0; call.micReacqLastAt=0;
+  call.micDead=false; call.micDeadAt=0; call.micReacq=false; call.micAttempts=0; call._capLogged=false; call.micReacqLastAt=0;
   try{ if(call.proc){ call.proc.onaudioprocess=null; call.proc.disconnect(); } }catch(e){}
   try{ if(call.micSrc) call.micSrc.disconnect(); }catch(e){}
   /* v7.8.2 FAULT-1 FIX (asal bug): call.outAn (playback analyser) purane AudioContext
@@ -3822,6 +4119,7 @@ function stopAudio(){
   call.outAn=null;
   call.spkGain=null;
   call._lastIn=''; call._lastOut='';
+  call._micQ=[]; call.offQ=[]; call._offBuf=[]; call._offSil=0; call._offQSamples=0; call.offlineWait=false; call._mbbOldWs=null; /* WS6 resets */
   try{ call.stream&&call.stream.getTracks().forEach(t=>t.stop()); }catch(e){}
   try{ call.ac&&call.ac.close(); }catch(e){}
   call.ac=call.stream=call.proc=call.analyser=call.micSrc=call.micGain=null; call.playT=0; call.sources=[]; call.handle=null; call.greeted=false; if(call.rcT){ clearTimeout(call.rcT); call.rcT=null; }
@@ -3955,13 +4253,21 @@ const ICONS={
   mobile:'<rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 17.8h2"/>',
   speaker:'<path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5ZM15.5 9.5a4 4 0 0 1 0 5M18 7a7.5 7.5 0 0 1 0 10"/>',
   image:'<rect x="3.5" y="5" width="17" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="m5 17.5 5-4.5 3.5 3 2.5-2 3 3.5"/>',
-  db:'<ellipse cx="12" cy="5.5" rx="8" ry="3"/><path d="M4 5.5V12c0 1.7 3.6 3 8 3s8-1.3 8-3V5.5M4 12v6.5c0 1.7 3.6 3 8 3s8-1.3 8-3V12"/>'
+  db:'<ellipse cx="12" cy="5.5" rx="8" ry="3"/><path d="M4 5.5V12c0 1.7 3.6 3 8 3s8-1.3 8-3V5.5M4 12v6.5c0 1.7 3.6 3 8 3s8-1.3 8-3V12"/>',
+  copy:'<rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
+  share:'<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/>',
+  'thumbs-up':'<path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3z"/><path d="M7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3"/>',
+  'thumbs-down':'<path d="M10 15v4a3 3 0 0 0 3 3l4-9V2H6.72a2 2 0 0 0-2 1.7l-1.38 9a2 2 0 0 0 2 2.3z"/><path d="M17 2h3a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-3"/>',
+  video:'<path d="M23 7l-7 5 7 5V7z"/><rect x="1" y="5" width="15" height="14" rx="2"/>',
+  pin:'<path d="M9 3.5h6l-.7 6.5 3.2 2.5v2h-11v-2l3.2-2.5Z"/><path d="M12 14.5V21"/>',
+  paperclip:'<path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/>',
+  archive:'<polyline points="21 8 21 21 3 21 3 8"/><rect x="1" y="3" width="22" height="5"/><line x1="10" y1="12" x2="14" y2="12"/>'
 };
 ICONS.chart='<path d="M4 20V10M10 20V4M16 20v-8M21 20H3"/>';
 ICONS.heart='<path d="M12 20.5C7 16.5 3.5 13.3 3.5 9.6A4.6 4.6 0 0 1 8.2 5c1.6 0 3 .8 3.8 2a4.4 4.4 0 0 1 3.8-2 4.6 4.6 0 0 1 4.7 4.6c0 3.7-3.5 6.9-8.5 10.9Z"/>';
 ICONS.car='<path d="M4 15.5 5.6 9.6A2 2 0 0 1 7.5 8.2h9a2 2 0 0 1 1.9 1.4L20 15.5"/><path d="M3 15.5h18V19H3z"/><circle cx="7.3" cy="19.4" r="1.5"/><circle cx="16.7" cy="19.4" r="1.5"/>';
 ICONS.code='<path d="M8 6 3 12l5 6M16 6l5 6-5 6"/>';
-function svgIcon(n){ return '<svg viewBox="0 0 24 24">'+(ICONS[n]||ICONS.spark)+'</svg>'; }
+function svgIcon(n){ return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+(ICONS[n]||ICONS.spark)+'</svg>'; } /* FIX D-01 (2026-11-30): the bare <svg> defaulted to fill black / stroke none, so icons painted as solid black blobs wherever no [data-ic] ancestor styled them. The line-icon attributes now travel with every svgIcon() output; the app-ui.css D-01 rule covers the same selectors explicitly. */
 function fillIcons(root){ (root||document).querySelectorAll('[data-ic]').forEach(el=>{ el.innerHTML=svgIcon(el.getAttribute('data-ic')); }); }
 
 /* ---- view switcher ---- */
@@ -4449,6 +4755,7 @@ function showView(v){
   document.querySelectorAll('#tabbar button.tab-crown').forEach(b=>b.classList.toggle('on', v==='settings'));
   const sb=$('sidebar'); if(sb) sb.classList.remove('open'); const sc=$('scrim'); if(sc) sc.classList.remove('on');
   if(v==='memory') renderMemories();
+  if(v==='profile'&&typeof pfRefBtnSync==='function') pfRefBtnSync();
   if(v==='memory'){ w2MoodLoad(); w2DiaryLoad(); w2VisualLoad(); }
   if(v==='memory'){ w3bHabitsLoad(); w3bPersonMemLoad(); w3bSelfImproveLoad(); }
   if(v==='study') w3bRevisionLoad();
@@ -4653,7 +4960,7 @@ function fillProfile(){
      users change it with the pencil; guests always see the default. */
   var phImg=$('pfPhotoImg');
   if(phImg){
-    var saved=null; try{ saved=localStorage.getItem('ba_user_photo'); }catch(e){}
+    var saved=null; try{ saved=localStorage.getItem(baKey(bhCurrentUid(),'ba_user_photo')); }catch(e){} /* WS2: per-uid photo */
     var fbPhoto=null; try{ if(typeof auth!=='undefined'&&auth&&auth.currentUser&&auth.currentUser.photoURL) fbPhoto=auth.currentUser.photoURL; }catch(e){}
     phImg.src=(signed&&(fbPhoto||saved))||'assets/face-orb.webp';
   }
@@ -4687,28 +4994,37 @@ async function loadServerProfile(){
     set('pfRowAbout',d.profile.about||uiStr('pfAboutEmpty'));
   }catch(e){}
 }
+/* WS1 M10: Referral Copy is honestly disabled while no real link exists
+   (guest / not loaded yet). Enabled only when loadReferralCard got a link. */
+function pfRefBtnSync(){ var b=document.getElementById('pfRefCopyBtn'); if(b) b.disabled=!window.__pfRefLink; }
+/* WS1 M10: Referral Copy is honestly disabled while no real link exists
+   (guest / not loaded yet). Enabled only when loadReferralCard got a link. */
+function pfRefBtnSync(){ var b=document.getElementById('pfRefCopyBtn'); if(b) b.disabled=!window.__pfRefLink; }
 /* Referral card (migration 031): GET /api/referral fills the slot from
    Hunk 1. Guests see the login string; 503 REFERRAL_NOT_READY (031 not
    run yet) shows the honest "coming soon" string, never a fake link. */
 async function loadReferralCard(){
+  window.__pfRefLink='';
   var me=(typeof state!=='undefined'&&state.user)||{}; var myUid=me.uid||'';
   var link=$('pfRefLink'), cnt=$('pfRefCount'), joined=$('pfRefJoined');
-  if(!link) return;
+  if(!link){ pfRefBtnSync(); return; }
   try{
     var t=await idToken();
-    if(!t){ link.textContent=uiStr('pfRefLogin'); if(cnt) cnt.textContent=''; if(joined) joined.innerHTML=''; return; }
+    if(!t){ link.textContent=uiStr('pfRefLogin'); if(cnt) cnt.textContent=''; if(joined) joined.innerHTML=''; pfRefBtnSync(); return; }
     var r=await fetch('/api/referral',{headers:{'Authorization':'Bearer '+t}});
     var d=await r.json().catch(function(){ return {}; });
     var now=(typeof state!=='undefined'&&state.user)||{};
-    if(!myUid||myUid==='guest'||myUid==='demo'||now.uid!==myUid) return; /* session changed — discard stale data */
-    if(!r.ok){ link.textContent=(d&&d.code==='REFERRAL_NOT_READY')?uiStr('pfRefPending'):uiStr('pfRefFailed'); return; }
+    if(!myUid||myUid==='guest'||myUid==='demo'||now.uid!==myUid){ pfRefBtnSync(); return; } /* session changed — discard stale data */
+    if(!r.ok){ window.__pfRefLink=''; link.textContent=(d&&d.code==='REFERRAL_NOT_READY')?uiStr('pfRefPending'):uiStr('pfRefFailed'); pfRefBtnSync(); return; }
     window.__pfRefLink=d.link||'';
     link.textContent=d.link||'';
     if(cnt) cnt.textContent=(d.joins===1)?uiStr('pfRefOneJoin'):uiStr('pfRefJoins').replace('{n}',String(d.joins||0));
     if(joined) joined.innerHTML=(d.joined||[]).map(function(j){ return '<div>• '+esc(j.name||'A user')+(j.joined_at?' — '+esc(new Date(j.joined_at).toLocaleDateString('en-PK',{dateStyle:'medium'})):'')+'</div>'; }).join('');
+    pfRefBtnSync();
   }catch(e){
     var now=(typeof state!=='undefined'&&state.user)||{};
     if(myUid&&myUid!=='guest'&&myUid!=='demo'&&now.uid===myUid) link.textContent=uiStr('pfRefFailed');
+    pfRefBtnSync();
   }
 }
 function pfCopyRefLink(){
@@ -4852,7 +5168,7 @@ function pfPhotoChosen(ev){
         var s=Math.min(img.width,img.height), sx=(img.width-s)/2, sy=(img.height-s)/2;
         cx.drawImage(img,sx,sy,s,s,0,0,S,S);
         var data=cv.toDataURL('image/jpeg',0.8);
-        try{ localStorage.setItem('ba_user_photo',data); }catch(e){}
+        try{ localStorage.setItem(baKey(bhCurrentUid(),'ba_user_photo'),data); }catch(e){} /* WS2: per-uid photo */
         var phImg=$('pfPhotoImg'); if(phImg) phImg.src=data;
         try{ if(typeof auth!=='undefined'&&auth&&auth.currentUser) auth.currentUser.updateProfile({photoURL:data}).catch(function(){}); }catch(e){}
         bhToast('Photo updated');
@@ -4975,8 +5291,8 @@ function saveVoiceSel(){ const sv=$('setVoiceGem'); if(sv) localStorage.setItem(
 /* ================= MEMORY (Yaad) ================= */
 let MEMS=[];
 function isRealUser(){ return !!(state.user && state.user.uid && state.user.uid!=='guest' && state.user.uid!=='demo'); }
-function memLocal(){ try{ return JSON.parse(localStorage.getItem('ba_mem_local')||'[]'); }catch(e){ return []; } }
-function memLocalSave(a){ localStorage.setItem('ba_mem_local', JSON.stringify(a)); }
+function memLocal(){ try{ return JSON.parse(localStorage.getItem('ba_mem_local_guest')||'[]'); }catch(e){ return []; } } /* WS2: guest-only key; legacy ba_mem_local is moved here once by bhScopeSession */
+function memLocalSave(a){ localStorage.setItem('ba_mem_local_guest', JSON.stringify(a)); }
 async function memApi(method, body, id){
   const t=await idToken(); if(!t) throw new Error('no token');
   const r=await fetch('/api/memories'+(id?('?id='+encodeURIComponent(id)):''), { method, headers:{ 'Content-Type':'application/json', 'Authorization':'Bearer '+t }, body: body?JSON.stringify(body):undefined });
@@ -4986,10 +5302,26 @@ async function memApi(method, body, id){
 }
 function memPromptText(){ return MEMS.slice(0,20).map(m=>m.text).join(' • '); }
 function refreshMemPrompt(){ window.__bhMemPrompt = (setFlag('memOn',true) ? memPromptText() : '') + (window.__activeMode ? ('\n\n' + window.__activeMode[4]) : ''); const hc=$('homeMemChip'); if(hc) hc.textContent=setFlag('memOn',true)?(window.uiStr?window.uiStr('memChipHome'):'Memory: {n} memories ON').replace('{n}',String(MEMS.length)):'OFF'; const sm=$('dq3SetMem'); if(sm) sm.textContent=setFlag('memOn',true)?(MEMS.length+' memories ON'):'OFF'; }
+let __bhMemUnavailable=false;
 async function loadMemories(){
   if(isRealUser()){
-    try{ const d=await memApi('GET'); MEMS=d.memories||[]; }
-    catch(e){ MEMS=memLocal(); }
+    /* FIX (D3): load the server list FIRST, then flush. The flush
+       dedupes against MEMS (the last loaded server list) — flushing
+       before the GET meant it deduped against a stale/empty list, so
+       a row whose POST response was lost got re-POSTed as a duplicate. */
+    let ok=false;
+    try{ const d=await memApi('GET'); MEMS=d.memories||[]; __bhMemUnavailable=false; ok=true; }
+    catch(e){ MEMS=[]; /* WS2: never fall back to local rows for a logged-in user — a guest's or previous user's rows must never enter this user's prompt */ if(!__bhMemUnavailable){ __bhMemUnavailable=true; bhToast('Memories are unavailable right now — check your connection'); } }
+    /* FIX (D9, round 3): safety net for the one-name invariant. If
+       the server list already holds more than one zaat row (e.g. a
+       rename whose POST landed while its response was lost, before
+       the in-save repair could run), drop the extras now, keeping
+       the newest — the GET orders created_at desc, so zs[0] is the
+       latest rename. No-op, zero extra calls, when at most one zaat
+       row exists (the normal case). */
+    if(ok){ const zs=(MEMS||[]).filter(function(m){ return m.kind==='zaat'; }); if(zs.length>1) await memDropExtraZaat(zs[0].id); }
+    await memOutboxFlush();
+    if(ok) await bhImportGuestMemories();
   } else MEMS=memLocal();
   refreshMemPrompt(); renderMemories();
 }
@@ -4998,28 +5330,552 @@ async function saveMemory(text, kind){
   kind=['note','zaat','kaam','pasand'].includes(kind)?kind:'note';
   if(!setFlag('memOn',true)){ bhToast('Memory is OFF — turn it on from Settings'); return false; }
   if(isRealUser()){
-    try{ const d=await memApi('POST',{text, kind}); if(d.memory) MEMS.unshift(d.memory); else await loadMemories(); refreshMemPrompt(); renderMemories(); return true; }
-    catch(e){ /* local fallback */ }
+    /* FIX (D3): never POST a second zaat row — memSaveDeduped PATCHes
+       the existing name row instead, and skips an exact duplicate. */
+    try{ const d=await memSaveDeduped(text, kind); if(d.memory){ if(!d.updated && !MEMS.some(function(m){ return String(m.id)===String(d.memory.id); })) MEMS.unshift(d.memory); } refreshMemPrompt(); renderMemories(); return true; }
+    catch(e){
+      /* FIX (D3, lost POST response): the POST may have reached the
+         server while its response was lost — check the server list
+         before queueing. If the row is already there, take it into
+         MEMS and do NOT queue a duplicate; only queue when the row
+         is genuinely missing (or the check itself fails). */
+      try{
+        const d2=await memApi('GET'); const rows=d2.memories||[];
+        if(rows.some(function(m){ return m.kind===kind && memNorm(m.text)===memNorm(text); })){ MEMS=rows; refreshMemPrompt(); renderMemories(); return true; }
+      }catch(e2){}
+      /* WS2: no silent local-only fallback for logged-in users — queue for retry. FIX (D13): record the base row this rename was
+         meant to replace (id + text), so the flush freshness check can
+         tell a genuinely-newer queued rename from a stale one. The
+         base is chain-aware (memQueueBase): if a zaat rename is
+         already queued, the new rename's base is THAT rename — the
+         queue is a sequence, and each rename supersedes the one
+         before it — otherwise it is the current server zaat row. */
+      const _base=(kind==='zaat'?memQueueBase():null);
+      memOutboxAdd({text:text, kind:kind, ts:Date.now(), baseId:(_base&&_base.baseId)||undefined, baseText:(_base&&_base.baseText)||undefined}); if(!saveMemory._toasted){ saveMemory._toasted=true; bhToast('Could not save that memory — I will retry when you are back online'); setTimeout(function(){ saveMemory._toasted=false; },30000); } return false; }
   }
   const a=memLocal(); const item={id:'local-'+Date.now(), text, kind:'note', created_at:new Date().toISOString()}; a.unshift(item); memLocalSave(a); MEMS=a; refreshMemPrompt(); renderMemories(); return true;
 }
+/* WS2: memory outbox (logged-in users only) + guest import. The outbox
+   is scoped per uid (ba_mem_outbox_<uid>) so one user's queued rows can
+   never be flushed into another user's account. */
+function memOutboxKey(){ return baKey(bhCurrentUid(), 'ba_mem_outbox'); }
+function memOutbox(){ try{ return JSON.parse(localStorage.getItem(memOutboxKey())||'[]'); }catch(e){ return []; } }
+function memOutboxSave(a){ try{ localStorage.setItem(memOutboxKey(), JSON.stringify(a)); }catch(e){} }
+function memOutboxAdd(item){
+  const a=memOutbox();
+  if(a.some(function(x){ return x.text===item.text && x.kind===item.kind; })) return;
+  a.push(item); memOutboxSave(a.slice(-50));
+}
+/* FIX (D3/D4/D5): one name row per user, enforced before every POST.
+   memNorm compares memory texts ignoring the "Name: " prefix and case,
+   so "Name: Bilal" and "Bilal" count as the same fact. */
+function memNorm(s){ return String(s||'').toLowerCase().replace(/^name:\s*/,'').trim(); }
+function memServerZaat(){ return (MEMS||[]).find(function(m){ return m.kind==='zaat'; })||null; }
+/* Save one memory without ever creating a second zaat row. Against the
+   last loaded server list (MEMS): an exact duplicate is skipped
+   ({dup:true}); a zaat item while a DIFFERENT zaat row exists PATCHes
+   that row in place (rename) instead of POSTing a new one; otherwise
+   it POSTs. Returns {memory, updated} (updated=true on PATCH).
+   Throws when the server call fails, so the caller can queue/retry.
+   A PATCH that 404s ('memory not found' — the row was deleted
+   elsewhere) falls back to a fresh POST. A PATCH that 405s ('method
+   not allowed' — the live worker predates the PATCH endpoint)
+   falls back to DELETE old + POST new, dropping the old row from
+   MEMS only after the POST succeeds. No memory text is logged. */
+/* FIX (D3): repair — if the loaded list already holds more than one
+   zaat row (a duplicate created before this fix, e.g. by two racing
+   renames), delete every zaat row except keepId, best-effort. A
+   failed DELETE leaves that row in MEMS; the save itself already
+   succeeded, so this never throws. No-op when at most one zaat row
+   exists (the normal case — zero extra calls). */
+async function memDropExtraZaat(keepId){
+  const extras=(MEMS||[]).filter(function(m){ return m.kind==='zaat' && String(m.id)!==String(keepId) && !String(m.id).startsWith('local-'); });
+  for(const row of extras){
+    try{ await memApi('DELETE',null,row.id); MEMS=MEMS.filter(function(m){ return String(m.id)!==String(row.id); }); }catch(e){}
+  }
+}
+/* FIX (D9): belt-and-braces repair after a zaat POST. A racing save
+   (another tab, the server extraction, a pre-fix duplicate) may have
+   created a second zaat row before this POST landed in MEMS, so MEMS
+   alone cannot see it. Re-read the server list and drop any extra
+   zaat row, so the one-name invariant holds even if two saves
+   interleaved. Best-effort — never throws. The GET is retried once
+   after a short pause: an egress burp on this one read used to skip
+   the whole repair and leave the duplicate behind. */
+async function memRepairZaatAfterPost(keepId){
+  try{
+    let d2=null;
+    try{ d2=await memApi('GET'); }
+    catch(e){ await new Promise(function(res){ setTimeout(res,1500); }); d2=await memApi('GET'); }
+    const rows=d2.memories||[];
+    MEMS=rows;
+    await memDropExtraZaat(keepId);
+  }catch(e){}
+}
+/* FIX (D9): serialize memSaveDeduped itself behind one promise chain,
+   so two concurrent deduped saves (bhAutoMem + flush + import) can
+   never interleave on MEMS: each waits for the previous save to
+   settle before it reads the list. Callers still get the real
+   result/error — only the chain is shielded from a rejection, so one
+   failed save never stalls the next. */
+let __bhMemSaveQ=Promise.resolve();
+async function memSaveDeduped(text, kind){
+  const run=__bhMemSaveQ.then(function(){ return memSaveDedupedInner(text, kind); });
+  __bhMemSaveQ=run.catch(function(){});
+  return run;
+}
+async function memSaveDedupedInner(text, kind){
+  const norm=memNorm(text);
+  if((MEMS||[]).some(function(m){ return memNorm(m.text)===norm; })){
+    /* Exact duplicate already on the server — skip the POST. If it
+       is a name, repair the list: keep one zaat row, drop the rest. */
+    if(kind==='zaat'){ const keep=memServerZaat(); if(keep) await memDropExtraZaat(keep.id); }
+    return {dup:true, memory:null};
+  }
+  if(kind==='zaat'){
+    const old=memServerZaat();
+    if(old && !String(old.id).startsWith('local-')){
+      try{
+        const d=await memApi('PATCH',{text:text},old.id);
+        const row=(d&&d.memory)||Object.assign({},old,{text:text});
+        MEMS=(MEMS||[]).map(function(m){ return String(m.id)===String(old.id)?row:m; });
+        await memDropExtraZaat(old.id);
+        return {memory:row, updated:true};
+      }catch(e){
+        const msg=String((e&&e.message)||'');
+        if(/not found/i.test(msg)){
+          /* The old row is gone server-side — a fresh POST is safe. */
+        } else if(/method not allowed/i.test(msg)){
+          /* FIX (D3, pre-deploy): the live worker has no PATCH
+             endpoint yet (it ships with the worker deploy) — rename
+             via POST new + DELETE old instead.
+             FIX (D14): POST the new row BEFORE deleting the old one.
+             The old order (DELETE then POST) left ZERO name rows
+             whenever a burp landed between the two calls, until the
+             next flush. Now a failed POST leaves the old row intact
+             (the caller re-queues the rename), and a failed DELETE
+             is retried once and then repaired by
+             memRepairZaatAfterPost (which re-reads the server list
+             and drops the extra zaat row) — the server never sits at
+             zero name rows during a rename.
+             FIX (D9, round 3 — found by the fix rig's instrumented
+             probe): the POST itself can LAND while its response is
+             lost to an egress burp. The old code threw then, so the
+             DELETE + repair below never ran and the rename left TWO
+             name rows (new + old) with nothing to heal them until
+             the next save. So a throwing POST is reconciled with a
+             GET first: if the new row is already on the server, use
+             it and carry on with the DELETE + repair; only throw
+             (the caller re-queues) when it is genuinely missing. */
+          let d2=null, row2=null;
+          try{
+            d2=await memApi('POST',{text:text, kind:'zaat'});
+            row2=(d2&&d2.memory)||null;
+          }catch(e){
+            let landed=null;
+            try{
+              const d3=await memApi('GET'); const rows3=(d3&&d3.memories)||[];
+              MEMS=rows3;
+              landed=rows3.find(function(m){ return m.kind==='zaat' && memNorm(m.text)===memNorm(text); })||null;
+            }catch(e2){}
+            if(!landed) throw e;
+            row2=landed;
+          }
+          try{ await memApi('DELETE',null,old.id); }catch(e){ try{ await memApi('DELETE',null,old.id); }catch(e2){} }
+          MEMS=(MEMS||[]).filter(function(m){ return String(m.id)!==String(old.id); });
+          if(row2 && row2.id) await memRepairZaatAfterPost(row2.id); /* FIX (D9): repair from the server list, not MEMS alone */
+          return {memory:row2, updated:false};
+        } else throw e;
+      }
+    }
+  }
+  /* FIX (D9, round 3): same lost-POST-response hole as the fallback
+     above — a POST that lands while its response is lost must not
+     abort the repair. Reconcile with a GET: if the row is already on
+     the server, repair from it and report success; only throw (the
+     caller re-queues) when it is genuinely missing. */
+  let d=null, row=null;
+  try{
+    d=await memApi('POST',{text:text, kind:kind});
+    row=(d&&d.memory)||null;
+  }catch(e){
+    let landed=null;
+    try{
+      const d3=await memApi('GET'); const rows3=(d3&&d3.memories)||[];
+      MEMS=rows3;
+      landed=rows3.find(function(m){ return m.kind===kind && memNorm(m.text)===memNorm(text); })||null;
+    }catch(e2){}
+    if(!landed) throw e;
+    row=landed;
+  }
+  /* FIX (D9): a plain POST never repaired duplicates — a second zaat
+     row created by a racing save stayed forever. Re-read the server
+     list and drop any extra zaat row. */
+  if(kind==='zaat' && row && row.id) await memRepairZaatAfterPost(row.id);
+  return {memory:row, updated:false};
+}
+/* FIX (D13): is this queued zaat rename stale — i.e. would flushing
+   it clobber a NEWER name already on the server? A rename that was
+   queued (offline, or its POST response lost to a burp) can sit in
+   the outbox while a newer rename lands directly; the next flush
+   used to apply it unconditionally. `snapRows` is the server list
+   as of the START of this flush (the flush passes one frozen copy
+   for the whole queue — see memOutboxFlush): every queued rename
+   is judged against that snapshot, NOT against the row as modified
+   by earlier items in the same flush. That matters because the
+   outbox is a SEQUENCE: Beta, Gamma and Delta can all be queued
+   against the same base (Alpha), and each supersedes the one before
+   it — judging Gamma against Beta (just applied by this flush)
+   would wrongly drop it. If no snapshot is given (direct call),
+   a fresh GET is loaded instead. RULE, in order (all comparisons
+   on normalised text, ignoring the "Name: " prefix and case):
+   1. No server zaat row in the snapshot -> not stale, apply.
+   2. Any snapshot zaat row already has the queued text -> stale
+      (duplicate): drop it, do not re-POST.
+   3. The queued item carries baseText (the name it was meant to
+      replace — recorded when it was queued, chain-aware: the
+      previous queued rename, else the server row at queue time):
+      apply ONLY while the snapshot row's text IS that base text.
+      A newer rename changes the text (PATCH, same id) or replaces
+      the row (DELETE+POST, new id) — either way the base no longer
+      matches and the queued rename is stale. This check is
+      clock-independent, so it also holds post-deploy when PATCH
+      leaves created_at unchanged. (baseId is recorded alongside
+      for debugging but is NOT compared: a row re-created with the
+      same text is the same name.)
+   4. No base info (legacy/planted item): compare timestamps. The
+      server row's time is updated_at, else created_at; the queued
+      item's time is its ts. Drop iff the server row is STRICTLY
+      newer. An EQUAL timestamp is a tie, not evidence of staleness
+      — apply it. A missing/unparseable timestamp on either side
+      cannot prove the queued item postdates the server row, so the
+      item is dropped rather than risking a newer name. (Timestamps
+      assume client/server clocks are roughly in sync; the base
+      check in step 3 does not depend on clocks at all.)
+   5. If the freshness GET itself fails (burp), fail OPEN: return
+      false and apply the rename as before — never lose a rename
+      because of a read burp. memSaveDeduped still dedupes it.
+   Residual: a rename queued, then the user directly renames away
+   AND BACK to the base text while it sits queued, would still
+   apply (base matches again) — vanishingly contrived, accepted. */
+async function memOutboxZaatStale(item, snapRows){
+  let rows=null;
+  if(Array.isArray(snapRows)){ rows=snapRows; }
+  else{
+    try{
+      const d=await memApi('GET'); rows=(d&&d.memories)||[];
+      MEMS=rows;
+    }catch(e){ return false; }
+  }
+  try{
+    const zaats=rows.filter(function(m){ return m.kind==='zaat'; });
+    if(!zaats.length) return false;
+    if(zaats.some(function(m){ return memNorm(m.text)===memNorm(item.text); })) return true;
+    const server=zaats[0]; /* the GET orders created_at desc, so this is the newest zaat row */
+    if(item.baseText){
+      return memNorm(server.text)!==memNorm(item.baseText);
+    }
+    const serverTs=Date.parse(server.updated_at||server.created_at||'');
+    const qTs=(typeof item.ts==='number'?item.ts:Date.parse(item.ts||''));
+    if(!serverTs || !qTs) return true;
+    return serverTs>qTs;
+  }catch(e){ return false; }
+}
+/* FIX (D13): the base for a queued zaat rename — the name it
+   replaces. Chain-aware: if a zaat rename is already queued, the
+   new rename replaces THAT one (the queue is a sequence); else it
+   replaces the current server zaat row (MEMS). */
+function memQueueBase(){
+  const q=memOutbox().filter(function(x){ return x.kind==='zaat'; });
+  const tail=q.length?q[q.length-1]:null;
+  if(tail) return {baseId:tail.baseId||undefined, baseText:tail.text||undefined};
+  const s=memServerZaat();
+  return {baseId:(s&&s.id)||undefined, baseText:(s&&s.text)||undefined};
+}
+let __bhMemOutboxFlushP=null;
+async function memOutboxFlush(){
+  if(!isRealUser()) return;
+  /* FIX (D2): a single in-flight flush — concurrent callers (the
+     `online` event + loadMemories, or two flushes at once) await the
+     SAME promise instead of each re-POSTing the same items. */
+  if(__bhMemOutboxFlushP) return __bhMemOutboxFlushP;
+  __bhMemOutboxFlushP=(async()=>{
+    /* FIX (D2/D3): claim-then-post — each item is removed from the
+       outbox BEFORE its POST, and re-queued at the front only if the
+       POST fails. A second flush can therefore never see (and
+       re-POST) an item the first flush already claimed. Items the
+       server already has are dropped, never re-POSTed. */
+    /* FIX (D13): snapshot the server list ONCE at the start of this
+       flush (and heal any extra zaat rows, keeping the newest — the
+       same safety net as loadMemories). Every queued zaat rename in
+       this flush is judged against this ONE frozen snapshot, not
+       against the row as modified by earlier items in the same
+       flush: the outbox is a sequence, and later renames in it
+       supersede earlier ones. If this GET fails (burp), snap is
+       null and each item falls back to its own fresh GET. */
+    let snap=null;
+    try{ const d0=await memApi('GET'); snap=(d0&&d0.memories)||[]; MEMS=snap; const zs=snap.filter(function(m){ return m.kind==='zaat'; }); if(zs.length>1) await memDropExtraZaat(zs[0].id); snap=(MEMS||[]).slice(); }catch(e){ snap=null; }
+    try{
+      for(;;){
+        const a=memOutbox(); if(!a.length) break;
+        const item=a[0];
+        memOutboxSave(a.slice(1)); /* claim */
+        /* FIX (D13): before applying a queued zaat rename, check it
+           is not stale — a newer name may already be on the server
+           (see memOutboxZaatStale, judged against the flush-start
+           snapshot). A stale item is dropped, never applied; it was
+           already claimed out of the outbox above. */
+        if(item.kind==='zaat' && await memOutboxZaatStale(item, snap)) continue;
+        try{
+          const d=await memSaveDeduped(item.text, item.kind);
+          if(d.memory && !d.updated && !MEMS.some(function(m){ return String(m.id)===String(d.memory.id); })) MEMS.unshift(d.memory);
+        }catch(e){
+          /* FIX (D3, lost POST response): the POST may have landed
+             while its response was lost — check the server list
+             before re-queueing. If the row is already there, take
+             the server list into MEMS and drop the item, never
+             re-POST it; only re-queue when it is genuinely missing. */
+          let landed=false;
+          try{
+            const d2=await memApi('GET'); const rows=d2.memories||[];
+            if(rows.some(function(m){ return m.kind===item.kind && memNorm(m.text)===memNorm(item.text); })){ MEMS=rows; landed=true; }
+          }catch(e2){}
+          if(landed) continue;
+          const cur=memOutbox(); cur.unshift(item); memOutboxSave(cur); /* re-queue on failure */
+          break;
+        }
+      }
+    }finally{
+      refreshMemPrompt(); renderMemories();
+    }
+  })();
+  try{ await __bhMemOutboxFlushP; }
+  finally{ __bhMemOutboxFlushP=null; }
+}
+/* WS2: guest -> login — import guest memories into the account once
+   (dedupe on normalized text; a 'Name: ...' guest row becomes kind
+   'zaat'). The guest key is cleared only after a clean import, so a
+   failed import retries on the next login. */
+async function bhImportGuestMemories(){
+  if(!isRealUser()) return;
+  const g=memLocal(); if(!g.length) return;
+  let imported=0, failed=false;
+  for(const row of g){
+    const text=String(row.text||'').trim(); if(!text) continue;
+    const kind=/^name:\s*/i.test(text)?'zaat':(['note','zaat','kaam','pasand'].indexOf(row.kind)>=0?row.kind:'note');
+    /* FIX (D4): an imported "Name: ..." is a RENAME when the account
+       already has a zaat row — memSaveDeduped PATCHes that row in
+       place instead of POSTing a second name row. An exact duplicate
+       is skipped, never re-POSTed. */
+    try{ const d=await memSaveDeduped(text.slice(0,300), kind); if(d.memory && !d.updated && !MEMS.some(function(m){ return String(m.id)===String(d.memory.id); })) MEMS.unshift(d.memory); imported++; }
+    catch(e){ failed=true; break; }
+  }
+  if(!failed){ memLocalSave([]); if(imported) bhToast('Your guest memories were saved to your account'); }
+  refreshMemPrompt(); renderMemories();
+}
+window.addEventListener('online', function(){ if(isRealUser()) memOutboxFlush(); });
+/* WS2: the account name the AI should use — Firebase displayName first,
+   then the server profile name (web_users.name via /api/profile). Used
+   by buildPrompt (bh-app.js) and the live-call sysPrompt below. */
+window.bhAccountName=function(){
+  try{
+    const u=(typeof state!=='undefined'&&state.user)||{};
+    let n=(u.displayName||'').trim();
+    if(!n||/^guest/i.test(n)){ const pf=window.__pfServer||{}; n=(pf.name||'').trim(); }
+    if(!n||/^guest/i.test(n)) return '';
+    return n;
+  }catch(e){ return ''; }
+};
+/* WS2: name extraction — same pattern list as the worker ws2ExtractName,
+   so client and server agree. "I am"/"I'm"/"Call me" need a capitalised
+   name in the original text, so "I am happy" / "I am a student" never
+   match (states/professions, not names). */
+window.bhExtractName=function(text){
+  const s=String(text||'').replace(/\s+/g,' ').trim();
+  const clean=function(n){
+    let x=String(n||'').trim().replace(/[.,!?;:'"]+$/,'').trim().replace(/\s+(hai|is|please|and|aur)$/i,'').trim().replace(/\s+/g,' ');
+    if(!x||x.length>40||/\d/.test(x)||!/^[A-Za-z]/.test(x)) return null;
+    const stop=['happy','sad','tired','fine','ok','okay','good','great','busy','free','here','there','sorry','sure','ready','done','nahi','nahin','no','not','kya','pata','unknown'];
+    if(stop.indexOf(x.toLowerCase())>=0) return null;
+    const first=x.split(' ')[0].toLowerCase();
+    if(['not','no','nahi','nahin','unknown','kya','pata'].indexOf(first)>=0) return null; /* e.g. 'My name is not important' */
+    return x;
+  };
+  /* FIX (D11): stop a greedy name capture at a sentence boundary —
+     same rules as the worker ws2CutNameAtBoundary, so client and
+     server keep agreeing. "My name is John. I live in Karachi"
+     captured as "John. I live in Karachi" before; now it cuts at
+     the first '.', '!' or '?' followed by a space, or at a ',' / ';'
+     followed by a space and a capital letter. A period after a
+     single capital letter ("J. R. Tolkien") or a known abbreviation
+     ("Mr.", "Dr.", "St.") is not a boundary. */
+  const cutNameAtBoundary=function(raw){
+    for(let i=0;i<raw.length;i++){
+      const ch=raw[i];
+      if(ch==='.'||ch==='!'||ch==='?'){
+        const nxt=raw[i+1];
+        if(nxt===' '||nxt==='\n'||nxt===undefined){
+          let j=i-1; while(j>=0 && /[A-Za-z]/.test(raw[j])) j--;
+          const word=raw.slice(j+1,i);
+          if(word.length===1 && /^[A-Z]/.test(word)) continue;
+          if(/^(Mr|Mrs|Ms|Dr|St|Jr|Sr|Prof)$/.test(word)) continue;
+          return raw.slice(0,i).trim();
+        }
+      }
+      if(ch===','||ch===';'){
+        const nxt=raw[i+1];
+        if(nxt===' '){
+          const after=raw.slice(i+2).trim();
+          if(after && /^[A-Z]/.test(after)) return raw.slice(0,i).trim();
+        }
+      }
+    }
+    return raw;
+  };
+  /* FIX (D8b, found by the fix rig): the capture class has no digits,
+     so "Fix2" captures as "Fix" — a severed fragment of a longer
+     token. If the name token continues with a digit/underscore right
+     after the capture, the name is incomplete: discard it rather than
+     saving the fragment (names with digits are rejected by design). */
+  const ok=function(m){
+    if(!m) return null;
+    const start=m.index+m[0].lastIndexOf(m[1]);
+    const cut=cutNameAtBoundary(m[1]);
+    const e=start+cut.length;
+    const nx=s[e];
+    if(nx && /[0-9_]/.test(nx)) return null;
+    return clean(cut);
+  };
+  let m;
+  m=s.match(/mera\s+naam\s+([A-Za-z][A-Za-z .'-]{1,39})/i); if(m){ const n=ok(m); if(n) return n; }
+  m=s.match(/my\s+name\s+is\s+([A-Za-z][A-Za-z .'-]{1,39})/i); if(m){ const n=ok(m); if(n) return n; }
+  m=s.match(/my\s+name's\s+([A-Za-z][A-Za-z .'-]{1,39})/i); if(m){ const n=ok(m); if(n) return n; }
+  m=s.match(/\b[Cc]all\s+me\s+([A-Z][A-Za-z .'-]{1,39})/); /* capitalised name required: 'call me later' must not match */ if(m){ const n=ok(m); if(n) return n; }
+  m=s.match(/\b[Mm]ujhe\s+([A-Z][A-Za-z .'-]{1,39}?)\s+[Kk]ehte\s+[Hh]ain/); if(m){ const n=ok(m); if(n) return n; }
+  m=s.match(/\b[Nn]aam\s+([A-Z][A-Za-z .'-]{1,39}?)\s+[Hh]ai\b/); if(m){ const n=ok(m); if(n) return n; }
+  m=s.match(/\bI\s+am\s+([A-Z][A-Za-z .'-]{1,39})/); if(m){ const n=ok(m); if(n) return n; }
+  m=s.match(/\bI'm\s+([A-Z][A-Za-z .'-]{1,39})/); if(m){ const n=ok(m); if(n) return n; }
+  return null;
+};
 /* Dil-wala auto-yaad: user apne baare mein kuch bataye to khud memory ban jaye — bar bar batana na pare */
+/* FIX (D3): serialize bhAutoMem — it is called fire-and-forget (from
+   send(), live-call turns, tests), and concurrent invocations raced
+   on MEMS: two renames both read the old name row, both DELETE+POST,
+   and two zaat rows were created 1 s apart. Each call now waits for
+   the previous one to finish before it reads MEMS.
+   FIX (D9): the chain alone was NOT enough — saveMemory was called
+   fire-and-forget inside it, so the next invocation read MEMS before
+   the previous save had landed and POSTed a second zaat row (two
+   back-to-back renames = two rows, 9/9 polls). Both saveMemory calls
+   below are now awaited: the next invocation cannot start until the
+   save (POST/PATCH + MEMS update) has fully landed. */
+/* FIX (D11): the fact after the name sentence in the same message.
+   bhAutoMemRemainder returns the text after the name sentence: it
+   scans from the end of the name for the first sentence boundary
+   (. ! ? , ;) that is not an initial/abbreviation ("J." / "St."),
+   and returns what follows. bhAutoMemSaveFact saves the first fact
+   sentence of that remainder (e.g. "I live in Karachi") as its own
+   row, so "My name is John. I live in Karachi" saves BOTH the name
+   and the fact — the name branch used to return before the fact
+   branch, and the fact was lost. */
+function bhAutoMemRemainder(text, nm){
+  const t=String(text||'');
+  let from=t.indexOf(nm);
+  if(from<0) return '';
+  from=from+nm.length;
+  for(let i=from;i<t.length;i++){
+    const ch=t[i];
+    if(ch==='.'||ch==='!'||ch==='?'||ch===','||ch===';'){
+      if(ch==='.'||ch==='!'||ch==='?'){
+        let j=i-1; while(j>=0 && /[A-Za-z]/.test(t[j])) j--;
+        const word=t.slice(j+1,i);
+        if(word.length===1 && /^[A-Z]/.test(word)) continue;
+        if(/^(Mr|Mrs|Ms|Dr|St|Jr|Sr|Prof)$/.test(word)) continue;
+      }
+      return t.slice(i+1).trim();
+    }
+  }
+  return '';
+}
+async function bhAutoMemSaveFact(text, nm){
+  try{
+    const rem=bhAutoMemRemainder(text, nm);
+    if(!rem || rem.length<8) return;
+    const low=rem.toLowerCase();
+    if(!__bhFactPats.some(function(p){ return p.test(low); })) return;
+    let fact=rem;
+    const end=rem.search(/[.!?]/);
+    if(end>=0) fact=rem.slice(0,end+1).trim();
+    if(!fact || fact.length<8 || fact.length>300) return;
+    if((MEMS||[]).some(function(m){ return (m.text||'').toLowerCase()===fact.toLowerCase(); })) return;
+    await saveMemory(fact);
+  }catch(e){}
+}
+/* FIX (D6): the generic fact patterns, shared by bhAutoMem and
+   bhAutoMemSaveFact above. Name phrasings are handled ONLY by the
+   bhExtractName branch — when no name is extracted (e.g. "Call me
+   later") the whole sentence must never be saved as a note row. */
+const __bhFactPats=[/i live in/,/main .{2,40}reht/,/meri pasand/,/mujhe .{2,50}pasand/,/i (really )?(like|love|enjoy) /,/mera (gaon|sheher|city|mohalla)/,/meri (nokri|job)/,/mera (kaam|business|dukaan|dokan)/,/main .{2,30}(student|parhta|parhti)/,/i am an? /,/i'm an? /,/mere (walid|walida|abu|ammi|ami|bhai|behen|dost)/,/my (father|mother|brother|sister|friend|family)/,/yaad rakho/,/remember (that|this|my)/,/meri (birthday|saalgirah)/,/my birthday/,/mera (exam|paper|test|interview)/,/meri (pareshani|takleef|bimari|tabiyat)/,/main .{2,30}(udaas|pareshan|khush) (hoon|hu)/];
+let __bhAutoMemQ=Promise.resolve();
 window.bhAutoMem=function(text){
+  __bhAutoMemQ=__bhAutoMemQ.then(async()=>{
   try{
     if(typeof saveMemory!=='function'||typeof MEMS==='undefined') return;
     if(!setFlag('memOn',true)) return;
     const t=String(text||'').replace(/\s+/g,' ').trim(); if(t.length<8||t.length>300) return;
     if(window.bhLearnStyle) bhLearnStyle(t);
     const low=t.toLowerCase();
-    const pats=[/mera naam/,/my name is/,/i live in/,/main .{2,40}reht/,/meri pasand/,/mujhe .{2,50}pasand/,/i (really )?(like|love|enjoy) /,/mera (gaon|sheher|city|mohalla)/,/meri (nokri|job)/,/mera (kaam|business|dukaan|dokan)/,/main .{2,30}(student|parhta|parhti)/,/i am an? /,/i'm an? /,/mere (walid|walida|abu|ammi|ami|bhai|behen|dost)/,/my (father|mother|brother|sister|friend|family)/,/yaad rakho/,/remember (that|this|my)/,/meri (birthday|saalgirah)/,/my birthday/,/mera (exam|paper|test|interview)/,/meri (pareshani|takleef|bimari|tabiyat)/,/main .{2,30}(udaas|pareshan|khush) (hoon|hu)/];
+    /* WS2: a name is a first-class fact (kind:'zaat', "Name: <name>") —
+       never the whole sentence. The server extraction is the authority;
+       this is the optimistic fast path. One name row per user. */
+    const nm=window.bhExtractName?window.bhExtractName(t):null;
+    if(nm){
+      const zaat=(MEMS||[]).filter(function(m){ return m.kind==='zaat'; });
+      const sameName=zaat.some(function(m){ return memNorm(m.text)===memNorm(nm); });
+      if(!sameName){
+        if(zaat.length){
+          const old=zaat[0];
+          if(isRealUser() && !String(old.id).startsWith('local-')){
+            /* FIX (D14): do NOT DELETE the old name row here.
+               memSaveDeduped (called by saveMemory below) owns the
+               rename — PATCH in place, or POST-new-then-DELETE-old
+               pre-deploy — so the server never sits at zero name
+               rows while the new name is in flight. If the save
+               fails (offline), saveMemory itself keeps the old row
+               in MEMS, queues the rename (with its base row, for
+               the D13 freshness check) and shows the retry toast —
+               the same outcome the old DELETE-first + queue branch
+               gave (D5), without the zero-row window. */
+          }
+          else { memLocalSave(memLocal().filter(function(m){ return String(m.id)!==String(old.id); })); MEMS=MEMS.filter(function(m){ return String(m.id)!==String(old.id); }); }
+        }
+        await saveMemory('Name: '+nm, 'zaat'); /* FIX (D9): awaited — the chain must cover the whole save, not just the call */
+      }
+      /* FIX (D11): also save the fact from the rest of the message
+         ("I live in Karachi" in "My name is John. I live in
+         Karachi"), as its own row — even when the name was already
+         known, a new fact in the same message still counts. */
+      await bhAutoMemSaveFact(t, nm);
+      return;
+    }
+    /* FIX (D6): name phrasings are handled ONLY by the bhExtractName
+       branch above. The generic list (__bhFactPats, defined above
+       the chain) must not contain them: when no name is extracted
+       (e.g. "Call me later") the whole sentence was saved as a
+       kind:'note' row. Removed: /mera naam/, /my name is/,
+       /my name's/, /call me /, /mujhe ... kehte hain/,
+       /naam ... hai/. */
+    const pats=__bhFactPats;
     if(!pats.some(p=>p.test(low))) return;
     if(MEMS.some(m=>(m.text||'').toLowerCase()===low)) return;
-    saveMemory(t);
+    await saveMemory(t); /* FIX (D9): awaited — same reason as the name branch above */
   }catch(e){}
+  });
+  return __bhAutoMemQ;
 };
 
 /* ===== Andaz Seekho (v7.6): baat-cheet ke andaz + maqsad ko seekhna, usi hisab se chalna, aur yaad rakhna ===== */
-window.__styleProf=function(){ try{ return JSON.parse(localStorage.getItem('ba_style_v1')||'null'); }catch(e){ return null; } };
+window.__styleProf=function(){ try{ return JSON.parse(localStorage.getItem(baKey(bhCurrentUid(),'ba_style_v1'))||'null'); }catch(e){ return null; } };
 window.__styleSummary=function(P){
   if(!P||P.n<3) return '';
   const sc=[['Urdu script',P.ur||0],['Roman Urdu',P.ru||0],['English',P.en||0]].sort((a,b)=>b[1]-a[1]);
@@ -5043,17 +5899,15 @@ window.bhLearnStyle=function(text){
     P.emoji+=(t.match(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu)||[]).length;
     const TOPICS={coding:/(code|coding|function|error|bug|website|app bana|html|css|javascript|python|api|github|deploy|program)/i,study:/(exam|paper|parhai|chapter|question|sawal|jawab|math|physics|chemistry|biology|board|quiz|homework)/i,business:/(business|dukaan|shop|client|paisa|paise|money|order|sale|bech|kharid|customer|marketing|youtube|channel|video bana)/i,islam:/(namaz|allah|quran|hadith|dua|masjid|roza|islam|deen)/i,mood:/(udaas|pareshan|khush|gussa|thak gaya|akela|bore|tension|rona)/i,ghar:/(ghar|ammi|abu|walid|walida|behen|family|shaadi)/i};
     for(const k in TOPICS){ if(TOPICS[k].test(low)){ P.topics[k]=(P.topics[k]||0)+1; P.last=k; } }
-    localStorage.setItem('ba_style_v1', JSON.stringify(P));
+    localStorage.setItem(baKey(bhCurrentUid(),'ba_style_v1'), JSON.stringify(P));
     window.refreshStylePrompt();
-    const today=new Date().toDateString();
-    if(P.n>=5 && localStorage.getItem('ba_style_saved')!==today && typeof saveMemory==='function' && typeof MEMS!=='undefined'){
-      const sum=window.__styleSummary(P);
-      if(sum){ const full='Andaz: '+sum; if(!MEMS.some(m=>(m.text||'')===full)){ localStorage.setItem('ba_style_saved', today); saveMemory(full); } }
-    }
+    /* WS2: the style summary is NEVER saved as a memory row — it lives in
+       ba_style_v1 (local, per-uid) + __bhStylePrompt only, so it cannot
+       occupy one of the 20 memory rows joined into every prompt. */
     if(window.renderStyleCard) renderStyleCard();
   }catch(e){}
 };
-window.resetStyle=function(){ try{ localStorage.removeItem('ba_style_v1'); localStorage.removeItem('ba_style_saved'); }catch(e){} window.__bhStylePrompt=''; if(window.renderStyleCard) renderStyleCard(); if(window.bhToast) bhToast('Style reset — I will learn from the start again'); };
+window.resetStyle=function(){ try{ localStorage.removeItem(baKey(bhCurrentUid(),'ba_style_v1')); localStorage.removeItem(baKey(bhCurrentUid(),'ba_style_saved')); localStorage.removeItem('ba_style_v1'); localStorage.removeItem('ba_style_saved'); }catch(e){} window.__bhStylePrompt=''; if(window.renderStyleCard) renderStyleCard(); if(window.bhToast) bhToast('Style reset — I will learn from the start again'); };
 window.renderStyleCard=function(){
   const el=document.getElementById('styleCardBody'); if(!el) return;
   const P=window.__styleProf(); const sum=window.__styleSummary(P);
@@ -5099,7 +5953,7 @@ function exportMemories(){
 function forgetAllMemories(){
   if(!MEMS.length){ bhToast('No memories yet'); return; }
   if(!confirm('Should BADSHAH forget all memories? They will not come back.')) return;
-  const ids=MEMS.map(m=>m.id); MEMS=[]; memLocalSave([]);
+  const ids=MEMS.map(m=>m.id); MEMS=[]; memLocalSave([]); memOutboxSave([]); /* WS2: queued (unsent) memories are forgotten too; server rows are deleted below */
   ids.forEach(id=>{ if(isRealUser() && !String(id).startsWith('local-')) memApi('DELETE',null,id).catch(()=>{}); });
   refreshMemPrompt(); renderMemories(); bhToast(window.uiStr?window.uiStr('memsDeletedT'):'All memories deleted');
 }
@@ -5857,9 +6711,9 @@ window.applyAvatar();
 window.renderAvatars();
 
 /* ===== v7.6: Call par Agent Computer on/off ===== */
-window.agentCallRefresh=async function(){ const b=$('btnAgentCall'); if(!b||typeof agFetch!=='function') return; const s=await agFetch('/api/agent/status'); let on=false; if(s&&s.codespace&&s.codespace.found){ on=s.codespace.state==='Available'; b.textContent='🖥️ Agent Computer: '+(on?'🟢 On — tap to stop':'⚪ Off — tap to start'); } else if(s&&s.configured===false){ b.textContent='🖥️ Agent Computer: setup remaining'; } else { b.textContent='🖥️ Agent Computer: —'; } b.dataset.on=on?'1':''; };
+window.agentCallRefresh=async function(){ const b=$('btnAgentCall'); if(!b||typeof agFetch!=='function') return; const s=await agFetch('/api/agent/status'); let on=false, label='Agent Computer: —'; if(s&&s.codespace&&s.codespace.found){ on=s.codespace.state==='Available'; label='Agent Computer: '+(on?'On — tap to stop':'Off — tap to start'); } else if(s&&s.configured===false){ label='Agent Computer: setup remaining'; } b.innerHTML='<span data-ic="cpu"></span> '+label; if(window.fillIcons) fillIcons(b); b.dataset.on=on?'1':''; };
 (function(){ const b=$('btnAgentCall'); if(!b) return;
-  b.onclick=async()=>{ if(typeof agFetch!=='function') return; if(b.dataset.on){ b.textContent='🖥️ Turning off…'; await agFetch('/api/agent/stop',{method:'POST'}); if(window.bhToast) bhToast('Agent Computer turned off'); } else { b.textContent='🖥️ Starting…'; await agFetch('/api/agent/start',{method:'POST'}); if(window.bhToast) bhToast('Agent Computer is starting — ready in 1-2 minutes'); } setTimeout(window.agentCallRefresh, 2500); };
+  b.onclick=async()=>{ if(typeof agFetch!=='function') return; if(b.dataset.on){ b.innerHTML='<span data-ic="cpu"></span> Turning off…'; if(window.fillIcons) fillIcons(b); await agFetch('/api/agent/stop',{method:'POST'}); if(window.bhToast) bhToast('Agent Computer turned off'); } else { b.innerHTML='<span data-ic="cpu"></span> Starting…'; if(window.fillIcons) fillIcons(b); await agFetch('/api/agent/start',{method:'POST'}); if(window.bhToast) bhToast('Agent Computer is starting — ready in 1-2 minutes'); } setTimeout(window.agentCallRefresh, 2500); };
   setInterval(()=>{ const v=$('callView'); if(v&&!v.classList.contains('hidden')) window.agentCallRefresh(); }, 20000);
 })();
 
@@ -5993,8 +6847,8 @@ function renderHelp(){ const box = document.getElementById('helpList'); if(!box)
 function applyContentLang(){ const L = I18N_TXT[contentLang()] || I18N_TXT.en; document.querySelectorAll('[data-i18n]').forEach(function(el){ const k = el.getAttribute('data-i18n'); if(L[k]) el.textContent = L[k]; }); renderHelp(); document.querySelectorAll('.clang-btn').forEach(function(b){ b.classList.toggle('on', b.getAttribute('data-cl') === contentLang()); }); const dir = contentLang() === 'ur' ? 'rtl' : 'ltr'; ['v-terms','v-help','v-agent'].forEach(function(id){ const v = document.getElementById(id); if(v) v.setAttribute('dir', dir); }); try{ applyUiLang(); }catch(e){} }
 window.setContentLang = function(l){ try{ localStorage.setItem('ba_clang', l); }catch(e){} applyContentLang(); };
 (function(){ var b=document.getElementById('btnLangTop'); if(!b) return;
-  var LBL={en:'🌐 EN', ru:'🌐 Roman', ur:'🌐 اردو'};
-  function sync(){ try{ b.textContent=LBL[contentLang()]||LBL.en; }catch(e){} }
+  var LBL={en:'EN', ru:'Roman', ur:'اردو'};
+  function sync(){ try{ b.innerHTML='<span data-ic="globe"></span> '+(LBL[contentLang()]||LBL.en); if(window.fillIcons) fillIcons(b); }catch(e){} }
   b.addEventListener('click', function(){ var order=['en','ru','ur']; var cur='en'; try{ cur=contentLang(); }catch(e){} var nx=order[(order.indexOf(cur)+1)%3]; window.setContentLang(nx); sync(); if(typeof toast==='function') toast(nx==='en'?'Language: English':(nx==='ru'?'Language: Roman Urdu':'Language: Urdu')); });
   sync();
 })();
@@ -6293,6 +7147,10 @@ window.asstRequest=function(){ if(window.BadshahBridge && BadshahBridge.requestA
 /* v7.3: app khulne par RGB roshni ka welcome chakar (call par ho to rehta hai) */
 window.addEventListener('load',()=>{ setTimeout(()=>{ const rf=$('rgbFrame'); if(!rf) return; rf.classList.add('on'); setTimeout(()=>{ if(!(typeof call!=='undefined'&&call.on)) rf.classList.remove('on'); },2600); },350); });
 (function(){ const _prevLogin=window.__bhOnLogin; window.__bhOnLogin=function(){ if(_prevLogin) try{ _prevLogin(); }catch(e){} fillAccount(); fillKeysPage(); loadMemories(); }; })();
+/* WS2: after login, pull the server chat history (033) and merge it into
+   the local chats; unsynced local chats upload in the background.
+   Guests never reach this (bhLoadChatHistory is a no-op without a login). */
+(function(){ const _prevLogin2=window.__bhOnLogin; window.__bhOnLogin=function(){ if(_prevLogin2) try{ _prevLogin2(); }catch(e){} if(typeof bhLoadChatHistory==='function') bhLoadChatHistory(); }; })();
 /* ================= v7.9.0 Wave 1 — FEATURE UI (UI team) =================
    Routes used (Worker team, harness-tested 69/69 — see work/wave1/worker/):
    POST /api/voiceprint/enroll {embedding_hash, model_version}
@@ -8040,15 +8898,18 @@ function isBasHogayaText(t){
   if(/\bbas\s+(hogaya|ho\s*gaya|hoga?ya|karo|kar do|hogya)\b/.test(s)) return true;
   if(/\bbas\s+kafi\s+hai\b/.test(s)) return true;
   if(/\b(bas|kafi)\s+(hai|hogaya|ho\s*gaya)\b/.test(s) && /\b(call|baat|kaam)\b/.test(s)) return true;
-  if(/^\s*bas\s*$/.test(s.trim())) return true;
+  /* WS6 F6: bare "bas" alone NEVER ends a call — it is an everyday filler ("bas, aur suno…")
+     and a mis-transcribed fragment used to end the call 900ms later with no confirmation. */
   return false;
 }
 function w2BasHogaya(src){
   if(!call.on) return;
-  try{ callStatus('Done — the call is ending…'); }catch(e){}
-  const cs=$('ctlStatus'); if(cs) cs.textContent='Done — call ended';
-  setTimeout(()=>{ try{ if(call.on) closeCall(); }catch(e){} }, 900);
-  try{ bhToast('Done — anything else?'); }catch(e){}
+  const cs=$('ctlStatus'); if(cs) cs.textContent='Done — ending the call…';
+  if(typeof scheduleCallEnd==='function') scheduleCallEnd('bas-hogaya', src||''); /* WS6 F6: 3s grace + Undo, not a silent 900ms close */
+  else setTimeout(()=>{ try{ if(call.on) closeCall(); }catch(e){} }, 900);
+  /* FIX D8 (QA): the "Done" toast fired while the 3s grace was still pending and
+     Undo was on screen — toast only once the grace has actually ended the call. */
+  setTimeout(()=>{ try{ if(!call.on && window.bhToast) bhToast('Done — anything else?'); }catch(e){} }, 3100);
 }
 /* ---- /api/device command vocabulary (#11/#12/#13 — worker dumb queue rehti hai) ---- */
 const W2_DEVICE_VERBS=['type','send','read-screen','tap','tap-xy','swipe','scroll','back','home','form-fill','form-submit','press-send','open-app'];

@@ -31,7 +31,7 @@
     if(!m||!m.enabled||isAdmin) return;
     var d=document.createElement('div'); d.id='bhMaint';
     d.style.cssText='position:fixed;inset:0;z-index:2147483600;display:grid;place-items:center;padding:24px;background:radial-gradient(120% 90% at 50% 0%,#2A0A0A,#060202);color:#FBF5F1;font-family:Inter,system-ui,sans-serif;text-align:center';
-    d.innerHTML='<div style="max-width:460px"><img src="'+(location.pathname.indexOf('/admin')===0?'../':'')+'assets/badshah-hero-red.webp" alt="" style="width:132px;height:132px;border-radius:30px;box-shadow:0 0 60px rgba(243,18,46,.45)"><h1 style="font:700 28px \'Space Grotesk\',Inter,sans-serif;margin-top:22px">🛠️ Maintenance</h1><p style="margin-top:12px;line-height:1.7;color:#B39E97;font-size:16px"></p></div>';
+    d.innerHTML='<div style="max-width:460px"><img src="'+(location.pathname.indexOf('/admin')===0?'../':'')+'assets/badshah-hero-red.webp" alt="" style="width:132px;height:132px;border-radius:30px;box-shadow:0 0 60px rgba(243,18,46,.45)"><h1 style="font:700 28px Inter,sans-serif;margin-top:22px">🛠️ Maintenance</h1><p style="margin-top:12px;line-height:1.7;color:#B39E97;font-size:16px"></p></div>'; /* WS4 FIX (2026-11-30, D4): was 'Space Grotesk',Inter — the only Space Grotesk use in the shell, and Google Fonts is gone, so it always fell back to Inter anyway. Inter outright: same rendered result, no dead family name. */
     d.querySelector('p').textContent=m.message||'BADSHAH AI ko behtar bana rahe hain — thodi dair mein wapas aao.';
     document.body.appendChild(d);
   }
@@ -59,6 +59,11 @@
   var sid=SS('bh_sid'), started=!!sid; if(!sid){ sid=rid(); SS('bh_sid',sid); }
   var n=parseInt(SS('bh_n')||'0',10), user={};
   function send(type,extra){
+    /* WS4 FIX (2026-11-30, D5): never fire analytics while offline — every
+       beacon/fetch failed (58× /api/track in QA's runs) and only spammed the
+       console. Analytics events are ephemeral; dropping them offline loses
+       nothing the app needs, and nothing is queued. */
+    if(!navigator.onLine) return;
     var b=Object.assign({sid:sid,vid:vid,type:type,path:location.pathname+(location.hash&&location.pathname==='/app.html'?'':''),title:document.title,n:n},user,extra||{});
     var s=JSON.stringify(b);
     try{ if(navigator.sendBeacon && navigator.sendBeacon('/api/track',s)) return; }catch(e){}

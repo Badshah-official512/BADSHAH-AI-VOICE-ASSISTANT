@@ -27,6 +27,8 @@
 //   POST /api/profile {phone?, about?}   save my phone / about (partial update) — migration 031
 //   GET  /api/referral                  my referral code + link + join count — migration 031
 //   POST /api/referral/attribute {code} record a join via a code — migration 031
+//   POST /api/pairing/create             new 6-digit pairing code for the signed-in user — migration 032
+//   POST /api/pairing/claim {code, computer_name}  claim a code (future desktop agent; code is the credential) — migration 032
 //   POST /api/tts {text, voice}         ElevenLabs TTS via pooled key → audio/mpeg
 //   POST /admin-api/<action>            Admin gateway (x-admin-password header)
 
@@ -163,7 +165,7 @@ async function touchKey(env, row) {
 }
 
 /* ---------------- /api/chat (Gemini + Groq) ---------------- */
-const CHAT_SYSTEM = 'You are BADSHAH AI — a friendly, smart AI assistant created by Zain Shah (Badshah). If anyone asks who you are, say you are BADSHAH AI — never say you are ChatGPT, GPT, Llama or any other product. Reply in the SAME language and script as the user: if the user writes Roman Urdu, reply in Roman Urdu using Latin letters only — never use Devanagari (Hindi) script unless the user writes in it. If the user writes Urdu script, reply in Urdu script. Keep answers helpful, natural and to the point.';
+const CHAT_SYSTEM = 'You are BADSHAH AI — a friendly, smart AI assistant created by Zain Shah (Badshah). If anyone asks who you are, say you are BADSHAH AI — never say you are ChatGPT, GPT, Llama or any other product. Reply in the SAME language and script as the user: if the user writes Roman Urdu, reply in Roman Urdu using Latin letters only — never use Devanagari (Hindi) script unless the user writes in it. If the user writes Urdu script, reply in Urdu script. Keep answers helpful, natural and to the point. If the user\'s name is not listed in the profile or memories, say you don\'t know it yet and ask — never guess a name, and never present Zain Shah (the creator of this app) as the user\'s name.';
 /* v7.9.0 Wave 1 (#80 study tutor): prepended to the user question when
    /api/chat is called with ?mode=study. Step-by-step in Roman Urdu;
    NEVER a direct exam answer, never a full exam/guess-paper answer,
@@ -174,19 +176,20 @@ async function fetchT(url, opts, ms) {
   const c = new AbortController(); const t = setTimeout(() => c.abort(), ms || 20000);
   try { return await fetch(url, { ...(opts || {}), signal: c.signal }); } finally { clearTimeout(t); }
 }
-async function groqAnswer(env, model, q) {
+async function groqAnswer(env, model, q, sysExtra) {
+  const sys = CHAT_SYSTEM + (sysExtra ? '\n' + sysExtra : ''); /* WS2: per-user memory as system context, never inside q */
   if (!env.SUPABASE_SERVICE_ROLE_KEY) return null;
   const keys = await poolKeys(env, 'groq').catch(() => []);
   for (const k of keys) {
     const r = await fetchT('https://api.groq.com/openai/v1/chat/completions', {
       method: 'POST',
       headers: { 'Authorization': 'Bearer ' + k.key_value, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ model, messages: [{ role: 'system', content: CHAT_SYSTEM }, { role: 'user', content: q }] })
+      body: JSON.stringify({ model, messages: [{ role: 'system', content: sys }, { role: 'user', content: q }] })
     }, 25000).catch(() => null);
     if (!r) return null;
     /* v7.8.3 fix: this retry used undefined `provider`/`baseUrl` variables — a
        Groq 429 would have thrown ReferenceError and killed the whole chat call. */
-    if (r.status === 429 && !k.__rt) { k.__rt = 1; await new Promise(res => setTimeout(res, 1800)); return oaiAnswerRetry(env, 'groq', 'https://api.groq.com/openai/v1', model, q, k); }
+    if (r.status === 429 && !k.__rt) { k.__rt = 1; await new Promise(res => setTimeout(res, 1800)); return oaiAnswerRetry(env, 'groq', 'https://api.groq.com/openai/v1', model, q, k, sysExtra); }
     if (r.ok) {
       const d = await r.json();
       await touchKey(env, k);
@@ -197,14 +200,15 @@ async function groqAnswer(env, model, q) {
   }
   return null;
 }
-async function oaiAnswer(env, provider, baseUrl, model, q) {
+async function oaiAnswer(env, provider, baseUrl, model, q, sysExtra) {
+  const sys = CHAT_SYSTEM + (sysExtra ? '\n' + sysExtra : ''); /* WS2: per-user memory as system context, never inside q */
   if (!env.SUPABASE_SERVICE_ROLE_KEY) return null;
   const keys = await poolKeys(env, provider).catch(() => []);
   for (const k of keys) {
     const r = await fetchT(baseUrl + '/chat/completions', {
       method: 'POST',
       headers: { 'Authorization': 'Bearer ' + k.key_value, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ model, messages: [{ role: 'system', content: CHAT_SYSTEM }, { role: 'user', content: q }] })
+      body: JSON.stringify({ model, messages: [{ role: 'system', content: sys }, { role: 'user', content: q }] })
     }, 25000).catch(() => null);
     if (!r) return null;
     if (r.ok) {
@@ -220,30 +224,33 @@ async function oaiAnswer(env, provider, baseUrl, model, q) {
   return null;
 }
 
-async function oaiAnswerRetry(env, provider, baseUrl, model, q, k) {
+async function oaiAnswerRetry(env, provider, baseUrl, model, q, k, sysExtra) {
+  const sys = CHAT_SYSTEM + (sysExtra ? '\n' + sysExtra : ''); /* WS2 */
   const r = await fetchT(baseUrl + '/chat/completions', {
     method: 'POST',
     headers: { 'Authorization': 'Bearer ' + k.key_value, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ model, messages: [{ role: 'system', content: CHAT_SYSTEM }, { role: 'user', content: q }] })
+    body: JSON.stringify({ model, messages: [{ role: 'system', content: sys }, { role: 'user', content: q }] })
   }, 25000).catch(() => null);
   if (r && r.ok) { const d = await r.json(); await touchKey(env, k); return ((d.choices && d.choices[0] && d.choices[0].message && d.choices[0].message.content) || ''); }
   return null;
 }
-async function workersAiAnswer(env, q) {
+async function workersAiAnswer(env, q, sysExtra) {
   if (!env.AI || !env.AI.run) return null;
+  const sys = CHAT_SYSTEM + (sysExtra ? '\n' + sysExtra : ''); /* WS2 */
   try {
-    const d = await env.AI.run('@cf/openai/gpt-oss-120b', { messages: [{ role: 'system', content: CHAT_SYSTEM }, { role: 'user', content: q }] });
+    const d = await env.AI.run('@cf/openai/gpt-oss-120b', { messages: [{ role: 'system', content: sys }, { role: 'user', content: q }] });
     return (d && (d.response || d.result)) || null;
   } catch (e) { return null; }
 }
-async function geminiAnswer(env, model, q) {
+async function geminiAnswer(env, model, q, sysExtra) {
+  const sys = CHAT_SYSTEM + (sysExtra ? '\n' + sysExtra : ''); /* WS2: per-user memory as system context, never inside q */
   if (!env.SUPABASE_SERVICE_ROLE_KEY) return null;
   const keys = await poolKeys(env, 'gemini').catch(() => []);
   for (const k of keys) {
     const r = await fetchT(GEMINI_REST + model + ':generateContent', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'x-goog-api-key': k.key_value },
-      body: JSON.stringify({ systemInstruction: { parts: [{ text: CHAT_SYSTEM }] }, contents: [{ parts: [{ text: q }] }] })
+      body: JSON.stringify({ systemInstruction: { parts: [{ text: sys }] }, contents: [{ parts: [{ text: q }] }] })
     }, 10000).catch(() => null);
     if (!r) continue;
     if (r.ok) {
@@ -258,13 +265,294 @@ async function geminiAnswer(env, model, q) {
   }
   return null;
 }
+
+/* ---------------- WS2 memory (v7.9.0 mobile-memory fix) ----------------
+   Server-side memory for /api/chat. Auth-optional: guests chat exactly
+   as before (no token -> no memory load, no extraction write). When a
+   Firebase token verifies, memories (newest 20) + web_users name/about
+   load in parallel and are injected as SYSTEM context — never
+   concatenated into the user's q — so the model can tell "facts about
+   the user" from "what the user just said". No memory text, names, or
+   chat content is ever logged. */
+function ws2CleanName(n) {
+  let x = String(n || '').trim().replace(/[.,!?;:'"]+$/, '').trim().replace(/\s+(hai|is|please|and|aur)$/i, '').trim().replace(/\s+/g, ' ');
+  if (!x || x.length > 40 || /\d/.test(x) || !/^[A-Za-z]/.test(x)) return null;
+  const stop = ['happy', 'sad', 'tired', 'fine', 'ok', 'okay', 'good', 'great', 'busy', 'free', 'here', 'there', 'sorry', 'sure', 'ready', 'done', 'nahi', 'nahin', 'no', 'not', 'kya', 'pata', 'unknown'];
+  if (stop.indexOf(x.toLowerCase()) >= 0) return null;
+  const first = x.split(' ')[0].toLowerCase();
+  if (['not', 'no', 'nahi', 'nahin', 'unknown', 'kya', 'pata'].indexOf(first) >= 0) return null; /* e.g. 'My name is not important' */
+  return x;
+}
+/* FIX (D11): stop a greedy name capture at a sentence boundary.
+   The capture class includes '.' and spaces and is greedy, so
+   "My name is John. I live in Karachi" captured as one name
+   ("John. I live in Karachi"). Cut the capture at the first
+   sentence boundary: a '.', '!' or '?' followed by a space (or the
+   end of the string), or a ',' / ';' followed by a space and a
+   capital letter ("John, I live in Karachi" -> "John"). A period
+   after a single capital letter ("J. R. Tolkien") or a known
+   abbreviation ("Mr.", "Dr.", "St.") is NOT a boundary, so dotted
+   names survive. The caller (cap) applies this before clean(). */
+function ws2CutNameAtBoundary(raw) {
+  for (let i = 0; i < raw.length; i++) {
+    const ch = raw[i];
+    if (ch === '.' || ch === '!' || ch === '?') {
+      const nxt = raw[i + 1];
+      if (nxt === ' ' || nxt === '\n' || nxt === undefined) {
+        let j = i - 1; while (j >= 0 && /[A-Za-z]/.test(raw[j])) j--;
+        const word = raw.slice(j + 1, i);
+        if (word.length === 1 && /^[A-Z]/.test(word)) continue; /* initial, e.g. "J." */
+        if (/^(Mr|Mrs|Ms|Dr|St|Jr|Sr|Prof)$/.test(word)) continue; /* abbreviation, e.g. "St. John" */
+        return raw.slice(0, i).trim();
+      }
+    }
+    if (ch === ',' || ch === ';') {
+      const nxt = raw[i + 1];
+      if (nxt === ' ') {
+        const after = raw.slice(i + 2).trim();
+        if (after && /^[A-Z]/.test(after)) return raw.slice(0, i).trim();
+      }
+    }
+  }
+  return raw;
+}
+/* Name extraction — same pattern list as the client bhExtractName, so
+   client and server agree. "I am"/"I'm"/"Call me" require a capitalised
+   name in the original text, so "I am happy" / "I am a student" never
+   match (those are states/professions, not names). */
+function ws2NameMatch(t) {
+  const s = String(t || '').replace(/\s+/g, ' ').trim();
+  /* Returns {name, cut, end} — cut is true when the captured name runs
+     right up to the end of the string, i.e. the input may have been
+     sliced mid-name (FIX D8). The caller discards such a match when
+     the input is exactly the legacy 300-char slice length. For the
+     mujhe/naam patterns the capture is followed by "kehte hain"/"hai",
+     so a match there is never cut — the trailing words prove the
+     name is whole. `end` is the index in s just past the name (past
+     the trailing words for mujhe/naam), so the caller can take the
+     text AFTER the name sentence for the fact branch (FIX D11). */
+  const cap = function(m){
+    if (!m) return null;
+    const capStart = m.index + m[0].lastIndexOf(m[1]);
+    const cut = ws2CutNameAtBoundary(m[1]);
+    const n = ws2CleanName(cut);
+    if (!n) return null;
+    const capEnd = capStart + cut.length;
+    /* FIX (D8b, found by the fix rig): the capture class has no
+       digits, so "Fix2 Seed" captures as "Fix" — a severed fragment
+       of a longer token, saved as a wrong name. If the name token
+       continues with a digit/underscore right after the capture, the
+       name is incomplete: discard it rather than saving the fragment.
+       (Names with digits are rejected by design — ws2CleanName —
+       so saving nothing is the honest outcome.) */
+    const next = s[capEnd];
+    if (next && /[0-9_]/.test(next)) return null;
+    const capEndRaw = m.index + m[0].lastIndexOf(m[1]) + m[1].length;
+    const end = capEndRaw < m.index + m[0].length ? m.index + m[0].length : capEnd;
+    return { name: n, cut: capEnd >= s.length, end };
+  };
+  let m, h;
+  m = s.match(/mera\s+naam\s+([A-Za-z][A-Za-z .'-]{1,39})/i); if ((h = cap(m))) return h;
+  m = s.match(/my\s+name\s+is\s+([A-Za-z][A-Za-z .'-]{1,39})/i); if ((h = cap(m))) return h;
+  m = s.match(/my\s+name's\s+([A-Za-z][A-Za-z .'-]{1,39})/i); if ((h = cap(m))) return h;
+  m = s.match(/\b[Cc]all\s+me\s+([A-Z][A-Za-z .'-]{1,39})/); /* capitalised name required: 'call me later' must not match */ if ((h = cap(m))) return h;
+  m = s.match(/\b[Mm]ujhe\s+([A-Z][A-Za-z .'-]{1,39}?)\s+[Kk]ehte\s+[Hh]ain/); if ((h = cap(m))) return h;
+  m = s.match(/\b[Nn]aam\s+([A-Z][A-Za-z .'-]{1,39}?)\s+[Hh]ai\b/); if ((h = cap(m))) return h;
+  m = s.match(/\bI\s+am\s+([A-Z][A-Za-z .'-]{1,39})/); if ((h = cap(m))) return h;
+  m = s.match(/\bI'm\s+([A-Z][A-Za-z .'-]{1,39})/); if ((h = cap(m))) return h;
+  return null;
+}
+function ws2ExtractName(t) {
+  const h = ws2NameMatch(t);
+  return h ? { name: h.name, cut: h.cut } : null;
+}
+const WS2_FACT_PATS = [
+  { re: /\bi live in\b/i, kind: 'note' },
+  { re: /\breht[ai]\b/i, kind: 'note' },
+  { re: /meri pasand|mujhe .{2,50}pasand|\bi (really )?(like|love|enjoy) /i, kind: 'pasand' },
+  { re: /mera (gaon|sheher|city|mohalla)/i, kind: 'note' },
+  { re: /meri (nokri|job)|mera (kaam|business|dukaan|dokan)/i, kind: 'kaam' },
+  { re: /main .{2,30}(student|parhta|parhti)/i, kind: 'note' },
+  { re: /\bi am an? /i, kind: 'kaam' },
+  { re: /mere (walid|walida|abu|ammi|ami|bhai|behen|dost)/i, kind: 'note' },
+  { re: /my (father|mother|brother|sister|friend|family)/i, kind: 'note' },
+  { re: /meri (birthday|saalgirah)|my birthday/i, kind: 'note' },
+  { re: /mera (exam|paper|test|interview)/i, kind: 'note' },
+  { re: /meri (pareshani|takleef|bimari|tabiyat)/i, kind: 'note' }
+];
+async function ws2LoadMemContext(env, payload) {
+  const uid = payload.user_id || payload.sub;
+  const displayName = payload.name || null;
+  try {
+    const [mems, prof] = await Promise.all([
+      sbAdmin(env, 'memories?select=id,kind,text,created_at&user_id=eq.' + encodeURIComponent(uid) + '&order=created_at.desc&limit=20').catch(() => []),
+      sbAdmin(env, 'web_users?select=name,about&firebase_uid=eq.' + encodeURIComponent(uid) + '&limit=1').catch(() => [])
+    ]);
+    const rows = Array.isArray(mems) ? mems : [];
+    const pr = Array.isArray(prof) && prof[0] ? prof[0] : null;
+    const name = (pr && pr.name) || displayName || null;
+    const parts = [];
+    if (name) parts.push('name=' + String(name).slice(0, 80));
+    if (pr && pr.about) parts.push('about=' + String(pr.about).slice(0, 200));
+    const facts = rows.filter(m => m.kind !== 'style').map(m => String(m.text || '')).filter(Boolean);
+    let ctx = '';
+    if (parts.length || facts.length) {
+      ctx = '[Known facts about this user — use them naturally in conversation. ' + (parts.length ? 'User profile: ' + parts.join('; ') + '. ' : '') + (facts.length ? 'Saved memories: ' + facts.join(' • ').slice(0, 1500) : '') + ']';
+    }
+    return { uid, mems: rows, sysExtra: ctx.slice(0, 2000) };
+  } catch (e) { return { uid, mems: [], sysExtra: '' }; }
+}
+/* Server-side fact extraction (the real fix for "memory nahi karta"):
+   runs over the user's RAW text only (never the composed prompt), in
+   ctx.waitUntil so it never delays the reply. Max 2 extraction writes
+   per chat call: the name, plus one fact from the same message (FIX
+   D11 — the fact after the name sentence is saved too, as its own
+   row). One name row per user (kind:'zaat', text 'Name: <name>'): an existing zaat row is
+   UPDATED, never duplicated. Never writes for guests (no uid). Never
+   throws — a failure here must never fail the chat call.
+   FIX (D1): the client sends the user's raw text as a separate `raw`
+   field, but a composed prompt can still arrive here (older clients,
+   GET ?q=, direct API calls). When the input is longer than 300 chars,
+   recover the last user turn ("...User: <text> Assistant:") from the
+   composed prompt instead of giving up — that is the text the user
+   actually typed. Only a genuinely long raw text with no such turn
+   is skipped. */
+/* FIX (D8/D12): isolate the sentence holding a matched fact, so a
+   fact in a >300-char message is saved as a complete sentence (or
+   nothing), never as a truncated fragment. `t` is the (possibly
+   long) text, `hit` a WS2_FACT_PATS entry. Returns the sentence
+   text or null. The sentence START is the last terminator before
+   the match — or, when there is no terminator before the match
+   (D12: a long unpunctuated preamble), the earliest capitalised
+   word-start in the unpunctuated run (the fact sentence's own
+   first word — filler/preamble words are lowercase in practice),
+   when the span it gives is <=300; otherwise the match itself is
+   the clause start. The start is NEVER 0 by default: starting at 0
+   made the span the whole 300+-char preamble and the fact was
+   discarded. The sentence END is the first terminator at/after the
+   match, or the end of the text — unless needEnd is set, in which
+   case an unterminated tail returns null (a fact in a >300-char
+   message must be a complete sentence). */
+function ws2FactSentence(t, hit, needEnd) {
+  const idx = t.search(hit.re);
+  if (idx < 0) return null;
+  let end = t.length, foundEnd = false;
+  for (let i = idx; i < t.length; i++) { if ('.!?\n'.indexOf(t[i]) >= 0) { end = i + 1; foundEnd = true; break; } }
+  /* When the caller needs a complete sentence (a fact in a >300-char
+     message), an unterminated tail is not one — save nothing, as
+     before (round 2: period-less long fact -> nothing). A short
+     remainder after a name sentence may end at the message end. */
+  if (needEnd && !foundEnd) return null;
+  let start = 0, foundTerm = false;
+  for (let i = idx; i >= 0; i--) { if ('.!?\n'.indexOf(t[i]) >= 0) { start = i + 1; foundTerm = true; break; } }
+  if (!foundTerm && idx > 0) {
+    let capStart = -1;
+    for (let i = 0; i < idx; i++) { if (/[A-Z]/.test(t[i]) && (i === 0 || t[i - 1] === ' ' || t[i - 1] === '\n')) { capStart = i; break; } }
+    if (capStart >= 0 && end - capStart <= 300) start = capStart;
+    else start = idx;
+  }
+  const saveText = t.slice(start, end).trim();
+  if (!saveText || saveText.length > 300 || !hit.re.test(saveText)) return null;
+  return saveText;
+}
+/* FIX (D11): save the fact from the text AFTER the name sentence
+   (the remainder), as its own row. `remainder` is the message after
+   the name match; the fact is isolated with ws2FactSentence so only
+   the fact sentence is saved, never the name sentence again. No-op
+   when there is no fact in the remainder, or it is already saved. */
+async function ws2SaveFactFromText(env, uid, remainder, existingMems) {
+  try {
+    const r = String(remainder || '').replace(/\s+/g, ' ').trim();
+    if (!r || r.length < 8) return;
+    const hit = WS2_FACT_PATS.find(p => p.re.test(r));
+    if (!hit) return;
+    const saveText = ws2FactSentence(r, hit);
+    if (!saveText) return;
+    const norm = s => String(s || '').toLowerCase().replace(/^name:\s*/, '').trim();
+    const mems = Array.isArray(existingMems) ? existingMems : [];
+    if (mems.some(m => norm(m.text) === norm(saveText))) return;
+    await sbAdmin(env, 'memories', { method: 'POST', body: JSON.stringify({ user_id: uid, kind: hit.kind, text: saveText.slice(0, 300) }) });
+  } catch (e) {}
+}
+async function ws2ExtractMemory(env, uid, rawText, existingMems) {
+  try {
+    let t = String(rawText || '').replace(/\s+/g, ' ').trim();
+    /* D1: if this is a composed prompt, recover the last user turn,
+       not the whole prompt — matching over history could resurrect an
+       old name. The "\nUser: … \nAssistant:" tail is the composed
+       prompt's signature (present in every composed prompt, short or
+       long); a raw user message never ends that way.
+       FIX (D8): never slice before matching. A name straddling a
+       300-char cut was saved truncated ("Long" of "Long Raw Test").
+       Match over the full recovered turn — or, when there is no turn
+       structure (a genuinely long raw message), over the full raw
+       text. The name itself is already capped at 40 chars by
+       ws2CleanName, so the saved value is never truncated. */
+    const turn = String(rawText || '').match(/[\s\S]*\nUser:\s*([\s\S]*?)\nAssistant:\s*$/);
+    if (turn) t = turn[1].replace(/\s+/g, ' ').trim();
+    if (!t || t.length < 8) return;
+    if (!env.SUPABASE_SERVICE_ROLE_KEY) return;
+    const mems = Array.isArray(existingMems) ? existingMems : [];
+    const norm = s => String(s || '').toLowerCase().replace(/^name:\s*/, '').trim();
+    const nameMatch = ws2NameMatch(t);
+    const name = nameMatch && nameMatch.name;
+    if (name) {
+      /* FIX (D8, legacy slice): an old client (or the old worker)
+         sliced the text at exactly 300 chars before matching. If the
+         input is exactly 300 chars and the name match runs right up
+         to its end, the name may be a severed fragment — save nothing
+         rather than a wrong name. The fixed client sends the full
+         text, so a real rename still lands (and the client path
+         saves it too). */
+      if (String(rawText || '').length === 300 && nameMatch.cut) return;
+      const zaat = await sbAdmin(env, 'memories?select=id,kind,text&user_id=eq.' + encodeURIComponent(uid) + '&kind=eq.zaat&order=created_at.desc&limit=5').catch(() => []);
+      const rows = Array.isArray(zaat) ? zaat : [];
+      if (!rows.some(m => norm(m.text) === norm(name))) {
+        const text = 'Name: ' + name;
+        if (rows.length) {
+          await sbAdmin(env, 'memories?id=eq.' + encodeURIComponent(rows[0].id) + '&user_id=eq.' + encodeURIComponent(uid), { method: 'PATCH', body: JSON.stringify({ text }) });
+        } else {
+          await sbAdmin(env, 'memories', { method: 'POST', body: JSON.stringify({ user_id: uid, kind: 'zaat', text }) });
+        }
+      }
+      /* FIX (D11): the name branch used to return before the fact
+         branch, so "I live in Karachi" in the same message was never
+         saved. Also save the fact from the text after the name
+         sentence, as its own row — even when the name itself was
+         already known (no name write), a new fact still counts. */
+      await ws2SaveFactFromText(env, uid, t.slice(nameMatch.end), mems);
+      return;
+    }
+    const hit = WS2_FACT_PATS.find(p => p.re.test(t));
+    if (!hit) return;
+    /* FIX (D8/D12): a fact in a >300-char message must never be saved
+       as a truncated fragment (t.slice(0,300) cut it mid-sentence).
+       Save the sentence holding the matched fact instead (see
+       ws2FactSentence); if no complete sentence can be isolated,
+       save nothing. Short messages are unchanged (the whole text is
+       saved, as before). */
+    let saveText = t;
+    if (t.length > 300) {
+      saveText = ws2FactSentence(t, hit, true);
+      if (!saveText) return;
+    }
+    if (mems.some(m => norm(m.text) === norm(saveText))) return;
+    await sbAdmin(env, 'memories', { method: 'POST', body: JSON.stringify({ user_id: uid, kind: hit.kind, text: saveText.slice(0, 300) }) });
+  } catch (e) {}
+}
 async function handleChat(req, env, url, ctx) {
   { const g = await gate(env, 'chat'); if (g) return g; }
   const ip = req.headers.get('cf-connecting-ip') || 'unknown';
   if (rateLimited(ip)) { misuseFire(env, ctx, misuseNote429(env, req)); return json(429, { error: 'Too many requests — thoda ruk kar try karo.' }); }
   { const mg = await misuseGateUser(req, env); if (mg) return mg; }
   let q = url.searchParams.get('q') || '';
-  if (!q && req.method === 'POST') { const pb = await req.json().catch(() => ({})); q = String(pb.q || ''); }
+  /* D1: the client sends the user's raw text separately as `raw`
+     (alongside the composed `q`). Extraction must run over the raw
+     text only — never over the composed prompt (always >300 chars).
+     Older clients / GET ?q= send no `raw`; then ws2ExtractMemory
+     recovers the last user turn from the composed prompt itself. */
+  let ws2Raw = '';
+  if (req.method === 'POST') { const pb = await req.json().catch(() => ({})); if (!q) q = String(pb.q || ''); ws2Raw = String(pb.raw || ''); }
   if (!q) return json(400, { error: 'q is empty' });
   if (q.length > MAX_Q_CHARS) return json(413, { error: 'Message too long' });
   const rawQ = q; /* TASK C: scan the user's text BEFORE the study-mode prepend below (the prepend itself must never trip the content rules). */
@@ -279,41 +567,66 @@ async function handleChat(req, env, url, ctx) {
      produces a 500 or a missing answer. */
   misuseFire(env, ctx, misuseScanChat(env, { rawQ, studyMode, req }));
 
+  /* WS2 (memory persistence): auth-optional memory. The client already
+     sends Authorization when signed in; guests call without a token and
+     chat exactly as before. Memories + profile name load in parallel
+     and are injected as SYSTEM context (never concatenated into q).
+     A failure here never fails the chat call. The extraction runs in
+     ctx.waitUntil (same fire-and-forget pattern as the misuse scan):
+     it never delays the reply, and it runs over the user's raw text
+     only (`raw` field when the client sends it, else the last user
+     turn recovered from the composed prompt) — saving the fact even
+     if the provider leg itself fails. */
+  let ws2Uid = null, ws2Mems = [], ws2Sys = '';
+  {
+    const authz = req.headers.get('authorization') || '';
+    const tok = authz.startsWith('Bearer ') ? authz.slice(7) : null;
+    const payload = tok ? await verifyFirebaseToken(tok).catch(() => null) : null;
+    if (payload) {
+      const loaded = await ws2LoadMemContext(env, payload);
+      ws2Uid = loaded.uid; ws2Mems = loaded.mems; ws2Sys = loaded.sysExtra;
+    }
+  }
+  /* FIX (D8): pass the full raw text — ws2ExtractMemory matches over
+     the whole text and caps only the saved value. Slicing here at 300
+     truncated any name straddling the cut. */
+  if (ws2Uid && ctx && ctx.waitUntil) { try { ctx.waitUntil(ws2ExtractMemory(env, ws2Uid, (ws2Raw && ws2Raw.trim()) ? ws2Raw : rawQ, ws2Mems)); } catch (e) {} }
+
   const provider = url.searchParams.get('provider') || '';
 
   if (provider === 'groq') {
     const model = url.searchParams.get('model') || 'openai/gpt-oss-120b';
-    const text = await groqAnswer(env, model, q);
+    const text = await groqAnswer(env, model, q, ws2Sys);
     if (text !== null) return json(200, { text, provider: 'groq', model });
     return json(502, { error: 'Groq abhi jawab nahi de raha — thodi dair baad try karo.' });
   }
 
   if (provider === 'openrouter') {
     const model = url.searchParams.get('model') || 'openrouter/free';
-    let text = await oaiAnswer(env, 'openrouter', 'https://openrouter.ai/api/v1', model, q);
+    let text = await oaiAnswer(env, 'openrouter', 'https://openrouter.ai/api/v1', model, q, ws2Sys);
     if (text !== null) return json(200, { text, provider: 'openrouter', model });
-    if (model !== 'openrouter/free') { text = await oaiAnswer(env, 'openrouter', 'https://openrouter.ai/api/v1', 'openrouter/free', q); if (text !== null) return json(200, { text, provider: 'openrouter', model: 'openrouter/free', note: 'free_router_fallback' }); }
+    if (model !== 'openrouter/free') { text = await oaiAnswer(env, 'openrouter', 'https://openrouter.ai/api/v1', 'openrouter/free', q, ws2Sys); if (text !== null) return json(200, { text, provider: 'openrouter', model: 'openrouter/free', note: 'free_router_fallback' }); }
     return json(502, { error: 'OpenRouter abhi jawab nahi de raha — Admin Panel mein key check karo, ya thodi dair baad try karo.' });
   }
 
   if (provider === 'mistral') {
     const model = url.searchParams.get('model') || 'mistral-small-latest';
-    const text = await oaiAnswer(env, 'mistral', 'https://api.mistral.ai/v1', model, q);
+    const text = await oaiAnswer(env, 'mistral', 'https://api.mistral.ai/v1', model, q, ws2Sys);
     if (text !== null) return json(200, { text, provider: 'mistral', model });
     return json(502, { error: 'Mistral abhi jawab nahi de raha — Admin Panel mein key check karo, ya thodi dair baad try karo.' });
   }
 
   const model = url.searchParams.get('model') || 'gemini-3.5-flash-lite'; /* v7.8.3: default = the one live-proven Gemini chat model (B1) */
   if (!GEMINI_CHAT_MODELS.has(model)) return json(400, { error: 'Unknown model: ' + model });
-  const gtext = await geminiAnswer(env, model, q);
+  const gtext = await geminiAnswer(env, model, q, ws2Sys);
   if (gtext) return json(200, { text: gtext, provider: 'gemini', model });
-  const ftext = await groqAnswer(env, 'openai/gpt-oss-120b', q);
+  const ftext = await groqAnswer(env, 'openai/gpt-oss-120b', q, ws2Sys);
   if (ftext !== null) return json(200, { text: ftext, provider: 'groq', model: 'openai/gpt-oss-120b', note: 'gemini_pending_full_key' });
-  const otext = await oaiAnswer(env, 'openrouter', 'https://openrouter.ai/api/v1', 'openrouter/free', q);
+  const otext = await oaiAnswer(env, 'openrouter', 'https://openrouter.ai/api/v1', 'openrouter/free', q, ws2Sys);
   if (otext !== null) return json(200, { text: otext, provider: 'openrouter', model: 'openrouter/free', note: 'failover' });
-  const mtext = await oaiAnswer(env, 'mistral', 'https://api.mistral.ai/v1', 'mistral-small-latest', q);
+  const mtext = await oaiAnswer(env, 'mistral', 'https://api.mistral.ai/v1', 'mistral-small-latest', q, ws2Sys);
   if (mtext !== null) return json(200, { text: mtext, provider: 'mistral', model: 'mistral-small-latest', note: 'failover' });
-  const wtext = await workersAiAnswer(env, q);
+  const wtext = await workersAiAnswer(env, q, ws2Sys);
   if (wtext !== null) return json(200, { text: wtext, provider: 'workersai', model: '@cf/openai/gpt-oss-120b', note: 'failover' });
   return json(502, { error: 'Abhi koi chat engine jawab nahi de raha — thodi dair baad try karo.' });
 }
@@ -851,6 +1164,176 @@ async function handleReferralAttribute(req, env) {
   let refName = 'BADSHAH AI';
   try { const u = await sbAdmin(env, 'web_users?select=name&firebase_uid=eq.' + encodeURIComponent(referrer) + '&limit=1'); if (Array.isArray(u) && u[0] && u[0].name) refName = String(u[0].name); } catch (e) {}
   return json(200, { ok: true, referred_by: { name: refName } });
+}
+
+/* ---------------- Pairing (v7.9.0, migration 032) ----------------
+   POST /api/pairing/create { }         new 6-digit code for the signed-in user
+   POST /api/pairing/claim {code, computer_name}  claim a code (future desktop agent)
+   CORRECTION (DESIGN.md §4): the pairing code is SIX DIGITS (/^\d{6}$/,
+   100000–999999, per COMPUTER-CONTROL.md) — NOT the 8-char referral
+   alphabet. The referral alphabet belongs to migration 031 only.
+   Why server-side: the app's sb() sends a Firebase ID token, but Supabase
+   RLS auth.uid() is the Supabase UID, not the Firebase UID — no RLS policy
+   can tell Firebase users apart. So 032 revokes anon/authenticated
+   entirely and the worker (service role) is the single writer/reader.
+   Create is Firebase-login-gated (refAuthed/refBlocked, same as the
+   referral handlers) and gated on the 'phoneControl' feature switch
+   (same gate handleDeviceCmd uses). Claim has NO Firebase auth by
+   design: the future desktop agent has no Firebase user — the code IS
+   the credential (COMPUTER-CONTROL.md step 3). Both routes are rate-
+   limited under the existing 40/min/IP cap. While 032 is unrun the
+   tables are absent — sbAdmin throws and each route answers an honest
+   503 PAIRING_NOT_READY, never a 500. All new strings are English.
+   No device token is issued here (DESIGN.md §8): no token table/column,
+   no relay, nothing that could validate one — claim returns the pairing
+   only; token issuance + the relay are a separate follow-up. */
+const PAIRING_CODE_TTL_MS = 10 * 60 * 1000;
+const PAIRING_MAX_ATTEMPTS = 5;
+const PAIRING_CODE_RE = /^\d{6}$/;
+function pairingCodeGen() {
+  const buf = new Uint8Array(3); crypto.getRandomValues(buf);
+  const n = (buf[0] * 65536 + buf[1] * 256 + buf[2]) % 900000 + 100000;
+  return String(n);
+}
+/* Failed-claim counter, per isolate, best-effort only (DESIGN.md §7c):
+   Cloudflare may run many isolates, so this is NOT a durable guarantee
+   — a distributed attacker can exceed 5 globally. Entries expire with
+   the code lifetime (10 min). Durable counting needs an attempts column
+   (follow-up 033, deliberately NOT in 032). */
+const pairClaimFails = new Map();
+function pairClaimFailCount(code) {
+  const now = Date.now();
+  const e = pairClaimFails.get(code);
+  if (!e || now - e.firstAt > PAIRING_CODE_TTL_MS) { pairClaimFails.set(code, { n: 1, firstAt: now }); return 1; }
+  e.n += 1; return e.n;
+}
+/* 5th failed attempt on a LIVE code voids it. Returns the 410 response
+   when the code was voided, null otherwise (caller answers its own 400). */
+async function pairVoidOnTooMany(env, row, code) {
+  if (pairClaimFailCount(code) < PAIRING_MAX_ATTEMPTS) return null;
+  try { await sbAdmin(env, 'computer_pairings?id=eq.' + encodeURIComponent(row.id), { method: 'PATCH', body: JSON.stringify({ status: 'voided' }) }); } catch (e) {}
+  return json(410, { code: 'CODE_VOIDED', error: 'This pairing code was voided after too many wrong attempts — create a new one.' });
+}
+async function handlePairingCreate(req, env) {
+  if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'content-type, authorization', 'access-control-allow-methods': 'POST, OPTIONS' } });
+  if (req.method !== 'POST') return json(405, { error: 'Method not allowed — POST to create a pairing code.' });
+  { const g = await gate(env, 'phoneControl'); if (g) return g; }
+  const ip = req.headers.get('cf-connecting-ip') || 'unknown';
+  if (rateLimited(ip)) return json(429, { error: 'Too many requests — please wait a little and try again.', code: 'RATE_LIMITED' });
+  if (!env.SUPABASE_SERVICE_ROLE_KEY) return json(501, { error: 'Server setup pending.' });
+  const a = await refAuthed(req); if (a.err) return a.err;
+  const uid = a.uid;
+  if (await refBlocked(env, uid)) return json(403, { error: 'Your account has been blocked by the admin.', code: 'BLOCKED' });
+  /* Pick a fresh 6-digit code no other live ('waiting') row uses. The
+     table has NO unique constraint on code (Nov-18 DDL), so uniqueness
+     is enforced here, in the single writer. Up to 5 fresh draws; a
+     6th collision is an honest 503, not a loop. */
+  let code = '';
+  try {
+    for (let i = 0; i < 5 && !code; i++) {
+      const c = pairingCodeGen();
+      const clash = await sbAdmin(env, 'computer_pairings?select=id&code=eq.' + c + '&status=eq.waiting&limit=1');
+      if (!Array.isArray(clash) || !clash.length) code = c;
+    }
+  } catch (e) { return json(503, { error: 'Pairing is not available yet — migration 032 pending.', code: 'PAIRING_NOT_READY' }); }
+  if (!code) return json(503, { error: 'Could not create a pairing code — please try again.', code: 'PAIRING_CODE_CONFLICT' });
+  /* One live code per user: supersede any prior 'waiting' rows (history
+     kept, nothing deleted). A missing table throws here too. Not atomic
+     with the insert below — if the insert fails after this, the user
+     simply presses the button again (codes are 10-minute throwaways). */
+  try {
+    await sbAdmin(env, 'computer_pairings?firebase_uid=eq.' + encodeURIComponent(uid) + '&status=eq.waiting', { method: 'PATCH', body: JSON.stringify({ status: 'superseded' }) });
+  } catch (e) { return json(503, { error: 'Pairing is not available yet — migration 032 pending.', code: 'PAIRING_NOT_READY' }); }
+  const createdAt = new Date().toISOString();
+  let rows = null;
+  try {
+    rows = await sbAdmin(env, 'computer_pairings', { method: 'POST', body: JSON.stringify({ code, firebase_uid: uid, status: 'waiting', created_at: createdAt }) });
+  } catch (e) {
+    /* Insert race (a parallel create took this code first): one retry
+       with a fresh code; a second failure is an honest 503
+       PAIRING_CODE_UNAVAILABLE — the table EXISTS here, so the
+       "migration 032 pending" text (PAIRING_NOT_READY, reserved for a
+       genuinely missing table) must not be used on this path. */
+    if (String((e && e.message) || e || '').indexOf('409') !== -1) {
+      try {
+        const c2 = pairingCodeGen();
+        const clash2 = await sbAdmin(env, 'computer_pairings?select=id&code=eq.' + c2 + '&status=eq.waiting&limit=1');
+        if (!Array.isArray(clash2) || !clash2.length) {
+          rows = await sbAdmin(env, 'computer_pairings', { method: 'POST', body: JSON.stringify({ code: c2, firebase_uid: uid, status: 'waiting', created_at: createdAt }) });
+          code = c2;
+        }
+      } catch (e2) {}
+    }
+    if (!rows) return json(503, { error: 'Could not generate a pairing code — please try again.', code: 'PAIRING_CODE_UNAVAILABLE' });
+  }
+  const saved = Array.isArray(rows) ? rows[0] : rows;
+  const born = (saved && saved.created_at) || createdAt;
+  return json(200, { ok: true, code, expires_at: new Date(new Date(born).getTime() + PAIRING_CODE_TTL_MS).toISOString() });
+}
+async function handlePairingClaim(req, env) {
+  if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'content-type, authorization', 'access-control-allow-methods': 'POST, OPTIONS' } });
+  if (req.method !== 'POST') return json(405, { error: 'Method not allowed — POST a pairing code to claim it.' });
+  { const g = await gate(env, 'phoneControl'); if (g) return g; }
+  const ip = req.headers.get('cf-connecting-ip') || 'unknown';
+  if (rateLimited(ip)) return json(429, { error: 'Too many requests — please wait a little and try again.', code: 'RATE_LIMITED' });
+  if (!env.SUPABASE_SERVICE_ROLE_KEY) return json(501, { error: 'Server setup pending.' });
+  const body = await req.json().catch(() => ({}));
+  const code = String(body.code || '').trim();
+  if (!PAIRING_CODE_RE.test(code)) return json(400, { code: 'INVALID_CODE', error: 'That pairing code does not look right — it is 6 digits.' });
+  /* No Firebase auth here by design: the future desktop agent has no
+     Firebase user — the code IS the credential (COMPUTER-CONTROL.md). */
+  let rows = null;
+  try { rows = await sbAdmin(env, 'computer_pairings?select=id,code,firebase_uid,status,computer_name,created_at,paired_at&code=eq.' + encodeURIComponent(code) + '&order=created_at.desc&limit=10'); } catch (e) { return json(503, { error: 'Pairing is not available yet — migration 032 pending.', code: 'PAIRING_NOT_READY' }); }
+  const list = Array.isArray(rows) ? rows : [];
+  if (!list.length) {
+    /* Blind guess against a code that never existed (or never lived):
+       count it per code string; from the 5th failure on, throttle that
+       string. There is no row to void — see DESIGN.md §7c for why this
+       cannot stop distributed enumeration on its own. */
+    if (pairClaimFailCount(code) >= PAIRING_MAX_ATTEMPTS) return json(429, { code: 'TOO_MANY_ATTEMPTS', error: 'Too many wrong attempts for this code — please create a new pairing code.' });
+    return json(404, { code: 'CODE_NOT_FOUND', error: 'That pairing code was not found — check it and try again.' });
+  }
+  /* The table has no unique constraint on code, so the same 6 digits can
+     appear in old rows from other users/times. Prefer the latest live
+     ('waiting') row; otherwise the latest row overall, so status errors
+     describe the newest row, never a stale one. */
+  const live = list.find(r => r.status === 'waiting') || list[0];
+  const status = String(live.status || '');
+  if (status !== 'waiting') {
+    if (status === 'paired') return json(409, { code: 'ALREADY_PAIRED', error: 'This code has already been used to pair a computer.' });
+    if (status === 'superseded') return json(409, { code: 'CODE_SUPERSEDED', error: 'This code was replaced by a newer one — create a fresh pairing code.' });
+    if (status === 'expired') return json(410, { code: 'CODE_EXPIRED', error: 'This pairing code has expired — create a new one.' });
+    if (status === 'voided') return json(410, { code: 'CODE_VOIDED', error: 'This pairing code was voided after too many wrong attempts — create a new one.' });
+    if (status === 'revoked') return json(409, { code: 'CODE_REVOKED', error: 'This pairing was revoked by the admin.' });
+    return json(409, { code: 'CODE_NOT_USABLE', error: 'This pairing code can no longer be used — create a new one.' });
+  }
+  /* 'waiting' row: enforce the 10-minute window from created_at. An
+     expired row is marked 'expired' on first sight, so the table never
+     keeps a live-looking dead code. */
+  const born = new Date(live.created_at || 0).getTime();
+  if (!born || Date.now() - born > PAIRING_CODE_TTL_MS) {
+    try { await sbAdmin(env, 'computer_pairings?id=eq.' + encodeURIComponent(live.id), { method: 'PATCH', body: JSON.stringify({ status: 'expired' }) }); } catch (e) {}
+    return json(410, { code: 'CODE_EXPIRED', error: 'This pairing code has expired — create a new one.' });
+  }
+  /* computer_name is validated AFTER the lookup on purpose: a claim
+     that names a live code but sends a bad name IS a failed attempt
+     on that code, so it counts toward the void cap. */
+  const name = String(body.computer_name || '').trim();
+  if (!name) {
+    const v = await pairVoidOnTooMany(env, live, code); if (v) return v;
+    return json(400, { code: 'INVALID_COMPUTER_NAME', error: 'Computer name is required.' });
+  }
+  if (name.length > 64) {
+    const v = await pairVoidOnTooMany(env, live, code); if (v) return v;
+    return json(400, { code: 'INVALID_COMPUTER_NAME', error: 'Computer name is too long — keep it under 64 characters.' });
+  }
+  /* Success: single-use — the row leaves 'waiting' now, so the same
+     code can never pair a second computer. */
+  const pairedAt = new Date().toISOString();
+  try {
+    await sbAdmin(env, 'computer_pairings?id=eq.' + encodeURIComponent(live.id), { method: 'PATCH', body: JSON.stringify({ status: 'paired', paired_at: pairedAt, computer_name: name }) });
+  } catch (e) { return json(503, { error: 'Pairing is not available right now — please try again.', code: 'PAIRING_NOT_READY' }); }
+  return json(200, { ok: true, pairing: { id: live.id, code: live.code, firebase_uid: live.firebase_uid || null, computer_name: name, paired_at: pairedAt } });
 }
 
 /* ---------------- /api/tts (ElevenLabs pool) ---------------- */
@@ -3488,6 +3971,24 @@ async function handleMemories(req, env, url) {
       const rows = await sbAdmin(env, 'memories', { method: 'POST', body: JSON.stringify({ user_id: uid, kind, text }) });
       return json(200, { ok: true, memory: Array.isArray(rows) ? rows[0] : null }, CORS);
     }
+    /* FIX (D3): PATCH — update one of the caller's own rows in place
+       (owner-scoped by id + uid). The client renames via PATCH instead
+       of DELETE+POST, so a lost DELETE response can no longer leave
+       two zaat rows behind. Text is capped at 300 chars like POST;
+       kind, when given, must be a known kind. Returns the updated row
+       (404 'memory not found' when the id is not the caller's row). */
+    if (req.method === 'PATCH') {
+      const id = url.searchParams.get('id') || '';
+      if (!id) return json(400, { error: 'id chahiye' }, CORS);
+      const b = await req.json().catch(() => ({}));
+      const patch = {};
+      if (b.text !== undefined) { const text = String(b.text || '').trim().slice(0, 300); if (!text) return json(400, { error: 'text khaali hai' }, CORS); patch.text = text; }
+      if (b.kind !== undefined) { if (!['note', 'zaat', 'kaam', 'pasand'].includes(b.kind)) return json(400, { error: 'kind ghalat hai' }, CORS); patch.kind = b.kind; }
+      if (!Object.keys(patch).length) return json(400, { error: 'kuch update nahi' }, CORS);
+      const rows = await sbAdmin(env, 'memories?id=eq.' + encodeURIComponent(id) + '&user_id=eq.' + encodeURIComponent(uid), { method: 'PATCH', body: JSON.stringify(patch) });
+      if (!Array.isArray(rows) || !rows.length) return json(404, { error: 'memory not found' }, CORS);
+      return json(200, { ok: true, memory: rows[0] }, CORS);
+    }
     if (req.method === 'DELETE') {
       const id = url.searchParams.get('id') || '';
       if (!id) return json(400, { error: 'id chahiye' }, CORS);
@@ -3496,6 +3997,94 @@ async function handleMemories(req, env, url) {
     }
     return json(405, { error: 'method not allowed' }, CORS);
   } catch (e) { return json(500, { error: 'memory server masla' }, CORS); }
+}
+
+/* ---------------- /api/chat-history (WS2, migration 033 — NOT RUN yet) ----------------
+   Server backup for chat history. Owner-scoped by the verified Firebase
+   uid, same auth pattern as /api/memories. Service role only (033 RLS);
+   NO admin bulk read — chat text is private by default. While 033 is
+   unrun the tables are absent: every call answers an honest 503
+   CHAT_HISTORY_NOT_READY and the client keeps working from its local
+   cache. Retention (Boss decision pending, staged default 90 days):
+   GET list lazily purges the caller's own sessions idle over 90 days.
+   Only text the user/AI exchanged in chat is stored — no audio, no
+   images (data: URLs are stripped client-side), no contacts, no
+   location. No chat content is ever logged. */
+const WS2_CHAT_RETENTION_DAYS = 90;
+async function handleChatHistory(req, env, url) {
+  if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
+  const ip = req.headers.get('cf-connecting-ip') || 'unknown';
+  if (rateLimited(ip)) return json(429, { error: 'Too many requests — thoda ruk kar try karo.' }, CORS);
+  const authz = req.headers.get('authorization') || '';
+  const token = authz.startsWith('Bearer ') ? authz.slice(7) : null;
+  const payload = token ? await verifyFirebaseToken(token) : null;
+  if (!payload) return json(401, { error: 'login required' }, CORS);
+  if (!env.SUPABASE_SERVICE_ROLE_KEY) return json(503, { error: 'backend key missing' }, CORS);
+  const uid = payload.user_id || payload.sub;
+  const notReady = () => json(503, { error: 'Chat history is not available yet — please try again later.', code: 'CHAT_HISTORY_NOT_READY' }, CORS);
+  try {
+    if (req.method === 'GET') {
+      const id = url.searchParams.get('id') || '';
+      if (id) {
+        const srows = await sbAdmin(env, 'chat_sessions?select=id,title,updated_at&user_id=eq.' + encodeURIComponent(uid) + '&id=eq.' + encodeURIComponent(id) + '&limit=1');
+        if (!Array.isArray(srows) || !srows.length) return json(404, { error: 'chat not found' }, CORS);
+        const msgs = await sbAdmin(env, 'chat_messages?select=id,role,content,model,created_at&session_id=eq.' + encodeURIComponent(id) + '&user_id=eq.' + encodeURIComponent(uid) + '&order=created_at.asc&limit=200');
+        return json(200, { session: srows[0], messages: Array.isArray(msgs) ? msgs : [] }, CORS);
+      }
+      /* Lazy retention purge (best-effort, bounded): the caller's own
+         sessions idle over WS2_CHAT_RETENTION_DAYS (90 days, Boss
+         decision pending) are deleted before the list is returned. */
+      try {
+        const cutoff = new Date(Date.now() - WS2_CHAT_RETENTION_DAYS * 864e5).toISOString();
+        const stale = await sbAdmin(env, 'chat_sessions?select=id&user_id=eq.' + encodeURIComponent(uid) + '&app=eq.badshah&updated_at=lt.' + encodeURIComponent(cutoff) + '&limit=20');
+        if (Array.isArray(stale) && stale.length) {
+          for (const s of stale) { try { await sbAdmin(env, 'chat_sessions?id=eq.' + encodeURIComponent(s.id) + '&user_id=eq.' + encodeURIComponent(uid), { method: 'DELETE', prefer: 'return=minimal' }); } catch (e) {} }
+        }
+      } catch (e) {}
+      const sessions = await sbAdmin(env, 'chat_sessions?select=id,title,created_at,updated_at&user_id=eq.' + encodeURIComponent(uid) + '&app=eq.badshah&order=updated_at.desc&limit=40');
+      const list = Array.isArray(sessions) ? sessions : [];
+      const preview = {};
+      if (list.length) {
+        try {
+          const ids = list.map(s => s.id).join(',');
+          const last = await sbAdmin(env, 'chat_messages?select=session_id,content,created_at&user_id=eq.' + encodeURIComponent(uid) + '&session_id=in.(' + ids + ')&order=created_at.desc&limit=200');
+          if (Array.isArray(last)) for (const m of last) { if (!preview[m.session_id]) preview[m.session_id] = String(m.content || '').slice(0, 120); }
+        } catch (e) {}
+      }
+      return json(200, { sessions: list.map(s => ({ ...s, preview: preview[s.id] || '' })) }, CORS);
+    }
+    if (req.method === 'POST') {
+      const b = await req.json().catch(() => ({}));
+      const role = b.role === 'assistant' ? 'assistant' : (b.role === 'user' ? 'user' : null);
+      const content = String(b.content || '').trim().slice(0, 8000);
+      if (!role || !content) return json(400, { error: 'role and content are required' }, CORS);
+      const title = String(b.title || '').trim().slice(0, 80) || content.slice(0, 34) || 'New chat';
+      let sessionId = String(b.session_id || '');
+      if (sessionId) {
+        const own = await sbAdmin(env, 'chat_sessions?select=id&user_id=eq.' + encodeURIComponent(uid) + '&id=eq.' + encodeURIComponent(sessionId) + '&limit=1');
+        if (!Array.isArray(own) || !own.length) sessionId = '';
+      }
+      if (!sessionId) {
+        const created = await sbAdmin(env, 'chat_sessions', { method: 'POST', body: JSON.stringify({ user_id: uid, app: 'badshah', title }) });
+        if (!Array.isArray(created) || !created.length || !created[0].id) return json(500, { error: 'could not start chat session' }, CORS);
+        sessionId = created[0].id;
+      }
+      const msg = await sbAdmin(env, 'chat_messages', { method: 'POST', body: JSON.stringify({ session_id: sessionId, user_id: uid, role, content, model: String(b.model || '').slice(0, 80) || null }) });
+      try { await sbAdmin(env, 'chat_sessions?id=eq.' + encodeURIComponent(sessionId) + '&user_id=eq.' + encodeURIComponent(uid), { method: 'PATCH', body: JSON.stringify({ updated_at: new Date().toISOString(), title }) }); } catch (e) {}
+      return json(200, { ok: true, session_id: sessionId, message_id: Array.isArray(msg) && msg[0] ? msg[0].id : null }, CORS);
+    }
+    if (req.method === 'DELETE') {
+      if (url.searchParams.get('all') === '1') {
+        await sbAdmin(env, 'chat_sessions?user_id=eq.' + encodeURIComponent(uid) + '&app=eq.badshah', { method: 'DELETE', prefer: 'return=minimal' });
+        return json(200, { ok: true }, CORS);
+      }
+      const id = url.searchParams.get('id') || '';
+      if (!id) return json(400, { error: 'id chahiye' }, CORS);
+      await sbAdmin(env, 'chat_sessions?id=eq.' + encodeURIComponent(id) + '&user_id=eq.' + encodeURIComponent(uid), { method: 'DELETE', prefer: 'return=minimal' });
+      return json(200, { ok: true }, CORS);
+    }
+    return json(405, { error: 'method not allowed' }, CORS);
+  } catch (e) { return notReady(); }
 }
 /* device-control queue (web -> Android app / desktop agent) */
 async function handleDeviceCmd(req, env) {
@@ -9761,6 +10350,7 @@ export default {
     if (url.pathname === '/api/track') return handleTrack(req, env);
     if (url.pathname === '/api/profile-sync') return handleProfileSync(req, env);
     if (url.pathname === '/api/memories') return handleMemories(req, env, url);
+    if (url.pathname === '/api/chat-history') return handleChatHistory(req, env, url); /* WS2, migration 033 — NOT RUN yet */
     if (url.pathname === '/api/news') return handleNews();
     if (url.pathname.startsWith('/api/tools/')) return handleTools(req, env, url);
     if (url.pathname === '/api/dost') return handleDost(req, env, url);
@@ -9781,6 +10371,8 @@ export default {
     if (url.pathname === '/api/profile') return handleProfile(req, env);
     if (url.pathname === '/api/referral') return handleReferral(req, env);
     if (url.pathname === '/api/referral/attribute') return handleReferralAttribute(req, env);
+    if (url.pathname === '/api/pairing/create') return handlePairingCreate(req, env);
+    if (url.pathname === '/api/pairing/claim') return handlePairingClaim(req, env);
     if (url.pathname === '/api/tts' && req.method === 'POST') return handleTts(req, env);
     if (url.pathname === '/api/voices') return handleVoices(req, env);
     if (url.pathname === '/api/stt' && req.method === 'POST') return handleStt(req, env);
