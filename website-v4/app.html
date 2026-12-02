@@ -3007,11 +3007,26 @@ $('btnHelpSend').onclick=async()=>{
 };
 
 /* ---------- computer pairing ---------- */
+/* ---------- computer pairing (migration 032): the code is created
+   server-side — the app no longer writes to computer_pairings directly
+   (anon PostgREST is revoked by 032). The code shown is ALWAYS the one
+   the server returned; on any failure the display is reset to the
+   placeholder, so a code is never shown that was not saved. Guests
+   must log in first: a guest pairing would have no owner. */
 $('btnPair').onclick=async()=>{
-  const code=String(Math.floor(100000+Math.random()*900000));
-  $('pairCode').textContent=code.split('').join(' ');
-  try{ await sb('computer_pairings',{method:'POST',body:JSON.stringify({ code, firebase_uid: state.user?state.user.uid:null, status:'waiting', created_at:new Date().toISOString() })}); $('pairStatus').textContent='✅ Code is active — enter this code in the desktop agent.'; }
-  catch(e){ $('pairStatus').textContent='Code created. (It will be saved on the server when the pairing table goes live — the SQL file is in the repo.)'; }
+  var u=(typeof state!=='undefined'&&state.user)||{};
+  if(!u||!u.uid||u.uid==='guest'||u.uid==='demo'){ $('pairStatus').textContent='Please log in first — a pairing code belongs to your account.'; return; }
+  try{
+    var t=await idToken();
+    if(!t){ $('pairStatus').textContent='Please log in first — a pairing code belongs to your account.'; return; }
+    var r=await fetch('/api/pairing/create',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+t},body:'{}'});
+    var d=await r.json().catch(function(){ return {}; });
+    if(!r.ok){ $('pairCode').textContent='— — — — — —'; $('pairStatus').textContent=(d&&d.error)?d.error:'Pairing code could not be created — try again.'; return; }
+    var code=String(d.code||'');
+    if(!/^\d{6}$/.test(code)){ $('pairCode').textContent='— — — — — —'; $('pairStatus').textContent='Pairing code could not be created — try again.'; return; }
+    $('pairCode').textContent=code.split('').join(' ');
+    $('pairStatus').textContent='✅ Code is active — enter this code in the desktop agent.';
+  }catch(e){ $('pairCode').textContent='— — — — — —'; $('pairStatus').textContent='Pairing code could not be created — check your connection and try again.'; }
 };
 
 /* ---------- CALL v3 — Gemini Live (BYOK key) + ElevenLabs + PHONE CONTROL tools ---------- */
