@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="google-site-verification" content="BcAtia4kHWcJVu1hahcSmpOVNMDE2RtuR84o2CIZYGs">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>RANI Admin | BADSHAH AI Admin</title>
+<meta name="description" content="Full RANI control, kept clear and separate from BADSHAH admin.">
+<meta name="theme-color" content="#060202">
+<link rel="icon" href="../assets/logo-ribbon-b.jpg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@700;800&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/v9.css">
+</head>
+<body>
+
+<!-- ===== ADMIN TOP STRIP (phone menu + brand; sidebar below on desktop) ===== -->
+<header class="nav">
+  <div class="nav-inner">
+    <a class="nav-brand" href="../index.html">
+      <img src="../assets/orb-pin3.jpg" alt="BADSHAH AI logo">
+      <span class="wordmark">RANI <span class="ai">AI</span></span>
+    </a>
+    <span class="badge badge-red">Admin</span>
+    <button class="nav-burger" data-nav-burger aria-label="Menu">&#9776;</button>
+  </div>
+  <nav class="nav-mobile" data-nav-mobile aria-label="Admin">
+    <a href="index.html">Dashboard</a>
+    <a href="users.html">Users</a>
+    <a href="api-keys.html">API Keys</a>
+    <a href="analytics.html">Analytics</a>
+    <a href="feature-gates.html">Feature Gates</a>
+    <a href="misuse.html">Misuse</a>
+    <a href="referrals.html">Referral</a>
+    <a href="content.html">Content</a>
+    <a href="ranipanal.html" class="active">RANI Admin</a>
+    <a href="manager.html">Manager</a>
+    <a href="../index.html">Back to site</a>
+  </nav>
+</header>
+
+<div class="admin-shell">
+  <!-- ===== SIDEBAR ===== -->
+  <aside class="admin-side">
+    <div class="brand">
+      <img src="../assets/orb-pin3.jpg" alt="BADSHAH AI logo">
+      <span class="wordmark">RANI <span class="ai">AI</span></span>
+    </div>
+    <nav aria-label="Admin">
+      <a href="index.html">Dashboard</a>
+      <a href="users.html">Users</a>
+      <a href="api-keys.html">API Keys</a>
+      <a href="analytics.html">Analytics</a>
+      <a href="feature-gates.html">Feature Gates</a>
+      <a href="misuse.html">Misuse</a>
+      <a href="referrals.html">Referral</a>
+      <a href="content.html">Content</a>
+      <a href="ranipanal.html" class="active">RANI Admin</a>
+      <a href="manager.html">Manager</a>
+      <a href="../index.html">Back to site</a>
+    </nav>
+  </aside>
+
+  <!-- ===== MAIN ===== -->
+  <div class="admin-main">
+    <div class="admin-topbar">
+      <h1>RANI Admin</h1>
+      <span class="badge badge-green"><span class="dot dot-green"></span> Live</span>
+      <div class="spacer"></div>
+      <input class="input search-w" type="search" placeholder="Search admin&hellip;" aria-label="Search admin">
+      <div class="admin-avatar" title="Admin">B</div>
+      <button class="btn btn-ghost btn-sm" type="button" data-toast-msg="Log out is visual only in staging">Log out</button>
+    </div>
+
+
+    <div class="card scroll-reveal">
+      <p class="mut"><span class="badge badge-gold">RANI</span> RANI Admin is separate from BADSHAH admin. Same admin password as /admin. Only RANI items live here &mdash; never touch the BADSHAH app, its settings, or its data.</p>
+    </div>
+
+    <h2>Four Core Circuits</h2>
+    <div class="grid grid-2">
+      <div class="card stat-card scroll-reveal"><div class="stat-value">Circuit 1</div><div class="stat-label">Core Circuit &mdash; 1</div><p><span class="badge badge-green"><span class="dot dot-green"></span> Connected</span></p></div>
+      <div class="card stat-card scroll-reveal"><div class="stat-value">Circuit 2</div><div class="stat-label">Core Circuit &mdash; 2</div><p><span class="badge badge-green"><span class="dot dot-green"></span> Connected</span></p></div>
+      <div class="card stat-card scroll-reveal"><div class="stat-value">Circuit 3</div><div class="stat-label">Core Circuit &mdash; 3</div><p><span class="badge badge-green"><span class="dot dot-green"></span> Connected</span></p></div>
+      <div class="card stat-card scroll-reveal"><div class="stat-value">Circuit 4</div><div class="stat-label">Core Circuit &mdash; 4</div><p><span class="badge badge-green"><span class="dot dot-green"></span> Connected</span></p></div>
+    </div>
+    <p class="mut">Circuit names and live status wiring are TBD &mdash; status shown is per the page spec (all Connected). Live status connects here.</p>
+
+    <div class="grid grid-2">
+      <div class="card scroll-reveal">
+        <img src="../assets/orb-pin3.jpg" alt="RANI orb" class="avatar-120">
+        <h3>Character</h3>
+        <div class="admin-row"><div class="ic">&#10022;</div><div><div class="lbl">Persona</div><div class="sub">&mdash;</div></div></div>
+        <div class="admin-row"><div class="ic">&#127908;</div><div><div class="lbl">Voice</div><div class="sub">Aoede (female)</div></div></div>
+        <div class="admin-row"><div class="ic">&#128522;</div><div><div class="lbl">Mood</div><div class="sub">&mdash;</div></div></div>
+      </div>
+      <div class="card scroll-reveal">
+        <h3>Feature Switches</h3>
+        <p class="mut">Toggles are visual in staging.</p>
+        <div class="admin-row"><div><div class="lbl">Voice Call</div><div class="sub">Live voice call</div></div><span class="end"><button class="toggle on" type="button" data-toggle aria-label="Voice Call toggle"></button></span></div>
+        <div class="admin-row"><div><div class="lbl">Screen Watch (Awareness)</div><div class="sub">Sees the screen when allowed</div></div><span class="end"><button class="toggle on" type="button" data-toggle aria-label="Screen Watch toggle"></button></span></div>
+        <div class="admin-row"><div><div class="lbl">Memory Sync</div><div class="sub">Visual-memory sync</div></div><span class="end"><button class="toggle on" type="button" data-toggle aria-label="Memory Sync toggle"></button></span></div>
+        <div class="admin-row"><div><div class="lbl">Contact Access</div><div class="sub">Reads phone contacts on-device</div></div><span class="end"><button class="toggle on" type="button" data-toggle aria-label="Contact Access toggle"></button></span></div>
+        <div class="admin-row"><div><div class="lbl">Proactive Actions</div><div class="sub">Acts on her own where safe</div></div><span class="end"><button class="toggle" type="button" data-toggle aria-label="Proactive Actions toggle"></button></span></div>
+      </div>
+    </div>
+
+    <div class="card scroll-reveal">
+      <h3>Activity Log</h3>
+      <p class="mut">Log placeholder &mdash; live data connects here.</p>
+      <div class="admin-row"><div class="ic">&#128221;</div><div><div class="lbl">&mdash;</div><div class="sub">&mdash;</div></div></div>
+      <div class="admin-row"><div class="ic">&#128221;</div><div><div class="lbl">&mdash;</div><div class="sub">&mdash;</div></div></div>
+    </div>
+
+    <div class="card scroll-reveal">
+      <h3>Provider Settings</h3>
+      <div class="admin-row"><div class="ic">&#128273;</div><div><div class="lbl">Gemini API Key</div><div class="sub">Status: &mdash; &bull; Key masked &mdash; never shown in full</div></div></div>
+      <div class="admin-row"><div class="ic">&#129302;</div><div><div class="lbl">Live Call Model</div><div class="sub">gemini-3.8-live only &mdash; no other model, no ladder</div></div></div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ===== FOOTER (identical on all public pages) ===== -->
+<footer class="footer">
+  <div class="container">
+    <div class="footer-grid">
+      <div class="footer-col">
+        <a class="nav-brand" href="../index.html">
+          <img src="../assets/logo-ribbon-b.jpg" alt="BADSHAH AI logo">
+          <span class="wordmark">BADSHAH <span class="ai">AI</span></span>
+        </a>
+        <p class="mut">More Than an AI&hellip; It&rsquo;s a Smart World!</p>
+      </div>
+      <div class="footer-col">
+        <h4>Product</h4>
+        <a href="../features.html">Features</a>
+        <a href="../pricing.html">Pricing</a>
+        <a href="../download.html">Download APK</a>
+        <a href="../tutorial.html">Tutorial</a>
+        <a href="../changelog.html">Changelog</a>
+      </div>
+      <div class="footer-col">
+        <h4>App</h4>
+        <a href="../app/chat.html">AI Chat</a>
+        <a href="../app/call.html">Voice Call</a>
+        <a href="../app/image.html">Image</a>
+        <a href="../app/video.html">Video</a>
+        <a href="../app/tools.html">Tools</a>
+      </div>
+      <div class="footer-col">
+        <h4>Company</h4>
+        <a href="../about.html">About</a>
+        <a href="../contact.html">Contact</a>
+        <a href="../blog.html">Blog</a>
+        <a href="../support/community.html">Community</a>
+      </div>
+      <div class="footer-col">
+        <h4>Legal</h4>
+        <a href="../legal/privacy.html">Privacy</a>
+        <a href="../legal/terms.html">Terms</a>
+        <a href="../legal/cookies.html">Cookies</a>
+        <a href="../legal/disclaimer.html">Disclaimer</a>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>Made with &#10084; by BADSHAH &mdash; All Rights Reserved &copy; 2026</span>
+      <span class="social-row">
+        <a href="https://www.youtube.com/@BadshahAIWebsites">YouTube</a>
+        <a href="https://www.tiktok.com/@zain_ff45">TikTok</a>
+        <a href="https://www.instagram.com/badshahofficial222">Instagram</a>
+        <a href="https://www.facebook.com/share/1Jgyv3r7vG/">Facebook</a>
+        <a href="https://wa.me/923251787969">WhatsApp</a>
+      </span>
+    </div>
+  </div>
+</footer>
+
+<button class="back-top" data-back-top>&uarr; Top</button>
+<script src="../assets/v9.js"></script>
+</body>
+</html>

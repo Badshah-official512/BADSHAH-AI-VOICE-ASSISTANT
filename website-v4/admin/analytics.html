@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="google-site-verification" content="BcAtia4kHWcJVu1hahcSmpOVNMDE2RtuR84o2CIZYGs">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Analytics / Usage | BADSHAH AI Admin</title>
+<meta name="description" content="How BADSHAH AI is used: chats, calls, generations, and API calls.">
+<meta name="theme-color" content="#060202">
+<link rel="icon" href="../assets/logo-ribbon-b.jpg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@700;800&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/v9.css">
+</head>
+<body>
+
+<!-- ===== ADMIN TOP STRIP (phone menu + brand; sidebar below on desktop) ===== -->
+<header class="nav">
+  <div class="nav-inner">
+    <a class="nav-brand" href="../index.html">
+      <img src="../assets/logo-ribbon-b.jpg" alt="BADSHAH AI logo">
+      <span class="wordmark">BADSHAH <span class="ai">AI</span></span>
+    </a>
+    <span class="badge badge-red">Admin</span>
+    <button class="nav-burger" data-nav-burger aria-label="Menu">&#9776;</button>
+  </div>
+  <nav class="nav-mobile" data-nav-mobile aria-label="Admin">
+    <a href="index.html">Dashboard</a>
+    <a href="users.html">Users</a>
+    <a href="api-keys.html">API Keys</a>
+    <a href="analytics.html" class="active">Analytics</a>
+    <a href="feature-gates.html">Feature Gates</a>
+    <a href="misuse.html">Misuse</a>
+    <a href="referrals.html">Referral</a>
+    <a href="content.html">Content</a>
+    <a href="ranipanal.html">RANI Admin</a>
+    <a href="manager.html">Manager</a>
+    <a href="../index.html">Back to site</a>
+  </nav>
+</header>
+
+<div class="admin-shell">
+  <!-- ===== SIDEBAR ===== -->
+  <aside class="admin-side">
+    <div class="brand">
+      <img src="../assets/logo-ribbon-b.jpg" alt="BADSHAH AI logo">
+      <span class="wordmark">BADSHAH <span class="ai">AI</span></span>
+    </div>
+    <nav aria-label="Admin">
+      <a href="index.html">Dashboard</a>
+      <a href="users.html">Users</a>
+      <a href="api-keys.html">API Keys</a>
+      <a href="analytics.html" class="active">Analytics</a>
+      <a href="feature-gates.html">Feature Gates</a>
+      <a href="misuse.html">Misuse</a>
+      <a href="referrals.html">Referral</a>
+      <a href="content.html">Content</a>
+      <a href="ranipanal.html">RANI Admin</a>
+      <a href="manager.html">Manager</a>
+      <a href="../index.html">Back to site</a>
+    </nav>
+  </aside>
+
+  <!-- ===== MAIN ===== -->
+  <div class="admin-main">
+    <div class="admin-topbar">
+      <h1>Analytics / Usage</h1>
+      <span class="badge badge-green"><span class="dot dot-green"></span> Live</span>
+      <div class="spacer"></div>
+      <input class="input search-w" type="search" placeholder="Search admin&hellip;" aria-label="Search admin">
+      <div class="admin-avatar" title="Admin">B</div>
+      <button class="btn btn-ghost btn-sm" type="button" data-toast-msg="Log out is visual only in staging">Log out</button>
+    </div>
+
+
+    <div class="card scroll-reveal">
+      <div class="field">
+        <label for="range">Date range</label>
+        <select class="input" id="range">
+          <option>Last 7 days</option>
+          <option>Last 30 days</option>
+          <option>Last 90 days</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="grid grid-2">
+      <div class="card stat-card scroll-reveal">
+        <div class="stat-value">&mdash;</div>
+        <div class="stat-label">Total Chats</div>
+        <p class="mut2">Placeholder &mdash; live data connects here</p>
+      </div>
+      <div class="card stat-card scroll-reveal">
+        <div class="stat-value">&mdash;</div>
+        <div class="stat-label">Voice Calls</div>
+        <p class="mut2">Placeholder &mdash; live data connects here</p>
+      </div>
+      <div class="card stat-card scroll-reveal">
+        <div class="stat-value">&mdash;</div>
+        <div class="stat-label">Images Generated</div>
+        <p class="mut2">Placeholder &mdash; live data connects here</p>
+      </div>
+      <div class="card stat-card scroll-reveal">
+        <div class="stat-value">&mdash;</div>
+        <div class="stat-label">API Calls</div>
+        <p class="mut2">Placeholder &mdash; live data connects here</p>
+      </div>
+    </div>
+
+    <div class="card scroll-reveal">
+      <h3>Traffic</h3>
+      <p class="mut">Usage over time &mdash; line chart placeholder, live data connects here.</p>
+      <svg viewBox="0 0 600 220" width="100%" role="img" aria-label="Traffic chart placeholder">
+        <g stroke="rgba(255,64,64,.22)" stroke-width="1">
+          <line x1="0" y1="40" x2="600" y2="40"></line>
+          <line x1="0" y1="90" x2="600" y2="90"></line>
+          <line x1="0" y1="140" x2="600" y2="140"></line>
+          <line x1="0" y1="190" x2="600" y2="190"></line>
+        </g>
+        <path d="M0,170 C80,150 140,170 200,120 C260,70 320,110 380,90 C440,70 520,60 600,40 L600,220 L0,220 Z" fill="#F3122E" fill-opacity="0.12"></path>
+        <path d="M0,170 C80,150 140,170 200,120 C260,70 320,110 380,90 C440,70 520,60 600,40" fill="none" stroke="#FF2E45" stroke-width="3"></path>
+        <circle cx="600" cy="40" r="6" fill="#FF2E45"></circle>
+        <g fill="#B39E97" font-size="13"><text x="0" y="215">&mdash;</text><text x="290" y="215">&mdash;</text><text x="580" y="215">&mdash;</text></g>
+      </svg>
+    </div>
+    <div class="card scroll-reveal">
+      <h3>Breakdown</h3>
+      <p class="mut">Chat / Call / Image / Video &mdash; chart placeholder, live data connects here.</p>
+      <svg viewBox="0 0 600 220" width="100%" role="img" aria-label="Usage breakdown chart placeholder">
+        <g stroke="rgba(255,64,64,.22)" stroke-width="1">
+          <line x1="0" y1="40" x2="600" y2="40"></line>
+          <line x1="0" y1="90" x2="600" y2="90"></line>
+          <line x1="0" y1="140" x2="600" y2="140"></line>
+          <line x1="0" y1="190" x2="600" y2="190"></line>
+        </g>
+        <g fill="#F3122E">
+          <rect x="70" y="60" width="60" height="140" rx="6"></rect>
+          <rect x="210" y="100" width="60" height="100" rx="6"></rect>
+          <rect x="350" y="80" width="60" height="120" rx="6"></rect>
+          <rect x="490" y="120" width="60" height="80" rx="6"></rect>
+        </g>
+        <g fill="#B39E97" font-size="13" text-anchor="middle">
+          <text x="100" y="215">Chat</text><text x="240" y="215">Call</text>
+          <text x="380" y="215">Image</text><text x="520" y="215">Video</text>
+        </g>
+      </svg>
+    </div>
+
+    <div class="table-wrap scroll-reveal">
+      <table>
+        <thead><tr><th>Feature</th><th>Usage</th><th>Trend</th></tr></thead>
+        <tbody>
+        <tr><td>&mdash;</td><td>&mdash;</td><td>&mdash;</td></tr>
+        <tr><td>&mdash;</td><td>&mdash;</td><td>&mdash;</td></tr>
+        <tr><td>&mdash;</td><td>&mdash;</td><td>&mdash;</td></tr>
+        <tr><td>&mdash;</td><td>&mdash;</td><td>&mdash;</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="mut">Top features table placeholder &mdash; live data connects here.</p>
+
+    <div class="hero-ctas">
+      <button class="btn btn-primary" type="button" data-toast-msg="Export is visual only in staging">Export Report</button>
+    </div>
+
+  </div>
+</div>
+
+<!-- ===== FOOTER (identical on all public pages) ===== -->
+<footer class="footer">
+  <div class="container">
+    <div class="footer-grid">
+      <div class="footer-col">
+        <a class="nav-brand" href="../index.html">
+          <img src="../assets/logo-ribbon-b.jpg" alt="BADSHAH AI logo">
+          <span class="wordmark">BADSHAH <span class="ai">AI</span></span>
+        </a>
+        <p class="mut">More Than an AI&hellip; It&rsquo;s a Smart World!</p>
+      </div>
+      <div class="footer-col">
+        <h4>Product</h4>
+        <a href="../features.html">Features</a>
+        <a href="../pricing.html">Pricing</a>
+        <a href="../download.html">Download APK</a>
+        <a href="../tutorial.html">Tutorial</a>
+        <a href="../changelog.html">Changelog</a>
+      </div>
+      <div class="footer-col">
+        <h4>App</h4>
+        <a href="../app/chat.html">AI Chat</a>
+        <a href="../app/call.html">Voice Call</a>
+        <a href="../app/image.html">Image</a>
+        <a href="../app/video.html">Video</a>
+        <a href="../app/tools.html">Tools</a>
+      </div>
+      <div class="footer-col">
+        <h4>Company</h4>
+        <a href="../about.html">About</a>
+        <a href="../contact.html">Contact</a>
+        <a href="../blog.html">Blog</a>
+        <a href="../support/community.html">Community</a>
+      </div>
+      <div class="footer-col">
+        <h4>Legal</h4>
+        <a href="../legal/privacy.html">Privacy</a>
+        <a href="../legal/terms.html">Terms</a>
+        <a href="../legal/cookies.html">Cookies</a>
+        <a href="../legal/disclaimer.html">Disclaimer</a>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>Made with &#10084; by BADSHAH &mdash; All Rights Reserved &copy; 2026</span>
+      <span class="social-row">
+        <a href="https://www.youtube.com/@BadshahAIWebsites">YouTube</a>
+        <a href="https://www.tiktok.com/@zain_ff45">TikTok</a>
+        <a href="https://www.instagram.com/badshahofficial222">Instagram</a>
+        <a href="https://www.facebook.com/share/1Jgyv3r7vG/">Facebook</a>
+        <a href="https://wa.me/923251787969">WhatsApp</a>
+      </span>
+    </div>
+  </div>
+</footer>
+
+<button class="back-top" data-back-top>&uarr; Top</button>
+<script src="../assets/v9.js"></script>
+</body>
+</html>

@@ -1,0 +1,244 @@
+/* ==========================================================================
+   BADSHAH AI v9.0 — Shared JS (staging)
+   No framework. Vanilla JS only. All features degrade gracefully (no-JS
+   still shows content — entrance animations default to visible).
+   ========================================================================== */
+(function () {
+  'use strict';
+
+  /* Mobile nav toggle */
+  var burger = document.querySelector('[data-nav-burger]');
+  var mobileNav = document.querySelector('[data-nav-mobile]');
+  if (burger && mobileNav) {
+    burger.addEventListener('click', function () {
+      mobileNav.classList.toggle('open');
+    });
+  }
+
+  /* Accordion (FAQ, tutorial, legal nav) — one open at a time per group */
+  document.querySelectorAll('[data-acc]').forEach(function (acc) {
+    var head = acc.querySelector('.acc-head');
+    if (!head) return;
+    head.addEventListener('click', function () {
+      var group = acc.closest('[data-acc-group]');
+      if (group) {
+        group.querySelectorAll('.acc.open').forEach(function (other) {
+          if (other !== acc) other.classList.remove('open');
+        });
+      }
+      acc.classList.toggle('open');
+    });
+  });
+
+  /* Scroll reveal */
+  var revealEls = document.querySelectorAll('.scroll-reveal');
+  if ('IntersectionObserver' in window && revealEls.length) {
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); }
+      });
+    }, { threshold: 0.12 });
+    revealEls.forEach(function (el) { io.observe(el); });
+  } else {
+    revealEls.forEach(function (el) { el.classList.add('in'); });
+  }
+
+  /* Stat count-up */
+  var counters = document.querySelectorAll('[data-countup]');
+  function animateCount(el) {
+    var target = parseFloat(el.getAttribute('data-countup'));
+    if (isNaN(target)) return;
+    var suffix = el.getAttribute('data-suffix') || '';
+    var dur = 900, start = null;
+    function step(ts) {
+      if (!start) start = ts;
+      var p = Math.min((ts - start) / dur, 1);
+      var val = Math.round(target * (1 - Math.pow(1 - p, 3)));
+      el.textContent = val.toLocaleString('en-US') + suffix;
+      if (p < 1) requestAnimationFrame(step);
+    }
+    requestAnimationFrame(step);
+  }
+  if ('IntersectionObserver' in window && counters.length) {
+    var cio = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        if (e.isIntersecting) { animateCount(e.target); cio.unobserve(e.target); }
+      });
+    }, { threshold: 0.4 });
+    counters.forEach(function (el) { cio.observe(el); });
+  }
+
+  /* Toast */
+  window.bhToast = function (msg) {
+    var t = document.querySelector('[data-toast]');
+    if (!t) {
+      t = document.createElement('div');
+      t.className = 'toast'; t.setAttribute('data-toast', '');
+      document.body.appendChild(t);
+    }
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(t._timer);
+    t._timer = setTimeout(function () { t.classList.remove('show'); }, 4000);
+  };
+
+  /* Copy to clipboard (referral code, links) */
+  document.querySelectorAll('[data-copy]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var text = btn.getAttribute('data-copy');
+      var done = function () { window.bhToast('Copied'); };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(done, function () { window.bhToast('Copy failed — long-press to copy'); });
+      } else {
+        var ta = document.createElement('textarea');
+        ta.value = text; document.body.appendChild(ta); ta.select();
+        try { document.execCommand('copy'); done(); } catch (e) { window.bhToast('Copy failed — long-press to copy'); }
+        document.body.removeChild(ta);
+      }
+    });
+  });
+
+  /* Back to top */
+  var backTop = document.querySelector('[data-back-top]');
+  if (backTop) {
+    window.addEventListener('scroll', function () {
+      backTop.classList.toggle('show', window.scrollY > 600);
+    }, { passive: true });
+    backTop.addEventListener('click', function () {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+  }
+
+  /* Filter chips — generic: [data-filter-group] contains chips [data-filter="x"]
+     and items [data-cat="x"]; "all" shows everything. */
+  document.querySelectorAll('[data-filter-group]').forEach(function (group) {
+    var chips = group.querySelectorAll('[data-filter]');
+    var scope = group.getAttribute('data-filter-scope') || document;
+    var items = (scope === document ? document : document.querySelector(scope))
+      .querySelectorAll('[data-cat]');
+    chips.forEach(function (chip) {
+      chip.addEventListener('click', function () {
+        chips.forEach(function (c) { c.classList.remove('active'); });
+        chip.classList.add('active');
+        var f = chip.getAttribute('data-filter');
+        items.forEach(function (it) {
+          var show = (f === 'all') || (it.getAttribute('data-cat') === f);
+          it.style.display = show ? '' : 'none';
+          if (show) { it.style.animation = 'fadeSlide .3s ease'; }
+        });
+      });
+    });
+  });
+
+  /* Live search filter — [data-search-input] filters [data-search-item] by text */
+  document.querySelectorAll('[data-search-input]').forEach(function (input) {
+    var target = document.querySelector(input.getAttribute('data-search-input'));
+    if (!target) return;
+    var items = target.querySelectorAll('[data-search-item]');
+    input.addEventListener('input', function () {
+      var q = input.value.trim().toLowerCase();
+      items.forEach(function (it) {
+        var text = (it.textContent || '').toLowerCase();
+        it.style.display = (!q || text.indexOf(q) !== -1) ? '' : 'none';
+      });
+    });
+  });
+
+  /* Toggles (admin / settings rows) — visual only in staging; real behaviour
+     is wired by the app. Tapping toggles the .on class. */
+  document.querySelectorAll('.toggle[data-toggle]').forEach(function (t) {
+    t.addEventListener('click', function () { t.classList.toggle('on'); });
+  });
+
+  /* Legal scroll-spy */
+  var spyLinks = document.querySelectorAll('.legal-nav a');
+  var spySections = [];
+  spyLinks.forEach(function (a) {
+    var id = a.getAttribute('href');
+    if (id && id.charAt(0) === '#') {
+      var sec = document.querySelector(id);
+      if (sec) spySections.push({ a: a, sec: sec });
+    }
+  });
+  if (spySections.length && 'IntersectionObserver' in window) {
+    var sio = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        if (e.isIntersecting) {
+          spyLinks.forEach(function (a) { a.classList.remove('active'); });
+          var found = spySections.find(function (s) { return s.sec === e.target; });
+          if (found) found.a.classList.add('active');
+        }
+      });
+    }, { rootMargin: '-20% 0px -70% 0px' });
+    spySections.forEach(function (s) { sio.observe(s.sec); });
+  }
+
+  /* FIX-1: delegated handlers replacing all inline onclick/onsubmit.
+     [data-toast-msg] fires a toast; [data-feedback-tab] switches the
+     Feedback forms; [data-vote] counts a vote up once; forms with
+     [data-form-toast] show a toast on submit (and reset if asked). */
+  window.bhTabs = function (which) {
+    var feat = document.getElementById('form-feature');
+    var bug = document.getElementById('form-bug');
+    var tf = document.getElementById('tab-feature');
+    var tb = document.getElementById('tab-bug');
+    if (!feat || !bug || !tf || !tb) return;
+    var showBug = (which === 'bug');
+    bug.style.display = showBug ? '' : 'none';
+    feat.style.display = showBug ? 'none' : '';
+    bug.classList.toggle('hidden', !showBug);
+    feat.classList.toggle('hidden', showBug);
+    tb.classList.toggle('btn-primary', showBug);
+    tb.classList.toggle('btn-ghost', !showBug);
+    tf.classList.toggle('btn-primary', !showBug);
+    tf.classList.toggle('btn-ghost', showBug);
+  };
+  window.bhVote = function (btn) {
+    var c = btn.querySelector('b');
+    if (c) c.textContent = parseInt(c.textContent, 10) + 1;
+    btn.classList.add('btn-primary');
+  };
+  document.querySelectorAll('[data-toast-msg]').forEach(function (el) {
+    el.addEventListener('click', function () { window.bhToast(el.getAttribute('data-toast-msg')); });
+  });
+  document.querySelectorAll('[data-feedback-tab]').forEach(function (el) {
+    el.addEventListener('click', function () { window.bhTabs(el.getAttribute('data-feedback-tab')); });
+  });
+  document.querySelectorAll('[data-vote]').forEach(function (el) {
+    el.addEventListener('click', function () { window.bhVote(el); });
+  });
+  /* FIX-2: Tools Hub tap-to-open detail sheet (D1). Cards carry
+     [data-tool-open] + name/desc/icon; the overlay [data-tool-sheet] is
+     display:none until opened, so it occupies no frame height. */
+  document.querySelectorAll('[data-tool-open]').forEach(function (card) {
+    var open = function () {
+      var sheet = document.querySelector('[data-tool-sheet]');
+      if (!sheet) return;
+      var title = sheet.querySelector('[data-tool-title]');
+      var desc = sheet.querySelector('[data-tool-desc]');
+      var icon = sheet.querySelector('[data-tool-icon]');
+      if (title) title.textContent = card.getAttribute('data-tool-name') || 'Tool';
+      if (desc) desc.textContent = card.getAttribute('data-tool-desc') || '';
+      if (icon) icon.textContent = card.getAttribute('data-tool-icon') || '';
+      sheet.classList.add('open');
+      sheet.setAttribute('aria-hidden', 'false');
+    };
+    card.addEventListener('click', open);
+    card.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); }
+    });
+  });
+  var closeToolSheet = function () {
+    var sheet = document.querySelector('[data-tool-sheet]');
+    if (sheet) { sheet.classList.remove('open'); sheet.setAttribute('aria-hidden', 'true'); }
+  };
+  document.querySelectorAll('[data-tool-close]').forEach(function (btn) {
+    btn.addEventListener('click', closeToolSheet);
+  });
+  document.querySelectorAll('[data-tool-sheet]').forEach(function (sheet) {
+    sheet.addEventListener('click', function (e) { if (e.target === sheet) closeToolSheet(); });
+  });
+  document.querySelectorAll('[data-tool-try]').forEach(function (btn) {
+    btn.addEventListener('click', function () { window.bhToast('Try it opens in the app — download the APK to try it'); });
+  });
+})();

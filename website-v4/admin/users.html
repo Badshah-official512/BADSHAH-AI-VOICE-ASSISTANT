@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="google-site-verification" content="BcAtia4kHWcJVu1hahcSmpOVNMDE2RtuR84o2CIZYGs">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>User Management | BADSHAH AI Admin</title>
+<meta name="description" content="Find users, see status, and manage accounts in BADSHAH AI admin.">
+<meta name="theme-color" content="#060202">
+<link rel="icon" href="../assets/logo-ribbon-b.jpg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@700;800&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/v9.css">
+</head>
+<body>
+
+<!-- ===== ADMIN TOP STRIP (phone menu + brand; sidebar below on desktop) ===== -->
+<header class="nav">
+  <div class="nav-inner">
+    <a class="nav-brand" href="../index.html">
+      <img src="../assets/logo-ribbon-b.jpg" alt="BADSHAH AI logo">
+      <span class="wordmark">BADSHAH <span class="ai">AI</span></span>
+    </a>
+    <span class="badge badge-red">Admin</span>
+    <button class="nav-burger" data-nav-burger aria-label="Menu">&#9776;</button>
+  </div>
+  <nav class="nav-mobile" data-nav-mobile aria-label="Admin">
+    <a href="index.html">Dashboard</a>
+    <a href="users.html" class="active">Users</a>
+    <a href="api-keys.html">API Keys</a>
+    <a href="analytics.html">Analytics</a>
+    <a href="feature-gates.html">Feature Gates</a>
+    <a href="misuse.html">Misuse</a>
+    <a href="referrals.html">Referral</a>
+    <a href="content.html">Content</a>
+    <a href="ranipanal.html">RANI Admin</a>
+    <a href="manager.html">Manager</a>
+    <a href="../index.html">Back to site</a>
+  </nav>
+</header>
+
+<div class="admin-shell">
+  <!-- ===== SIDEBAR ===== -->
+  <aside class="admin-side">
+    <div class="brand">
+      <img src="../assets/logo-ribbon-b.jpg" alt="BADSHAH AI logo">
+      <span class="wordmark">BADSHAH <span class="ai">AI</span></span>
+    </div>
+    <nav aria-label="Admin">
+      <a href="index.html">Dashboard</a>
+      <a href="users.html" class="active">Users</a>
+      <a href="api-keys.html">API Keys</a>
+      <a href="analytics.html">Analytics</a>
+      <a href="feature-gates.html">Feature Gates</a>
+      <a href="misuse.html">Misuse</a>
+      <a href="referrals.html">Referral</a>
+      <a href="content.html">Content</a>
+      <a href="ranipanal.html">RANI Admin</a>
+      <a href="manager.html">Manager</a>
+      <a href="../index.html">Back to site</a>
+    </nav>
+  </aside>
+
+  <!-- ===== MAIN ===== -->
+  <div class="admin-main">
+    <div class="admin-topbar">
+      <h1>User Management</h1>
+      <span class="badge badge-green"><span class="dot dot-green"></span> Live</span>
+      <div class="spacer"></div>
+      <input class="input search-w" type="search" placeholder="Search admin&hellip;" aria-label="Search admin">
+      <div class="admin-avatar" title="Admin">B</div>
+      <button class="btn btn-ghost btn-sm" type="button" data-toast-msg="Log out is visual only in staging">Log out</button>
+    </div>
+
+
+    <div class="card scroll-reveal">
+      <h3>Find Users</h3>
+      <div class="field">
+        <label for="user-search">Search by name or email</label>
+        <input class="input" id="user-search" type="search" placeholder="Search users&hellip;" data-search-input="#user-table">
+      </div>
+      <div data-filter-group data-filter-scope="#user-table">
+        <button class="btn btn-ghost btn-sm active" type="button" data-filter="all">All</button>
+        <button class="btn btn-ghost btn-sm" type="button" data-filter="active">Active</button>
+        <button class="btn btn-ghost btn-sm" type="button" data-filter="suspended">Suspended</button>
+      </div>
+    </div>
+
+    <div class="table-wrap scroll-reveal" id="user-table">
+      <table>
+        <thead><tr><th>User</th><th>Email</th><th>Joined</th><th>Last Active</th><th>Status</th><th>Actions</th></tr></thead>
+        <tbody>
+          <tr data-cat="active" data-search-item><td>&mdash;</td><td>&mdash;</td><td>&mdash;</td><td>&mdash;</td><td><span class="badge badge-green">Active</span></td><td><button class="btn btn-ghost btn-sm" type="button" data-toast-msg="User drawer opens on row select in the live app">View</button></td></tr>
+          <tr data-cat="active" data-search-item><td>&mdash;</td><td>&mdash;</td><td>&mdash;</td><td>&mdash;</td><td><span class="badge badge-green">Active</span></td><td><button class="btn btn-ghost btn-sm" type="button" data-toast-msg="User drawer opens on row select in the live app">View</button></td></tr>
+          <tr data-cat="suspended" data-search-item><td>&mdash;</td><td>&mdash;</td><td>&mdash;</td><td>&mdash;</td><td><span class="badge badge-amber">Suspended</span></td><td><button class="btn btn-ghost btn-sm" type="button" data-toast-msg="User drawer opens on row select in the live app">View</button></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="mut">Table placeholder &mdash; user rows are layout samples only. Live data connects here.</p>
+
+    <div class="card scroll-reveal">
+      <h3>User Details</h3>
+      <p class="mut">User drawer &mdash; slides in from the right when a row is selected. Details, activity and actions appear here.</p>
+      <div class="admin-row"><div class="ic">&#128100;</div><div><div class="lbl">&mdash;</div><div class="sub">Joined &mdash; &middot; Last active &mdash;</div></div></div>
+      <div class="hero-ctas">
+        <button class="btn btn-ghost" type="button" data-toast-msg="Two-step confirm — tap again to confirm this action">Suspend</button>
+        <button class="btn btn-danger" type="button" data-toast-msg="Two-step confirm — tap again to confirm this action">Delete User</button>
+      </div>
+    </div>
+
+    <div class="hero-ctas">
+      <button class="btn btn-ghost btn-sm" type="button" data-toast-msg="Pagination is visual only in staging">&larr; Previous</button>
+      <span class="mut">Page &mdash; of &mdash;</span>
+      <button class="btn btn-ghost btn-sm" type="button" data-toast-msg="Pagination is visual only in staging">Next &rarr;</button>
+    </div>
+
+  </div>
+</div>
+
+<!-- ===== FOOTER (identical on all public pages) ===== -->
+<footer class="footer">
+  <div class="container">
+    <div class="footer-grid">
+      <div class="footer-col">
+        <a class="nav-brand" href="../index.html">
+          <img src="../assets/logo-ribbon-b.jpg" alt="BADSHAH AI logo">
+          <span class="wordmark">BADSHAH <span class="ai">AI</span></span>
+        </a>
+        <p class="mut">More Than an AI&hellip; It&rsquo;s a Smart World!</p>
+      </div>
+      <div class="footer-col">
+        <h4>Product</h4>
+        <a href="../features.html">Features</a>
+        <a href="../pricing.html">Pricing</a>
+        <a href="../download.html">Download APK</a>
+        <a href="../tutorial.html">Tutorial</a>
+        <a href="../changelog.html">Changelog</a>
+      </div>
+      <div class="footer-col">
+        <h4>App</h4>
+        <a href="../app/chat.html">AI Chat</a>
+        <a href="../app/call.html">Voice Call</a>
+        <a href="../app/image.html">Image</a>
+        <a href="../app/video.html">Video</a>
+        <a href="../app/tools.html">Tools</a>
+      </div>
+      <div class="footer-col">
+        <h4>Company</h4>
+        <a href="../about.html">About</a>
+        <a href="../contact.html">Contact</a>
+        <a href="../blog.html">Blog</a>
+        <a href="../support/community.html">Community</a>
+      </div>
+      <div class="footer-col">
+        <h4>Legal</h4>
+        <a href="../legal/privacy.html">Privacy</a>
+        <a href="../legal/terms.html">Terms</a>
+        <a href="../legal/cookies.html">Cookies</a>
+        <a href="../legal/disclaimer.html">Disclaimer</a>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>Made with &#10084; by BADSHAH &mdash; All Rights Reserved &copy; 2026</span>
+      <span class="social-row">
+        <a href="https://www.youtube.com/@BadshahAIWebsites">YouTube</a>
+        <a href="https://www.tiktok.com/@zain_ff45">TikTok</a>
+        <a href="https://www.instagram.com/badshahofficial222">Instagram</a>
+        <a href="https://www.facebook.com/share/1Jgyv3r7vG/">Facebook</a>
+        <a href="https://wa.me/923251787969">WhatsApp</a>
+      </span>
+    </div>
+  </div>
+</footer>
+
+<button class="back-top" data-back-top>&uarr; Top</button>
+<script src="../assets/v9.js"></script>
+</body>
+</html>
