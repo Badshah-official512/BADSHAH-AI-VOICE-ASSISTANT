@@ -33,17 +33,22 @@ class LiveProtocolTest {
 
     // ---- helpers over parsed JSON ----
 
+    // NOTE (Fix-7): these used fail() after the Elvis operator, but JUnit's
+    // fail() returns Unit (not Nothing), so the Elvis expression widened to
+    // Any and the declared Map/List/String return types did not match
+    // (CI run #214, 8 errors). `throw AssertionError(...)` is Nothing, so
+    // the Elvis expression keeps the left-hand type. Same failure semantics.
     private fun map(json: String): Map<String, Any?> =
-        LiveJson.asMap(LiveJson.parse(json)) ?: fail("not an object: $json")
+        LiveJson.asMap(LiveJson.parse(json)) ?: throw AssertionError("not an object: $json")
 
     private fun obj(value: Any?): Map<String, Any?> =
-        LiveJson.asMap(value) ?: fail("not an object: $value")
+        LiveJson.asMap(value) ?: throw AssertionError("not an object: $value")
 
     private fun list(value: Any?): List<Any?> =
-        LiveJson.asList(value) ?: fail("not a list: $value")
+        LiveJson.asList(value) ?: throw AssertionError("not a list: $value")
 
     private fun str(value: Any?): String =
-        LiveJson.asString(value) ?: fail("not a string: $value")
+        LiveJson.asString(value) ?: throw AssertionError("not a string: $value")
 
     // ---- LiveJson ----
 
@@ -186,7 +191,10 @@ class LiveProtocolTest {
     @Test
     fun toolResponseShapeIsV8Exact() {
         val json = LiveProtocol.buildToolResponse("id-1", "set_torch", LiveTools.resultText("ok"))
-        val fn = obj(list(obj(obj(map(json)["toolResponse"])["functionResponses"])[0]))
+        // Fix-7: the middle `obj(` wrapped the functionResponses LIST (asMap
+        // returns null for a List, and `[0]` then indexed a Map with an Int).
+        // The list must be unwrapped with `list(...)`, as elsewhere in this file.
+        val fn = obj(list(obj(map(json)["toolResponse"])["functionResponses"])[0])
         assertEquals("id-1", str(fn["id"]))
         assertEquals("set_torch", str(fn["name"]))
         assertEquals("ok", str(obj(fn["response"])["result"]))

@@ -38,10 +38,12 @@ import kotlin.concurrent.thread
  */
 class LiveSocketFakeServerTest {
 
-    private val wsGuid = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11"
-
     /** One accepted connection: HTTP upgrade + raw WebSocket frames. */
     private class FakeWsServer(port: Int) {
+        // RFC 6455 WebSocket GUID. Declared here (not on the outer class):
+        // a nested class cannot see the outer class's instance members,
+        // so the outer `private val wsGuid` was unresolved (CI run #214).
+        private val wsGuid = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11"
         val serverSocket = ServerSocket(port).apply { soTimeout = 20_000 }
         val port: Int get() = serverSocket.localPort
         val failure = AtomicReference<Throwable?>(null)
@@ -262,8 +264,8 @@ class LiveSocketFakeServerTest {
             assertEquals("expected setup + toolResponse frames", 2, server.receivedFrames.size)
 
             val setup = LiveJson.asMap(LiveJson.parse(server.receivedFrames[0]))
-                ?: fail("setup frame is not JSON")
-            val setupBody = LiveJson.asMap(setup["setup"]) ?: fail("no setup object")
+                ?: throw AssertionError("setup frame is not JSON")
+            val setupBody = LiveJson.asMap(setup["setup"]) ?: throw AssertionError("no setup object")
             assertEquals("models/gemini-3.8-live", setupBody["model"])
             val voice = LiveJson.asMap(
                 LiveJson.asMap(
@@ -275,12 +277,12 @@ class LiveSocketFakeServerTest {
             assertEquals("Charon", voice?.get("voiceName"))
 
             val response = LiveJson.asMap(LiveJson.parse(server.receivedFrames[1]))
-                ?: fail("toolResponse frame is not JSON")
+                ?: throw AssertionError("toolResponse frame is not JSON")
             val fn = LiveJson.asMap(
                 LiveJson.asList(
                     LiveJson.asMap(response["toolResponse"])?.get("functionResponses"),
                 )?.firstOrNull(),
-            ) ?: fail("no functionResponses")
+            ) ?: throw AssertionError("no functionResponses")
             assertEquals("tc-1", fn["id"])
             assertEquals("set_torch", fn["name"])
             assertEquals("ok", LiveJson.asMap(fn["response"])?.get("result"))
