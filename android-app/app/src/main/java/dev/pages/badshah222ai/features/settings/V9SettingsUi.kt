@@ -213,10 +213,12 @@ fun V9SectionLabel(text: String) {
 }
 
 @Composable
-fun V9Card(content: @Composable ColumnScope.() -> Unit) {
+fun V9Card(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     Card(
-        Modifier.fillMaxWidth()
-            .shadow(8.dp, RoundedCornerShape(20.dp), spotColor = V9ShadowDark, ambientColor = V9ShadowLight),
+        modifier.then(
+            Modifier.fillMaxWidth()
+                .shadow(8.dp, RoundedCornerShape(20.dp), spotColor = V9ShadowDark, ambientColor = V9ShadowLight)
+        ),
         colors = CardDefaults.cardColors(containerColor = V9Panel),
         shape = RoundedCornerShape(20.dp),
     ) {

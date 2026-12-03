@@ -46,10 +46,11 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.pages.badshah222ai.BadshahApp
-import dev.pages.badshah222ai.data.ai.AiException
+import dev.pages.badshah222ai.domain.AiException
 import dev.pages.badshah222ai.domain.ChatMessage
 import dev.pages.badshah222ai.features.settings.UiMsg
 import dev.pages.badshah222ai.features.settings.V9Bg0
+import dev.pages.badshah222ai.features.settings.V9BgGradient
 import dev.pages.badshah222ai.features.settings.V9Card
 import dev.pages.badshah222ai.features.settings.V9Ink
 import dev.pages.badshah222ai.features.settings.V9Mut
@@ -256,7 +257,7 @@ private fun SecretChatConversation(onBack: () -> Unit, vm: SecretChatViewModelV9
                     Box(
                         Modifier
                             .clip(RoundedCornerShape(16.dp))
-                            .background(if (isUser) V9BlueGradient else V9Panel)
+                            .then(if (isUser) Modifier.background(V9BlueGradient) else Modifier.background(V9Panel))
                             .padding(horizontal = 14.dp, vertical = 10.dp),
                     ) {
                         Text(m.content, color = if (isUser) Color.White else V9Ink, fontSize = 15.sp)
