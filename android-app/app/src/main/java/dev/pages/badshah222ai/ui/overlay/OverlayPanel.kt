@@ -12,6 +12,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -21,6 +22,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
@@ -37,15 +39,18 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.pages.badshah222ai.ui.character.CharState
+import dev.pages.badshah222ai.ui.motion.agEntrance
+import dev.pages.badshah222ai.ui.motion.agFloat
+import dev.pages.badshah222ai.ui.motion.agOrbFloat
 import dev.pages.badshah222ai.ui.orb.VoiceOrb
 
 /**
- * Overlay panel (APK-DESIGN §4): 320x420dp, solid [OverlayColors.Panel],
- * [OverlayColors.Line2] border, red glow. Orb top, live transcript lines
- * (newest first), mic + end buttons, guardian dot. Collapses back to the
- * bubble ([OverlayBubble]). The panel never covers the full screen; the
- * app underneath stays visible and dimmed — see [OverlayScrim] (solid
- * bg0 at 60% opacity, NOT blur).
+ * Overlay panel (APK-DESIGN §4 / DESIGN-SYSTEM-V2 §6): 320x420dp, white
+ * neomorphic [OverlayColors.Panel], [OverlayColors.Line2] border, blue glow.
+ * Orb top, live transcript lines (newest first), mic + end buttons,
+ * guardian dot. Collapses back to the bubble ([OverlayBubble]). The panel
+ * never covers the full screen; the app underneath stays visible and
+ * dimmed — see [OverlayScrim] (solid dark at 60% opacity, NOT blur).
  *
  * Talking UI: transcript lines under the orb, newest slides up (the list
  * is newest-first); user lines right-aligned in red-tinted bubbles, AI
@@ -66,17 +71,31 @@ fun OverlayPanel(
     onStopWatch: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Box(
+    // Antigravity (AG-A21): panel rises 24dp + fades in on expand.
+    // Wave 2 (A4): was a FIXED 320x420dp panel — it filled / overflowed
+    // <=320dp-wide phones and the fixed 420dp height could clip on short
+    // screens. It is now 90% of the host width capped at 320dp, and at most
+    // 85% of the host height capped at 560dp. Anchoring is unchanged:
+    // OverlayHost.kt centres it in a fillMaxSize Box over the scrim.
+    BoxWithConstraints(
         modifier = modifier
-            .size(width = 320.dp, height = 420.dp)
-            .shadow(
-                elevation = 16.dp,
-                shape = RoundedCornerShape(20.dp),
-                ambientColor = OverlayColors.Red2.copy(alpha = 0.45f),
-                spotColor = OverlayColors.Red2.copy(alpha = 0.45f),
-            )
-            .background(OverlayColors.Panel, RoundedCornerShape(20.dp))
-            .border(1.dp, OverlayColors.Line2, RoundedCornerShape(20.dp))
+            .fillMaxWidth(0.9f)
+            .widthIn(max = 320.dp),
+    ) {
+        val panelHeight = (maxHeight * 0.85f).coerceAtMost(560.dp)
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(panelHeight)
+                .agEntrance()
+                .shadow(
+                    elevation = 16.dp,
+                    shape = RoundedCornerShape(20.dp),
+                    ambientColor = OverlayColors.Blue.copy(alpha = 0.45f),
+                    spotColor = OverlayColors.Blue.copy(alpha = 0.45f),
+                )
+                .background(OverlayColors.Panel, RoundedCornerShape(20.dp))
+                .border(1.dp, OverlayColors.Line2, RoundedCornerShape(20.dp))
             .padding(16.dp),
     ) {
         Column(
@@ -101,14 +120,22 @@ fun OverlayPanel(
                         center = center,
                     )
                 }
+                // Earth globe (v9.0): one style lookup drives the feeling's
+                // pulse, rim/dot tint and energy (OrbEmotions §4.2);
+                // null = ember default.
+                val feelingStyle = state.feeling?.let { OrbEmotions.styleFor(it) }
                 VoiceOrb(
                     state = state.charState,
                     level = state.level,
                     lowPower = state.lowPower,
-                    modifier = Modifier.size(104.dp),
+                    // Antigravity (AG-A21): panel orb top bobs ±4dp, 3.0s
+                    // (this VoiceOrb instance's single float).
+                    modifier = Modifier.size(104.dp).agOrbFloat(),
                     // Fix pass (2026-12-03): pulse speed follows the current
                     // feeling (OrbEmotions, 1200–2600 ms); no feeling = 2200 ms.
-                    pulseMs = state.feeling?.let { OrbEmotions.styleFor(it).pulseMs } ?: 2200L,
+                    pulseMs = feelingStyle?.pulseMs ?: 2200L,
+                    feelingColor = feelingStyle?.color,
+                    energy = feelingStyle?.energy ?: 0.5f,
                 )
                 // Guardian dot (§5.2): green = screen watch ON. Tap = stop.
                 if (state.screenWatchOn) {
@@ -130,8 +157,10 @@ fun OverlayPanel(
             if (state.screenWatchOn) {
                 // "Watching screen" pill — one of the three mandatory
                 // visible indicators (§7.7). Tap = one-tap stop.
+                // Antigravity (AG-A23): "Watching" pill gentle bob ±2dp.
                 Box(
                     modifier = Modifier
+                        .agFloat(2f)
                         .background(OverlayColors.Green.copy(alpha = 0.16f), RoundedCornerShape(999.dp))
                         .border(1.dp, OverlayColors.Green.copy(alpha = 0.5f), RoundedCornerShape(999.dp))
                         .clickable { onStopWatch() }
@@ -171,7 +200,7 @@ fun OverlayPanel(
                 Box(
                     modifier = Modifier
                         .size(52.dp)
-                        .background(OverlayColors.Red, CircleShape)
+                        .background(OverlayColors.Blue, CircleShape)
                         .clickable { onMicClick() },
                     contentAlignment = Alignment.Center,
                 ) {
@@ -190,7 +219,9 @@ fun OverlayPanel(
                 Spacer(modifier = Modifier.width(16.dp))
                 Box(
                     modifier = Modifier
-                        .size(40.dp)
+                        // Wave 2 touch target: was 40dp, raised to the 44dp
+                        // minimum (Mic / End are already 52dp).
+                        .size(44.dp)
                         .background(OverlayColors.Panel2, CircleShape)
                         .border(1.dp, OverlayColors.Line2, CircleShape)
                         .clickable { onCollapse() },
@@ -201,6 +232,7 @@ fun OverlayPanel(
             }
         }
     }
+}
 }
 
 @Composable
@@ -235,12 +267,12 @@ private fun TranscriptBubble(line: OverlayTranscriptLine) {
         Box(
             modifier = Modifier
                 .background(
-                    if (isUser) OverlayColors.Red.copy(alpha = 0.22f) else OverlayColors.Panel2,
+                    if (isUser) OverlayColors.Blue.copy(alpha = 0.12f) else OverlayColors.Panel2,
                     RoundedCornerShape(12.dp),
                 )
                 .border(
                     1.dp,
-                    if (isUser) OverlayColors.Red2.copy(alpha = 0.5f) else OverlayColors.Line2,
+                    if (isUser) OverlayColors.Blue.copy(alpha = 0.5f) else OverlayColors.Line2,
                     RoundedCornerShape(12.dp),
                 )
                 .padding(horizontal = 10.dp, vertical = 7.dp),
@@ -256,14 +288,15 @@ private fun TranscriptBubble(line: OverlayTranscriptLine) {
 
 /**
  * Dim behind the panel (§4): the app underneath stays visible, dimmed
- * with solid bg0 at 60% opacity — NOT blur. Tap the dim = collapse.
+ * with solid dark navy #0A1128 at 60% opacity — NOT blur. Tap the dim =
+ * collapse. (Dark, not pastel: a pastel dim would not dim a light screen.)
  */
 @Composable
 fun OverlayScrim(onDismiss: () -> Unit, modifier: Modifier = Modifier) {
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(OverlayColors.Bg0.copy(alpha = 0.60f))
+            .background(Color(0xFF0A1128).copy(alpha = 0.60f))
             .clickable { onDismiss() },
     )
 }

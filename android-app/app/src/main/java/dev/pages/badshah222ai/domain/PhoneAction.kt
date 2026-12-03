@@ -26,5 +26,21 @@ sealed class PhoneAction {
 
     /** Calls and messages are never sent silently: the user must confirm first. */
     val needsConfirmation: Boolean
-        get() = this is Call || this is WhatsAppMessage || this is Sms
+        get() = this is Call || this is WhatsAppMessage || this is Sms || this is Automate
+
+    /**
+     * v9.0.1 Automation System (§8.2): do ONE task in another app
+     * through the AutomationEngine (Live `automate` tool, chat, or the
+     * Automation screen). Handled by HomeViewModel.runAutomation —
+     * PhoneExecutor has no Automate branch and must not gain one.
+     */
+    data class Automate(
+        val app: String,
+        val action: String,
+        val contact: String = "",
+        val message: String = "",
+        val text: String = "",
+        val query: String = "",
+        val skillName: String = "",
+    ) : PhoneAction()
 }

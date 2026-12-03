@@ -18,6 +18,7 @@ import androidx.compose.material.icons.filled.Fingerprint
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.RecordVoiceOver
+import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.RadioButton
@@ -38,9 +39,12 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.pages.badshah222ai.BadshahApp
+import dev.pages.badshah222ai.ui.motion.agLift
 import dev.pages.badshah222ai.data.voice.live.VoiceCatalog
+import dev.pages.badshah222ai.data.voice.live.VoicePreviewPlayer
 import dev.pages.badshah222ai.domain.Personalities
 import dev.pages.badshah222ai.domain.Personality
+import dev.pages.badshah222ai.domain.Provider
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
@@ -82,6 +86,22 @@ class VoiceAvatarViewModelV9(app: Application) : V9SettingsViewModel(app) {
     private val _bossRecognition = MutableStateFlow(prefs.bossRecognition)
     val bossRecognition: StateFlow<String> = _bossRecognition
     val msg = UiMsg()
+
+    // ---- "Try voice" preview (Feature Gaps pass, 2026-12-03) ----
+    // REAL playback through the Gemini Live engine (VoicePreviewPlayer):
+    // a short Live session in the tapped voice speaks one greeting and
+    // stops. NOT Android TTS — that would play a different voice while
+    // labelled as the Gemini voice. Needs the user's own Gemini key
+    // (BYOK) and microphone permission (the Live client starts the mic,
+    // like a call). Without a key the preview honestly refuses.
+    private val previewPlayer = VoicePreviewPlayer(appCtx)
+    private val _previewingName = MutableStateFlow<String?>(null)
+    val previewingName: StateFlow<String?> = _previewingName
+
+    override fun onCleared() {
+        previewPlayer.stop()
+        super.onCleared()
+    }
 
     init {
         viewModelScope.launch {
@@ -126,10 +146,41 @@ class VoiceAvatarViewModelV9(app: Application) : V9SettingsViewModel(app) {
         _liveEnabled.value = on
     }
 
-    /** "Try voice" needs the native Live client preview (Live team).
-     *  TODO-INTEGRATION: play a short sample in the selected voice. */
+    /**
+     * "Try voice" — plays a real preview greeting in [name] through a
+     * short Gemini Live session. Tapping the same voice again stops it.
+     * No key → honest refusal (no TTS stand-in). Failures report the
+     * real reason (key, permission, network, model refusal, timeout).
+     */
     fun tryVoice(name: String) {
-        msg.err("Voice preview needs the native Live client — it will play here once the Live team wires the preview (TODO-INTEGRATION). Selected voice is still saved: $name.")
+        if (_previewingName.value == name) {
+            stopPreview()
+            return
+        }
+        previewPlayer.stop()
+        val key = store.apiKey(Provider.GEMINI)
+        if (key.isNullOrBlank()) {
+            msg.err("Voice preview needs your Gemini API key — it plays through Gemini Live, so add your key in Settings first. Selected voice is still saved: $name.")
+            return
+        }
+        _previewingName.value = name
+        msg.clear()
+        previewPlayer.preview(key, name) { result ->
+            viewModelScope.launch {
+                _previewingName.value = null
+                when (result) {
+                    is VoicePreviewPlayer.PreviewResult.Done ->
+                        msg.ok("Preview played in $name — that is the real Gemini Live voice.")
+                    is VoicePreviewPlayer.PreviewResult.Failed ->
+                        msg.err("Voice preview did not play: ${result.reason}")
+                }
+            }
+        }
+    }
+
+    fun stopPreview() {
+        previewPlayer.stop()
+        _previewingName.value = null
     }
 
     fun setVoicePrintLock(on: Boolean) {
@@ -173,6 +224,7 @@ fun VoiceAvatarScreenV9(onBack: () -> Unit, vm: VoiceAvatarViewModelV9 = viewMod
     val vpStatus by vm.voicePrintStatus.collectAsState()
     val vpLock by vm.voicePrintLock.collectAsState()
     val bossMode by vm.bossRecognition.collectAsState()
+    val previewing by vm.previewingName.collectAsState()
     val msg by vm.msg.msg.collectAsState()
     // Team F (v9.0): Male / Female / All filter for the 30-voice list.
     var voiceFilter by remember { mutableStateOf("All") }
@@ -182,7 +234,7 @@ fun VoiceAvatarScreenV9(onBack: () -> Unit, vm: VoiceAvatarViewModelV9 = viewMod
             V9Card {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(
-                        Icons.Default.RecordVoiceOver, null, tint = V9Red2,
+                        Icons.Default.RecordVoiceOver, null, tint = V9Blue,
                         modifier = Modifier
                             .size(56.dp)
                             .clip(CircleShape)
@@ -226,8 +278,9 @@ fun VoiceAvatarScreenV9(onBack: () -> Unit, vm: VoiceAvatarViewModelV9 = viewMod
                     else -> VoiceCatalog.all
                 }
                 shownVoices.forEach { v ->
+                    // Antigravity (AG-A14): voice rows lift-on-touch −2dp.
                     Row(
-                        Modifier.fillMaxWidth(),
+                        Modifier.fillMaxWidth().agLift(2f),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         RadioButton(
@@ -250,10 +303,18 @@ fun VoiceAvatarScreenV9(onBack: () -> Unit, vm: VoiceAvatarViewModelV9 = viewMod
                             )
                         }
                         IconButton({ vm.tryVoice(v.name) }) {
-                            Icon(Icons.Default.PlayArrow, "Try voice ${v.name}", tint = V9Red2)
+                            if (previewing == v.name) {
+                                Icon(Icons.Default.Stop, "Stop preview of ${v.name}", tint = V9Blue)
+                            } else {
+                                Icon(Icons.Default.PlayArrow, "Try voice ${v.name}", tint = V9Blue)
+                            }
                         }
                     }
+                    if (previewing != null) {
+                        Text("Playing preview in $previewing… tap the stop button to end it.", color = V9Gold, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                    }
                 }
+                V9NoteCard("Preview plays a short greeting in the selected voice through a real Gemini Live session. It needs your Gemini API key and microphone permission — the session listens while it plays, like a call, and stops by itself after the greeting.")
             }
         }
         item {
@@ -305,7 +366,7 @@ fun VoiceAvatarScreenV9(onBack: () -> Unit, vm: VoiceAvatarViewModelV9 = viewMod
                     vpLock, vm::setVoicePrintLock,
                 )
                 V9Row(Icons.Default.Mic, "Voice-print status", vpStatus)
-                V9RedButton("Enrol my voice", onClick = vm::enrolVoice)
+                V9BlueButton("Enrol my voice", onClick = vm::enrolVoice)
                 V9NoteCard("Voice-prints never leave this phone. Face Lock and voice-print are convenience locks, not biometric-grade.")
             }
         }
@@ -354,10 +415,10 @@ private fun VoiceFilterChip(label: String, selected: Boolean, onClick: () -> Uni
     androidx.compose.foundation.layout.Box(
         modifier = Modifier
             .background(
-                if (selected) V9Red2 else V9Panel2,
+                if (selected) V9Blue else V9Panel2,
                 RoundedCornerShape(999.dp),
             )
-            .border(1.dp, if (selected) V9Red2 else V9Line2, RoundedCornerShape(999.dp))
+            .border(1.dp, if (selected) V9Blue else V9Line2, RoundedCornerShape(999.dp))
             .clickable { onClick() }
             .padding(horizontal = 12.dp, vertical = 6.dp),
         contentAlignment = Alignment.Center,

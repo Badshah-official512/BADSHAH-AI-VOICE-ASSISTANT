@@ -81,7 +81,7 @@ fun MemoryScreenV9(onNavigate: (String) -> Unit, onBack: () -> Unit) {
     val visuals = vm.visualNotes()
     val approved = filtered.filter { it.approved }
 
-    Column(Modifier.fillMaxSize().background(V9.Bg0).statusBarsPadding().navigationBarsPadding()) {
+    Column(Modifier.fillMaxSize().background(V9.BgGradient).statusBarsPadding().navigationBarsPadding()) {
         V9TopBar("Memory", onBack)
         V9SearchField(query, { vm.query.value = it }, "Search memories", Modifier.padding(horizontal = 12.dp))
         LazyColumn(
@@ -104,7 +104,7 @@ fun MemoryScreenV9(onNavigate: (String) -> Unit, onBack: () -> Unit) {
                         }
                         Switch(
                             syncWanted, { vm.setSyncWanted(!syncWanted) },
-                            colors = SwitchDefaults.colors(checkedThumbColor = Color.White, checkedTrackColor = V9.Red, uncheckedTrackColor = V9.Panel2),
+                            colors = SwitchDefaults.colors(checkedThumbColor = Color.White, checkedTrackColor = V9.Blue, uncheckedTrackColor = V9.Panel2),
                         )
                     }
                 }
@@ -143,7 +143,7 @@ fun MemoryScreenV9(onNavigate: (String) -> Unit, onBack: () -> Unit) {
                 items(visuals) { m ->
                     V9Card {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Default.Image, null, tint = V9.Red2)
+                            Icon(Icons.Default.Image, null, tint = V9.Blue)
                             Column(Modifier.weight(1f).padding(start = 10.dp)) {
                                 Text(m.detail, color = V9.Ink, style = MaterialTheme.typography.bodyMedium)
                                 Text(formatAgo(m.atMs), color = V9.Mut2, style = MaterialTheme.typography.bodySmall)
@@ -171,7 +171,7 @@ fun MemoryScreenV9(onNavigate: (String) -> Unit, onBack: () -> Unit) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp), horizontalArrangement = Arrangement.End) {
             FloatingActionButton(
                 { showAdd = true },
-                containerColor = V9.Red, contentColor = Color.White,
+                containerColor = V9.Blue, contentColor = Color.White,
             ) { Icon(Icons.Default.Add, "Add memory") }
         }
         V9BottomNav(V9Routes.A9_MEMORY, onNavigate)
@@ -187,10 +187,14 @@ fun MemoryScreenV9(onNavigate: (String) -> Unit, onBack: () -> Unit) {
             title = { Text("Add memory", color = V9.Ink) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    // Wave 2 (A2): the 4 kind buttons shared one Row with no
+                    // weight, so they squeezed at 360dp. weight(1f) each +
+                    // maxLines(1) keeps Person / Promise / Mood / Fact on one
+                    // even row at any phone width.
+                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                         listOf(MemoryKind.Person, MemoryKind.Promise, MemoryKind.Mood, MemoryKind.Fact).forEach { k ->
-                            TextButton({ kind = k }) {
-                                Text(k.name, color = if (kind == k) V9.Red2 else V9.Mut, fontWeight = if (kind == k) FontWeight.Bold else FontWeight.Normal)
+                            TextButton({ kind = k }, Modifier.weight(1f)) {
+                                Text(k.name, maxLines = 1, color = if (kind == k) V9.Blue else V9.Mut, fontWeight = if (kind == k) FontWeight.Bold else FontWeight.Normal)
                             }
                         }
                     }
@@ -200,7 +204,7 @@ fun MemoryScreenV9(onNavigate: (String) -> Unit, onBack: () -> Unit) {
                         colors = OutlinedTextFieldDefaults.colors(
                             focusedContainerColor = V9.Panel, unfocusedContainerColor = V9.Panel,
                             focusedBorderColor = V9.Line2, unfocusedBorderColor = V9.Line,
-                            focusedTextColor = V9.Ink, unfocusedTextColor = V9.Ink, cursorColor = V9.Red2,
+                            focusedTextColor = V9.Ink, unfocusedTextColor = V9.Ink, cursorColor = V9.Blue,
                         ),
                     )
                     OutlinedTextField(
@@ -209,7 +213,7 @@ fun MemoryScreenV9(onNavigate: (String) -> Unit, onBack: () -> Unit) {
                         colors = OutlinedTextFieldDefaults.colors(
                             focusedContainerColor = V9.Panel, unfocusedContainerColor = V9.Panel,
                             focusedBorderColor = V9.Line2, unfocusedBorderColor = V9.Line,
-                            focusedTextColor = V9.Ink, unfocusedTextColor = V9.Ink, cursorColor = V9.Red2,
+                            focusedTextColor = V9.Ink, unfocusedTextColor = V9.Ink, cursorColor = V9.Blue,
                         ),
                     )
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -225,7 +229,7 @@ fun MemoryScreenV9(onNavigate: (String) -> Unit, onBack: () -> Unit) {
                 TextButton({
                     vm.addMemory(kind, title, detail, lowConfidence)
                     showAdd = false
-                }) { Text("Save", color = V9.Red2) }
+                }) { Text("Save", color = V9.Blue) }
             },
             dismissButton = { TextButton({ showAdd = false }) { Text("Cancel", color = V9.Mut) } },
             containerColor = V9.Panel,
@@ -245,7 +249,7 @@ fun MemoryScreenV9(onNavigate: (String) -> Unit, onBack: () -> Unit) {
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedContainerColor = V9.Panel, unfocusedContainerColor = V9.Panel,
                         focusedBorderColor = V9.Line2, unfocusedBorderColor = V9.Line,
-                        focusedTextColor = V9.Ink, unfocusedTextColor = V9.Ink, cursorColor = V9.Red2,
+                        focusedTextColor = V9.Ink, unfocusedTextColor = V9.Ink, cursorColor = V9.Blue,
                     ),
                 )
             },
@@ -253,7 +257,7 @@ fun MemoryScreenV9(onNavigate: (String) -> Unit, onBack: () -> Unit) {
                 TextButton({
                     vm.addVisualNote(text)
                     showVisualNote = false
-                }) { Text("Save note", color = V9.Red2) }
+                }) { Text("Save note", color = V9.Blue) }
             },
             dismissButton = { TextButton({ showVisualNote = false }) { Text("Cancel", color = V9.Mut) } },
             containerColor = V9.Panel,
@@ -273,7 +277,7 @@ private fun MemoryCard(m: MemoryItem, onDelete: () -> Unit) {
                     MemoryKind.Mood -> Icons.Default.Favorite
                     MemoryKind.Fact -> Icons.Default.Check
                 },
-                null, tint = V9.Red2,
+                null, tint = V9.Blue,
             )
             Column(Modifier.weight(1f).padding(start = 10.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {

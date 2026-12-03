@@ -28,8 +28,8 @@ android {
         applicationId = "dev.pages.badshah222ai"   // must match Firebase (google-services.json)
         minSdk = 26
         targetSdk = 35
-        versionCode = 35
-        versionName = "9.0.0" // v9.0 PROVISIONAL — Boss confirms the version at release (DEV-LOG-INTEGRATION.md). Bumped from 34/8.0.0.
+        versionCode = 36
+        versionName = "9.0.1" // v9.0.1 — Boss confirmed the version at release 2026-12-03 22:52 PKT (bump + push tap). Bumped from 35/9.0.0.
         buildConfigField("String", "SUPABASE_URL", "\"${project.property("SUPABASE_URL")}\"")
         buildConfigField("String", "SUPABASE_PUBLISHABLE_KEY", "\"${project.property("SUPABASE_PUBLISHABLE_KEY")}\"")
         buildConfigField("String", "FUNCTIONS_REGION", "\"${project.property("FIREBASE_FUNCTIONS_REGION")}\"")

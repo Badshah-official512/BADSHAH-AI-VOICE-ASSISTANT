@@ -90,6 +90,39 @@ object BadshahLivePrompt {
             "A feeling NEVER ends a call, NEVER makes you refuse help, NEVER makes you angry at the user. You can SOUND firm or frustrated in words, and you still help, still stay, still finish the job. " +
             "Honest limit you must know: there is no button that sets your tone — your tone comes from these words in your instruction, so read the feeling and speak it like a human would."
 
+    /**
+     * Accessibility port (2026-12-03): form-fill / submit /
+     * send + audit log + skill record/replay. Appended by the host
+     * (VoiceCallViewModelV9) alongside the voice-change and feelings
+     * sections. The rule the model must never break: a mutating verb
+     * runs ONLY after the user taps Confirm on the on-screen sheet —
+     * the tools take no `confirmed` argument, so there is nothing for
+     * the model to fake; a cancelled / unanswered confirmation is
+     * reported back and must be asked about, never retried silently.
+     */
+    fun a11yConfirmSection(): String =
+        "FORM FILL, SUBMIT AND SEND — only with the user on-screen Confirm tap. " +
+            "You also have form_fill (fill labelled fields — never password, OTP, card-number, CVV or PIN fields), submit_form (tap Submit / Save), press_send (tap Send), last_actions (read-only list of what Accessibility did on this phone), and skill_record_start, skill_record_stop, skill_list, skill_replay (record a task once by demonstration, replay it later). " +
+            "RULES: (1) Before form_fill, submit_form, press_send or skill_replay, tell the user IN WORDS exactly what is about to happen, then call the tool — a Confirm sheet appears on the phone and NOTHING happens until the user taps Confirm. If they cancel or do not answer, the tool tells you — do not retry silently, ask them. " +
+            "(2) form_fill only FILLS — it never submits; submit is a separate tool and a separate Confirm tap. " +
+            "(3) NEVER fill a password, OTP or card field — those are refused, and the user types them themselves. " +
+            "(4) last_actions and skill_list need no confirmation — they only read. " +
+            "(5) A skill replay checks every button and field is actually on screen before acting and stops at once if one moved — never guess, never tap blindly. " +
+            "If Accessibility Control is off, the tools tell you so — ask the user to turn it on in Settings, never pretend the action worked."
+
+    /**
+     * Automation System (v9.0.1): do tasks in other apps with the
+     * `automate` tool. Appended by the host (VoiceCallViewModelV9)
+     * alongside the voice-change, feelings and a11y sections.
+     */
+    fun automateSection(): String =
+        "AUTOMATION — you can do tasks in other apps with the `automate` tool (WhatsApp, Facebook, YouTube, Instagram, TikTok, Messenger, Telegram, Chrome, or a saved custom automation). " +
+            "RULES: (1) Only when the user explicitly asks for a task in another app. Tell them IN WORDS exactly what will happen, in which app, and to whom — then call the tool. A Confirm sheet appears and NOTHING mutating happens until they tap Confirm; cancel or no answer means ask again, never retry silently. " +
+            "(2) One action per call — never bulk likes, follows, posts or messages. " +
+            "(3) NEVER fill a password, OTP or card field; NEVER log in, pay, or pass a login wall, paywall or security check — say so and stop. " +
+            "(4) If Accessibility Control is off, the tools tell you so — ask the user to turn it on in Settings, never pretend the action worked. " +
+            "(5) A WhatsApp message you open without `automate` is a DRAFT — the user presses Send himself; `automate` with action `send_message` is the only way it sends itself, and only after the Confirm tap."
+
     /** The v9.0 system instruction: the v8.0 core + voice change + feelings. Hosts should pass this to NativeLiveClient.start. */
     val DEFAULT_V9: String
         get() = DEFAULT + "\n\n" + voiceChangeSection() + "\n\n" + feelingsSection()

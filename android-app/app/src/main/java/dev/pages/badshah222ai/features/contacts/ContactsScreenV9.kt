@@ -86,7 +86,7 @@ fun ContactsScreenV9(onNavigate: (String) -> Unit, onBack: () -> Unit) {
     val shown = vm.filtered()
     val nearMiss = vm.nearMiss()
 
-    Column(Modifier.fillMaxSize().background(V9.Bg0).statusBarsPadding().navigationBarsPadding()) {
+    Column(Modifier.fillMaxSize().background(V9.BgGradient).statusBarsPadding().navigationBarsPadding()) {
         V9TopBar("Contacts & People", onBack)
         Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             V9SearchField(query, { vm.query.value = it }, "Search people", Modifier.weight(1f))
@@ -96,7 +96,7 @@ fun ContactsScreenV9(onNavigate: (String) -> Unit, onBack: () -> Unit) {
                     type = android.provider.ContactsContract.Contacts.CONTENT_TYPE
                 }
                 ctx.startActivity(intent)
-            }) { Icon(Icons.Default.PersonAdd, "Add person", tint = V9.Red2) }
+            }) { Icon(Icons.Default.PersonAdd, "Add person", tint = V9.Blue) }
         }
         Text(
             "Contacts never leave this phone.",
@@ -117,7 +117,7 @@ fun ContactsScreenV9(onNavigate: (String) -> Unit, onBack: () -> Unit) {
                             Text("Did you mean…?", color = V9.Gold, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium)
                             Text("${person.name} — ${person.number ?: "no number saved"}", color = V9.Ink, style = MaterialTheme.typography.bodyMedium)
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                TextButton({ vm.open(person) }) { Text("Yes, open", color = V9.Red2) }
+                                TextButton({ vm.open(person) }) { Text("Yes, open", color = V9.Blue) }
                                 TextButton({ vm.query.value = person.name }) { Text("Search this name", color = V9.Mut) }
                             }
                         }
@@ -135,12 +135,12 @@ fun ContactsScreenV9(onNavigate: (String) -> Unit, onBack: () -> Unit) {
             items(shown) { person ->
                 V9Card(onClick = { vm.open(person) }) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Default.Person, null, tint = V9.Red2)
+                        Icon(Icons.Default.Person, null, tint = V9.Blue)
                         Column(Modifier.weight(1f).padding(start = 12.dp)) {
                             Text(person.name, color = V9.Ink, fontWeight = FontWeight.SemiBold)
                             Text(person.number ?: "No number saved", color = V9.Mut, style = MaterialTheme.typography.bodySmall)
                         }
-                        IconButton({ vm.dial(person) }) { Icon(Icons.Default.Call, "Call", tint = V9.Red2) }
+                        IconButton({ vm.dial(person) }) { Icon(Icons.Default.Call, "Call", tint = V9.Blue) }
                     }
                 }
             }
@@ -180,7 +180,7 @@ fun ContactsScreenV9(onNavigate: (String) -> Unit, onBack: () -> Unit) {
                 TextButton({
                     vm.saveNotes(person, PersonNotes(notes, promises))
                     vm.close()
-                }) { Text("Save", color = V9.Red2) }
+                }) { Text("Save", color = V9.Blue) }
             },
             dismissButton = { TextButton({ vm.close() }) { Text("Close", color = V9.Mut) } },
             containerColor = V9.Panel,
@@ -192,5 +192,5 @@ fun ContactsScreenV9(onNavigate: (String) -> Unit, onBack: () -> Unit) {
 private fun textFieldColors() = OutlinedTextFieldDefaults.colors(
     focusedContainerColor = V9.Panel, unfocusedContainerColor = V9.Panel,
     focusedBorderColor = V9.Line2, unfocusedBorderColor = V9.Line,
-    focusedTextColor = V9.Ink, unfocusedTextColor = V9.Ink, cursorColor = V9.Red2,
+    focusedTextColor = V9.Ink, unfocusedTextColor = V9.Ink, cursorColor = V9.Blue,
 )

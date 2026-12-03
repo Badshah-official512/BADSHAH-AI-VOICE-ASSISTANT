@@ -41,6 +41,11 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.pages.badshah222ai.core.EnginePrefs
 import dev.pages.badshah222ai.core.ScreenRecordService
 import dev.pages.badshah222ai.core.ScreenRecordings
+import dev.pages.badshah222ai.data.local.OutboxStore
+import dev.pages.badshah222ai.data.local.QueuedMessage
+import dev.pages.badshah222ai.data.local.QueuedStatus
+import dev.pages.badshah222ai.features.home.HomeViewModel
+import dev.pages.badshah222ai.features.v9.formatAgo
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -49,11 +54,11 @@ import kotlinx.coroutines.withContext
 
 // A22 — Settings: Storage & Offline (APK-DESIGN §3, §5.6).
 // Storage bar + media list are REAL (read from the app's own dirs).
-// Offline mode: the app opens offline and messages queue — the queue count
-// below is honest: there is NO outbox in the v8.0 code (Integration,
-// Team A, verified 2026-12-03), so the count is 0 with the queue
-// explained. It is never faked with an invented number; the outbox itself
-// is a Fix-pass item (chat team).
+// Offline mode: the app opens offline and messages queue — the queue
+// below is now the REAL outbox (OutboxStore, Feature Gaps pass
+// 2026-12-03): messages sent while Offline mode is ON are persisted
+// on-device and listed here with their real status. Nothing is ever
+// faked with an invented number.
 
 const val ROUTE_A22_STORAGE_OFFLINE = "a22_storage_offline"
 
@@ -66,11 +71,28 @@ class StorageOfflineViewModelV9(app: Application) : V9SettingsViewModel(app) {
     val usage: StateFlow<RealStorageRepository.Usage> = _usage
     private val _media = MutableStateFlow(storageRepo.downloadedMedia())
     val media: StateFlow<List<java.io.File>> = _media
-    // Queued-message outbox (chat team, Fix pass): no outbox exists in
-    // v8.0 (Integration, Team A, verified 2026-12-03), so the count is
-    // honestly 0 — never an invented number.
+    // Queued-message outbox (Feature Gaps pass, 2026-12-03): the REAL
+    // persisted queue — OutboxStore, written by HomeViewModel.send()
+    // while Offline mode is ON and replayed by flushOutbox(). The count
+    // is the number of items actually stored, never an invented number.
+    private val outboxStore = OutboxStore(appCtx)
+    private val _outbox = MutableStateFlow(outboxStore.list())
+    val outbox: StateFlow<List<QueuedMessage>> = _outbox
     private val _queuedCount = MutableStateFlow(0)
     val queuedCount: StateFlow<Int> = _queuedCount
+
+    init { refreshOutbox() }
+
+    fun refreshOutbox() {
+        _outbox.value = outboxStore.list()
+        _queuedCount.value = _outbox.value.count { it.status == QueuedStatus.QUEUED || it.status == QueuedStatus.FAILED }
+    }
+
+    /** Delete one queued message (it will never send). */
+    fun deleteQueued(id: String) {
+        outboxStore.remove(id)
+        refreshOutbox()
+    }
 
     // ---- Screen recording (Fix pass, 2026-12-03 — QA G11) ----
     // ScreenRecordService existed with NO UI entry point anywhere. The
@@ -109,12 +131,16 @@ class StorageOfflineViewModelV9(app: Application) : V9SettingsViewModel(app) {
     fun setOffline(v: Boolean) {
         prefs.offlineMode = v
         _offline.value = v
+        // QA-FIX F8: the flush itself lives at the toggle call site below
+        // (this ViewModel has no HomeViewModel to call flushOutbox on):
+        // flipping Offline mode OFF replays the outbox right away.
     }
 
     fun refresh() {
         _usage.value = storageRepo.usage()
         _media.value = storageRepo.downloadedMedia()
         refreshRecordings()
+        refreshOutbox()
     }
 
     fun clearCache() = viewModelScope.launch {
@@ -125,12 +151,18 @@ class StorageOfflineViewModelV9(app: Application) : V9SettingsViewModel(app) {
 }
 
 @Composable
-fun StorageOfflineScreenV9(onBack: () -> Unit, vm: StorageOfflineViewModelV9 = viewModel()) {
+fun StorageOfflineScreenV9(
+    onBack: () -> Unit,
+    vm: StorageOfflineViewModelV9 = viewModel(),
+    /** The shared chat ViewModel (AppNav) — needed for "Send queued now", which replays the outbox through the real send path. Null when the screen is shown without it; sending then happens on the next chat send instead. */
+    homeVm: HomeViewModel? = null,
+) {
     val ctx = LocalContext.current
     val offline by vm.offline.collectAsState()
     val usage by vm.usage.collectAsState()
     val media by vm.media.collectAsState()
     val queued by vm.queuedCount.collectAsState()
+    val outboxItems by vm.outbox.collectAsState()
     val recordingOn by vm.recordingOn.collectAsState()
     val recording by vm.recording.collectAsState()
     val recordings by vm.recordings.collectAsState()
@@ -158,7 +190,7 @@ fun StorageOfflineScreenV9(onBack: () -> Unit, vm: StorageOfflineViewModelV9 = v
             confirmButton = {
                 androidx.compose.material3.TextButton({
                     confirmClear = false; vm.clearCache()
-                }) { Text("Clear cache", color = V9Red2, fontWeight = FontWeight.Bold) }
+                }) { Text("Clear cache", color = V9Blue, fontWeight = FontWeight.Bold) }
             },
             dismissButton = {
                 androidx.compose.material3.TextButton({ confirmClear = false }) { Text("Cancel", color = V9Mut) }
@@ -181,13 +213,13 @@ fun StorageOfflineScreenV9(onBack: () -> Unit, vm: StorageOfflineViewModelV9 = v
                         .background(V9Panel2),
                 ) {
                     if (usage.appBytes > 0) androidx.compose.foundation.layout.Box(
-                        Modifier.weight(usage.appBytes.toFloat()).height(12.dp).background(V9Gold),
+                        Modifier.weight(usage.appBytes.toFloat()).height(12.dp).background(V9BlueDeep),
                     )
                     if (usage.chatsBytes > 0) androidx.compose.foundation.layout.Box(
-                        Modifier.weight(usage.chatsBytes.toFloat()).height(12.dp).background(V9Red),
+                        Modifier.weight(usage.chatsBytes.toFloat()).height(12.dp).background(V9Blue),
                     )
                     if (usage.mediaBytes > 0) androidx.compose.foundation.layout.Box(
-                        Modifier.weight(usage.mediaBytes.toFloat()).height(12.dp).background(V9Red2),
+                        Modifier.weight(usage.mediaBytes.toFloat()).height(12.dp).background(V9BlueBright),
                     )
                     if (usage.cacheBytes > 0) androidx.compose.foundation.layout.Box(
                         Modifier.weight(usage.cacheBytes.toFloat()).height(12.dp).background(V9Mut2),
@@ -213,7 +245,7 @@ fun StorageOfflineScreenV9(onBack: () -> Unit, vm: StorageOfflineViewModelV9 = v
                         Text(formatBytes(usage.totalBytes), color = V9Ink, fontSize = 14.sp, fontWeight = FontWeight.Bold)
                     }
                 }
-                V9RedButton("Clear cache") { confirmClear = true }
+                V9BlueButton("Clear cache") { confirmClear = true }
                 msg?.let {
                     Text(it.second, color = if (it.first) V9Green else V9Amber, fontSize = 13.sp)
                 }
@@ -225,11 +257,56 @@ fun StorageOfflineScreenV9(onBack: () -> Unit, vm: StorageOfflineViewModelV9 = v
                 V9ToggleRow(
                     Icons.Default.CloudOff, "Offline mode",
                     "Open offline — messages you send queue and go out when you are back online",
-                    offline, vm::setOffline,
+                    offline,
+                    { v ->
+                        vm.setOffline(v)
+                        // QA-FIX F8: flipping Offline mode OFF replays the
+                        // outbox right away (was: only startup + manual
+                        // "Send queued now"). No HomeViewModel here (null)
+                        // → the next chat send flushes instead
+                        // (HomeViewModel.send, F8).
+                        if (!v) homeVm?.flushOutbox { vm.refreshOutbox() }
+                    },
                 )
                 V9Row(Icons.Default.Storage, "Queued messages", "$queued message(s) waiting to send")
-                if (queued == 0) {
-                    V9NoteCard("Nothing is queued right now. The message queue itself is still being built (Fix pass, chat team) — this count will show real queued messages once it lands, never an invented number.")
+                if (outboxItems.isEmpty()) {
+                    V9NoteCard("Nothing is queued right now. Messages you send while Offline mode is on are saved here on this phone and sent when you are back online — this list shows the real stored queue, never an invented number.")
+                } else {
+                    outboxItems.take(20).forEach { item ->
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text(item.text, color = V9Ink, fontSize = 14.sp, maxLines = 2)
+                                Text(
+                                    "${when (item.status) {
+                                        QueuedStatus.QUEUED -> "Queued"
+                                        QueuedStatus.SENDING -> "Sending…"
+                                        QueuedStatus.FAILED -> "Failed — ${item.error ?: "send failed"}"
+                                    }} · ${formatAgo(item.createdAtMs)}",
+                                    color = if (item.status == QueuedStatus.FAILED) V9Amber else V9Mut, fontSize = 13.sp,
+                                )
+                            }
+                            IconButton({ vm.deleteQueued(item.id) }) {
+                                Icon(Icons.Default.Delete, "Delete queued message", tint = V9Red2)
+                            }
+                        }
+                    }
+                    if (outboxItems.size > 20) {
+                        Text("…and ${outboxItems.size - 20} more", color = V9Mut, fontSize = 13.sp)
+                    }
+                    V9BlueButton(
+                        "Send queued now",
+                        enabled = !offline && queued > 0,
+                        onClick = {
+                            if (homeVm == null) {
+                                vm.msg.err("Open Chat to send queued messages — they also send automatically on your next message.")
+                            } else {
+                                homeVm.flushOutbox { vm.refreshOutbox() }
+                            }
+                        },
+                    )
+                    if (offline) {
+                        Text("Turn Offline mode off first — queued messages only send when you are back online.", color = V9Mut, fontSize = 13.sp)
+                    }
                 }
             }
         }
@@ -244,14 +321,14 @@ fun StorageOfflineScreenV9(onBack: () -> Unit, vm: StorageOfflineViewModelV9 = v
                 if (recording) {
                     Text(
                         "Recording… tap Stop to finish. The notification also stops it.",
-                        color = V9Red2, fontSize = 13.sp,
+                        color = V9Blue, fontSize = 13.sp,
                     )
                     V9RedButton("Stop recording") {
                         ScreenRecordService.stop(ctx)
                         vm.refreshRecordings()
                     }
                 } else {
-                    V9RedButton(
+                    V9BlueButton(
                         "Start recording",
                         enabled = recordingOn,
                         onClick = { recordLauncher.launch(mpm.createScreenCaptureIntent()) },

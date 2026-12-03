@@ -15,9 +15,12 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import dev.pages.badshah222ai.BadshahApp
+import dev.pages.badshah222ai.data.local.OutboxStore
+import dev.pages.badshah222ai.data.local.QueuedStatus
 import dev.pages.badshah222ai.data.phone.PhoneResult
 import dev.pages.badshah222ai.data.ai.*
 import dev.pages.badshah222ai.domain.*
+import dev.pages.badshah222ai.features.settings.V9Prefs
 import dev.pages.badshah222ai.ui.character.CharState
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
@@ -59,6 +62,17 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
     private var convoId: String? = null
     private var lastAction: PhoneAction? = null
 
+    // ---- A22 outbox (Feature Gaps pass, 2026-12-03) ----
+    // Messages sent while Offline mode is ON are persisted in OutboxStore
+    // (on-device JSON, never invented) and replayed through the normal
+    // send path when the app is back online. Phone actions (calls, SMS,
+    // …) are never queued — only plain chat text is.
+    private val outboxStore = OutboxStore(getApplication())
+    private val v9prefs = V9Prefs(getApplication())
+    val outbox = MutableStateFlow(outboxStore.list())
+    fun refreshOutbox() { outbox.value = outboxStore.list() }
+    fun deleteQueued(id: String) { outboxStore.remove(id); refreshOutbox() }
+
     val charState: StateFlow<CharState> = combine(listening, speaking, busy, working, error) { l, s, b, w, e ->
         when { e != null -> CharState.Error; l -> CharState.Listening; b -> CharState.Thinking; w -> CharState.Working; s -> CharState.Speaking; else -> CharState.Idle }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), CharState.Idle)
@@ -72,6 +86,8 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
             c.store.fusionDefaultApplied = true
         }
         if (uid.isNotEmpty()) messages.value = c.chats.load(uid)
+        // Outbox: replay anything queued while offline (no-op when Offline mode is still on).
+        viewModelScope.launch { flushOutbox() }
         c.live.onTurn = { u, a ->
             if (c.store.emotionId == null && u.isNotEmpty()) emotion.value = Emotions.detect(u)
             if (u.isNotEmpty()) add(ChatMessage("user", u))
@@ -99,24 +115,89 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
     fun send(text: String) {
         val t = text.trim(); if (t.isEmpty() || busy.value) return
         error.value = null
-        add(ChatMessage("user", t))
         val action = CommandParser.parse(t)
-        if (action != null) { handleAction(action); return }
-        viewModelScope.launch {
-            busy.value = true; status.value = "Thinking..."
-            try {
-                if (isImageRequest(t)) { generateImage(t); return@launch }
-                val emo = c.store.emotionId?.let { Emotions.fromId(it) } ?: Emotions.detect(t)
-                emotion.value = emo
-                val reply = c.ai.chat(messages.value, emo.style)
-                add(ChatMessage("assistant", reply.text)); status.value = "Speaking..."
-                syncToCloud(t, reply)
-                busy.value = false
-                speak(reply.text)
-            } catch (e: AiException) { error.value = e.userMessage; status.value = e.userMessage }
-            catch (e: Exception) { error.value = "Something went wrong. Please try again."; status.value = error.value!! }
-            finally { busy.value = false }
+        // Offline mode ON + plain chat (no phone action): queue it for
+        // real in the outbox instead of pretending it was sent. The
+        // message is NOT added to the visible chat until it actually sends.
+        if (action == null && v9prefs.offlineMode) {
+            outboxStore.enqueue(t)
+            refreshOutbox()
+            status.value = "Offline mode is on — your message is saved in the outbox (Settings → Storage & Offline) and will send when you are back online."
+            return
         }
+        add(ChatMessage("user", t))
+        if (action != null) { handleAction(action); return }
+        // QA-FIX F8: the outbox used to flush only at startup + the manual
+        // A22 tap, so queued messages sat unsent after coming back online
+        // until either happened. A live send while online now replays the
+        // outbox FIRST (oldest first, stop-on-first-failure, FAILED marked
+        // — the same semantics as flushOutbox), then sends this message.
+        // One coroutine, sequential: no race with the flush's busy check.
+        // (Visible-chat order note: this message is added above before the
+        // flushed older ones, as in today's manual-flush path.)
+        // sendOnce throws so the flush can mark failures — a live send
+        // swallows it here (the error is already shown via error/status).
+        viewModelScope.launch {
+            flushOutboxNow()
+            runCatching { sendOnce(t) }
+        }
+    }
+
+    /**
+     * Replay the outbox, oldest first, through the normal send path (same
+     * AI reply, same cloud sync). Each item enters the visible chat only
+     * when it is actually sent, and is removed from the store on success.
+     * On the first failure the item is marked FAILED and the flush stops
+     * — the rest stay queued for the next attempt. No-op while Offline
+     * mode is ON. [onDone] runs on completion (A22 refreshes its list).
+     */
+    fun flushOutbox(onDone: () -> Unit = {}) {
+        viewModelScope.launch { flushOutboxNow(); onDone() }
+    }
+
+    /**
+     * Suspending core of [flushOutbox] (QA-FIX F8): the same replay, split
+     * out so [send] can run it sequentially before a live send instead of
+     * racing it in a second coroutine. Failure semantics UNCHANGED: no-op
+     * while Offline mode is ON; on the first failure the item is marked
+     * FAILED and the flush stops — the rest stay queued for the next
+     * attempt.
+     */
+    private suspend fun flushOutboxNow() {
+        if (v9prefs.offlineMode) return
+        val pending = outboxStore.list().filter { it.status == QueuedStatus.QUEUED || it.status == QueuedStatus.FAILED }
+        for (item in pending) {
+            if (busy.value) break // a live send is running; the next send() flushes again
+            outboxStore.updateStatus(item.id, QueuedStatus.SENDING)
+            refreshOutbox()
+            try {
+                add(ChatMessage("user", item.text))
+                sendOnce(item.text)
+                outboxStore.remove(item.id)
+            } catch (e: Exception) {
+                outboxStore.updateStatus(item.id, QueuedStatus.FAILED, (e.message ?: "Send failed").take(120))
+                break
+            }
+            refreshOutbox()
+        }
+        refreshOutbox()
+    }
+
+    /** One chat turn against the AI (user message already added by the caller). Suspends; throws on failure. */
+    private suspend fun sendOnce(t: String) {
+        busy.value = true; status.value = "Thinking..."
+        try {
+            if (isImageRequest(t)) { generateImage(t); return }
+            val emo = c.store.emotionId?.let { Emotions.fromId(it) } ?: Emotions.detect(t)
+            emotion.value = emo
+            val reply = c.ai.chat(messages.value, emo.style)
+            add(ChatMessage("assistant", reply.text)); status.value = "Speaking..."
+            syncToCloud(t, reply)
+            busy.value = false
+            speak(reply.text)
+        } catch (e: AiException) { error.value = e.userMessage; status.value = e.userMessage; throw e }
+        catch (e: Exception) { error.value = "Something went wrong. Please try again."; status.value = error.value!!; throw e }
+        finally { busy.value = false }
     }
 
     // Fix pass (2026-12-03): v9.0 has NO in-app browser and no v9 browser
@@ -127,6 +208,15 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
     /** Set when the user asks to share their screen; AppNav navigates to the Screen Share screen. */
     val pendingScreen = MutableStateFlow(false)
 
+    /**
+     * v9.0.1 Automation System (§10.8): the v8 `pendingBrowser` state,
+     * restored in the new shape. Set when the user asks for the Browser
+     * (blank query); AppNav navigates to the Browser screen and clears
+     * it. A non-empty query goes straight to Chrome via runAutomation
+     * instead — it never sets this state.
+     */
+    val pendingBrowserQuery = MutableStateFlow<String?>(null)
+
     private fun handleAction(a: PhoneAction) {
         if (a is PhoneAction.OpenScreen) {
             pendingScreen.value = true
@@ -134,17 +224,70 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
             return
         }
         if (a is PhoneAction.OpenBrowser) {
-            // Fix pass (2026-12-03): no in-app browser in v9.0 (the dead
-            // WebView BrowserScreen was deleted). Say so plainly instead
-            // of the old "khol raha hoon" reply, which opened nothing.
-            reply("Boss, is version mein app ke andar browser nahi hai. Main web search kar sakta hoon, ya Website Builder mein aap ke liye website bana sakta hoon.")
+            // v9.0.1 (§10.8): the Browser tool exists again — blank query
+            // opens the Browser screen; a query goes straight to the
+            // user's Chrome through the AutomationEngine (§10.5).
+            if (a.query.isBlank()) {
+                pendingBrowserQuery.value = ""
+                reply("Browser khol raha hoon, Boss.")
+            } else {
+                val q = a.query.trim()
+                val isDomain = !q.contains(" ") && q.contains(".")
+                runAutomation(
+                    PhoneAction.Automate(
+                        "chrome",
+                        if (isDomain) "open_site" else "search_web",
+                        query = q,
+                    ),
+                )
+            }
             return
         }
         if (a.needsConfirmation) { pending.value = a; status.value = "Please confirm."; return }
         runAction(a)
     }
-    fun confirm() { val a = pending.value ?: return; pending.value = null; runAction(a) }
+    fun confirm() {
+        val a = pending.value ?: return
+        pending.value = null
+        // v9.0.1 (§8.2): Automate runs through the AutomationEngine on
+        // Dispatchers.IO — never through PhoneExecutor (it has no
+        // Automate branch). The chat dialog is the readable first yes;
+        // the Confirm sheet over the target app is the binding one.
+        if (a is PhoneAction.Automate) runAutomation(a) else runAction(a)
+    }
     fun cancelPending() { pending.value = null; reply("Cancelled. Nothing was sent.") }
+
+    /**
+     * v9.0.1 Automation System (§8.2): run ONE automation through the
+     * engine on Dispatchers.IO (the gate blocks — never Main). `working`
+     * stays on for the WHOLE run (not the fixed 900 ms `runAction`
+     * delay), then the plain-language result is replied.
+     */
+    fun runAutomation(a: PhoneAction.Automate) {
+        lastAction = a
+        working.value = true
+        status.value = "Working on it in ${a.app.ifBlank { "the app" }}..."
+        viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            val result = dev.pages.badshah222ai.core.AutomationEngine(
+                getApplication(),
+                null,
+                c.phone,
+            ).run(
+                dev.pages.badshah222ai.core.AutomationRequest(
+                    appId = a.app,
+                    actionId = a.action,
+                    contact = a.contact,
+                    message = a.message,
+                    text = a.text,
+                    query = a.query,
+                    skillName = a.skillName,
+                    source = "chat",
+                ),
+            )
+            working.value = false
+            reply(result.message)
+        }
+    }
 
     private fun runAction(a: PhoneAction) {
         lastAction = a; working.value = true
@@ -156,7 +299,10 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
         }
         viewModelScope.launch { kotlinx.coroutines.delay(900); working.value = false }
     }
-    fun retryLastAction() { lastAction?.let { runAction(it) } }
+    fun retryLastAction() {
+        val a = lastAction ?: return
+        if (a is PhoneAction.Automate) runAutomation(a) else runAction(a)
+    }
     fun contactPicked(name: String) = reply("Selected contact: $name. Say \"call $name\" or \"send WhatsApp to $name saying ...\".")
 
     private fun reply(text: String) { add(ChatMessage("assistant", text)); status.value = text; viewModelScope.launch { speak(text) } }
@@ -282,6 +428,9 @@ fun ActionDialogs(vm: HomeViewModel) {
             text = { Text(when (a) { is PhoneAction.Call -> "Open the dialer for ${a.target}? You still press the call button."
                 is PhoneAction.Sms -> "Prepare this SMS to ${a.target}?\n\n\"${a.message}\"\n\nYou press send yourself."
                 is PhoneAction.WhatsAppMessage -> "Prepare this WhatsApp message to ${a.target}?\n\n\"${a.message}\"\n\nYou press send yourself."
+                // v9.0.1 (§8.2): the chat dialog is the readable first
+                // yes; the Confirm sheet over the target app is binding.
+                is PhoneAction.Automate -> "BADSHAH AI will do this itself in ${a.app.ifBlank { "the app" }} — ${a.action}${if (a.contact.isNotBlank()) " for ${a.contact}" else ""}${if (a.message.isNotBlank()) ": \"${a.message.take(200)}\"" else if (a.text.isNotBlank()) ": \"${a.text.take(200)}\"" else if (a.query.isNotBlank()) ": \"${a.query.take(200)}\"" else ""}.\n\nAfter you say yes here, a Confirm sheet appears over ${a.app.ifBlank { "the app" }} and nothing happens until you tap Confirm there."
                 else -> "Continue?" }) },
             confirmButton = { TextButton(vm::confirm) { Text("Yes, continue") } }, dismissButton = { TextButton(vm::cancelPending) { Text("Cancel") } })
     }

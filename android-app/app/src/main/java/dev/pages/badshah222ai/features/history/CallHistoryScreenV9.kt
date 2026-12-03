@@ -71,7 +71,7 @@ fun CallHistoryScreenV9(onNavigate: (String) -> Unit, onBack: () -> Unit) {
         it.summary.contains(query, ignoreCase = true) || it.transcript.contains(query, ignoreCase = true)
     }
 
-    Column(Modifier.fillMaxSize().background(V9.Bg0).statusBarsPadding().navigationBarsPadding()) {
+    Column(Modifier.fillMaxSize().background(V9.BgGradient).statusBarsPadding().navigationBarsPadding()) {
         V9TopBar("Call History", onBack)
         V9SearchField(query, { query = it }, "Search calls", Modifier.padding(horizontal = 12.dp))
         LazyColumn(
@@ -89,7 +89,7 @@ fun CallHistoryScreenV9(onNavigate: (String) -> Unit, onBack: () -> Unit) {
             items(shown) { call ->
                 V9Card(onClick = { vm.open(call) }) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Default.Call, "Call", tint = V9.Red2)
+                        Icon(Icons.Default.Call, "Call", tint = V9.Blue)
                         Column(Modifier.weight(1f).padding(start = 12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             Text("Voice call", fontWeight = FontWeight.SemiBold, color = V9.Ink)
                             Text(
@@ -105,7 +105,7 @@ fun CallHistoryScreenV9(onNavigate: (String) -> Unit, onBack: () -> Unit) {
                         // dialog (transcript + notes) — it plays NO audio, so
                         // the old "Play summary" label + PlayArrow icon were
                         // a mislabel. Article icon + honest description.
-                        IconButton({ vm.open(call) }) { Icon(Icons.Default.Article, "Open call details", tint = V9.Red2) }
+                        IconButton({ vm.open(call) }) { Icon(Icons.Default.Article, "Open call details", tint = V9.Blue) }
                     }
                 }
             }
@@ -139,14 +139,14 @@ fun CallHistoryScreenV9(onNavigate: (String) -> Unit, onBack: () -> Unit) {
                         colors = OutlinedTextFieldDefaults.colors(
                             focusedContainerColor = V9.Panel, unfocusedContainerColor = V9.Panel,
                             focusedBorderColor = V9.Line2, unfocusedBorderColor = V9.Line,
-                            focusedTextColor = V9.Ink, unfocusedTextColor = V9.Ink, cursorColor = V9.Red2,
+                            focusedTextColor = V9.Ink, unfocusedTextColor = V9.Ink, cursorColor = V9.Blue,
                         ),
                     )
                     V9PrimaryButton("Call again") { vm.close(); onNavigate(V9Routes.A2_CALL) }
                 }
             },
             confirmButton = {
-                TextButton({ vm.saveNote(call, note) }) { Text("Save note", color = V9.Red2) }
+                TextButton({ vm.saveNote(call, note) }) { Text("Save note", color = V9.Blue) }
             },
             dismissButton = {
                 Row {

@@ -36,9 +36,18 @@ import java.util.concurrent.TimeUnit
  * Poll every 30s, up to 15 minutes (the worker's own poll guidance).
  * No auth header is needed for this route (the worker's misuse gate only
  * blocks listed accounts; unauthenticated calls pass it).
- * Duration/style: the worker reads only `prompt` on POST, so the chosen
- * duration is sent along but the provider decides the real length
- * (about 5 seconds) — the screen says so honestly.
+ * Duration/style: the worker reads only `prompt` on POST, so NOTHING else
+ * in the request body can change the result. Wave 2 (2026-12-03) acts on
+ * that honestly, after reading handleVideo in the staged Worker:
+ *   - Duration: REMOVED from the UI. Agnes hardcodes `seconds: '5'` and
+ *     the NovAI / Pollinations paths send no duration at all — no duration
+ *     choice could ever take effect, so the chips are gone and the screen
+ *     states the fixed ~5 s length. `duration` below is only the fixed
+ *     "5s" label shown on results / recent rows.
+ *   - Style: the chips stay, but they are NOT a separate request field any
+ *     more (the worker ignored it). The chosen style is folded into the
+ *     prompt text itself (see effectivePrompt), which the worker forwards
+ *     verbatim to the provider — so the style genuinely shapes the video.
  * NOTE: MEMORY.md records /api/video completion as NOT proven live; the
  * first live generation must be verified in QA.
  */
@@ -56,6 +65,9 @@ class VideoGenViewModelV9(app: Application) : AndroidViewModel(app) {
 
     val prompt = MutableStateFlow("")
     val style = MutableStateFlow("Short")
+    /** Fixed label only — the provider fixes the length at ~5 s (see the
+     *  KDoc above). There is no duration control and nothing sends a
+     *  duration any more; this is just the label on results / recent rows. */
     val duration = MutableStateFlow("5s")
     val busy = MutableStateFlow(false)
     val progressNote = MutableStateFlow<String?>(null)
@@ -65,7 +77,17 @@ class VideoGenViewModelV9(app: Application) : AndroidViewModel(app) {
     val status = MutableStateFlow<String?>(null)
 
     val styles = listOf("Ad", "Short", "Story")
-    val durations = listOf("5s", "10s", "15s")
+
+    /** Folds the style chip into the prompt text sent to the provider.
+     *  The worker forwards `prompt` verbatim, so this is the only way a
+     *  style choice can reach the video. "Short" is the default shape
+     *  (a ~5 s vertical clip) and adds no words. The user's typed prompt
+     *  is kept untouched in [GeneratedVideo.prompt] / the result card. */
+    private fun effectivePrompt(raw: String): String = when (style.value) {
+        "Ad" -> "Advertisement-style video: $raw"
+        "Story" -> "Story-style video with a beginning, middle and end: $raw"
+        else -> raw
+    }
 
     companion object {
         const val WORKER_BASE = "https://badshah222-ai.pages.dev"
@@ -80,7 +102,7 @@ class VideoGenViewModelV9(app: Application) : AndroidViewModel(app) {
             busy.value = true; error.value = null; status.value = null; result.value = null
             progressNote.value = "Starting video…"
             try {
-                val start = postVideo(raw)
+                val start = postVideo(effectivePrompt(raw))
                 val url = pollVideo(start)
                 val video = GeneratedVideo(url, raw, style.value, duration.value)
                 result.value = video
@@ -96,12 +118,12 @@ class VideoGenViewModelV9(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    /** POST /api/video — returns the job token (name) or a finished URL. */
+    /** POST /api/video — sends ONLY the prompt (style already folded in).
+     *  No duration/style fields: the worker ignores them, so sending them
+     *  would imply they do something. Returns the job token or a URL. */
     private suspend fun postVideo(promptText: String): String = withContext(Dispatchers.IO) {
         val body = JSONObject()
             .put("prompt", promptText)
-            .put("style", style.value)
-            .put("duration", duration.value)
             .toString()
             .toRequestBody("application/json".toMediaType())
         val req = Request.Builder().url("$WORKER_BASE/api/video").post(body).build()

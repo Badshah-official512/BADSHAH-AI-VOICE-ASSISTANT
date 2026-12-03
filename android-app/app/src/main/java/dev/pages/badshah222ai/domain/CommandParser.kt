@@ -38,12 +38,90 @@ object CommandParser {
             return PhoneAction.Sms(cleanName(it.groupValues[1]), original(t, it.groupValues[2]))
         }
 
+        // ---- automation (v9.0.1, §8.2): AFTER the WhatsApp/SMS draft
+        // patterns above, so "Ali ko WhatsApp karo: salam" still opens a
+        // draft exactly as today (D3). Auto-send is the NEW path only.
+        Regex("^auto-?send (?:a )?(?:whatsapp|whats app)(?: message| msg)?(?: to)? (.+?)(?: (?:saying|that says|that)|:) (.+)$").find(l)?.let {
+            return PhoneAction.Automate("whatsapp", "send_message", contact = cleanName(it.groupValues[1]), message = original(t, it.groupValues[2]))
+        }
+        Regex("^automate (?:a )?(?:whatsapp|whats app)(?: message| msg)?(?: to)? (.+?)(?: (?:saying|that says|that)|:) (.+)$").find(l)?.let {
+            return PhoneAction.Automate("whatsapp", "send_message", contact = cleanName(it.groupValues[1]), message = original(t, it.groupValues[2]))
+        }
+        Regex("^send (?:whatsapp|whats app)(?: message| msg)? to (.+?) yourself: (.+)$").find(l)?.let {
+            return PhoneAction.Automate("whatsapp", "send_message", contact = cleanName(it.groupValues[1]), message = original(t, it.groupValues[2]))
+        }
+        Regex("^(.+?) ko (?:whatsapp|whats app) par (?:auto|khud) (?:bhejo|bhej do|send karo|kar do): (.+)$").find(l)?.let {
+            return PhoneAction.Automate("whatsapp", "send_message", contact = cleanName(it.groupValues[1]), message = original(t, it.groupValues[2]))
+        }
+        Regex("^post (?:on |to )?(?:facebook|fb): (.+)$").find(l)?.let {
+            return PhoneAction.Automate("facebook", "post_text", text = original(t, it.groupValues[1]))
+        }
+        Regex("^facebook par post karo: (.+)$").find(l)?.let {
+            return PhoneAction.Automate("facebook", "post_text", text = original(t, it.groupValues[1]))
+        }
+        Regex("^subscribe to (.+?) on (?:youtube|you tube)$").find(l)?.let {
+            val name = cleanName(it.groupValues[1])
+            return PhoneAction.Automate("youtube", "subscribe_channel", contact = name, query = original(t, it.groupValues[1]))
+        }
+        Regex("^(?:youtube|you tube) par (.+?) ko subscribe karo$").find(l)?.let {
+            val name = cleanName(it.groupValues[1])
+            return PhoneAction.Automate("youtube", "subscribe_channel", contact = name, query = original(t, it.groupValues[1]))
+        }
+        Regex("^like this video on (?:youtube|you tube)$").find(l)?.let {
+            return PhoneAction.Automate("youtube", "like_video")
+        }
+        Regex("^(?:youtube|you tube) par is video ko like karo$").find(l)?.let {
+            return PhoneAction.Automate("youtube", "like_video")
+        }
+        Regex("^follow (.+?) on instagram$").find(l)?.let {
+            return PhoneAction.Automate("instagram", "follow_user", contact = cleanName(it.groupValues[1]))
+        }
+        Regex("^instagram par (.+?) ko follow karo$").find(l)?.let {
+            return PhoneAction.Automate("instagram", "follow_user", contact = cleanName(it.groupValues[1]))
+        }
+        Regex("^message (.+?) on instagram: (.+)$").find(l)?.let {
+            return PhoneAction.Automate("instagram", "send_dm", contact = cleanName(it.groupValues[1]), message = original(t, it.groupValues[2]))
+        }
+        Regex("^search tiktok for (.+)$").find(l)?.let {
+            return PhoneAction.Automate("tiktok", "search_and_watch", query = original(t, it.groupValues[1]))
+        }
+        Regex("^tiktok par (.+?) search karo$").find(l)?.let {
+            return PhoneAction.Automate("tiktok", "search_and_watch", query = original(t, it.groupValues[1]))
+        }
+        Regex("^message (.+?) on messenger: (.+)$").find(l)?.let {
+            return PhoneAction.Automate("messenger", "send_message", contact = cleanName(it.groupValues[1]), message = original(t, it.groupValues[2]))
+        }
+        Regex("^replay (?:my automation|automation) (.+)$").find(l)?.let {
+            return PhoneAction.Automate("", "skill_replay", skillName = it.groupValues[1].trim().replace(Regex("\\s+"), "_"))
+        }
+        Regex("^meri automation (.+?) chalao$").find(l)?.let {
+            return PhoneAction.Automate("", "skill_replay", skillName = it.groupValues[1].trim().replace(Regex("\\s+"), "_"))
+        }
+
         // ---- calls ----
         Regex("^(?:please )?(?:call|dial|phone|ring)(?: up)? (.+)$").find(l)?.let { return PhoneAction.Call(cleanName(it.groupValues[1])) }
         Regex("^(.+?) ko (?:call|phone|dial) (?:karo|kar do|lagao|laga do)$").find(l)?.let { return PhoneAction.Call(cleanName(it.groupValues[1])) }
 
         // ---- contacts, search ----
         if (Regex("^(?:pick|select|choose|show|open) (?:a |my )?contacts?$").matches(l)) return PhoneAction.PickContact
+        // ---- automation search routing (§10.5): app-named searches go to
+        // that app; a bare Google search goes to Chrome. Checked BEFORE
+        // the generic WebSearch pattern below.
+        Regex("^search (?:youtube|you tube) for (.+)$").find(l)?.let {
+            return PhoneAction.Automate("youtube", "search_and_play", query = original(t, it.groupValues[1]))
+        }
+        Regex("^(?:youtube|you tube) par (.+?) search karo$").find(l)?.let {
+            return PhoneAction.Automate("youtube", "search_and_play", query = original(t, it.groupValues[1]))
+        }
+        Regex("^search google for (.+)$").find(l)?.let {
+            return PhoneAction.Automate("chrome", "search_web", query = original(t, it.groupValues[1]))
+        }
+        Regex("^google par (.+?) search karo$").find(l)?.let {
+            return PhoneAction.Automate("chrome", "search_web", query = original(t, it.groupValues[1]))
+        }
+        Regex("^(.+?) search karo$").find(l)?.let {
+            return PhoneAction.Automate("chrome", "search_web", query = original(t, it.groupValues[1]))
+        }
         Regex("^(?:search|google|look up)(?: the web)?(?: for)? (.+)$").find(l)?.let { return PhoneAction.WebSearch(original(t, it.groupValues[1])) }
 
         // ---- gallery videos / files (before generic open: they contain "video"/"file") ----
@@ -67,6 +145,20 @@ object CommandParser {
             val q = l.replace(Regex("\\b(browser|kholo|khol|open|mein|par|pe|search|karo|kar|do|chalao|the|app|mera|meri|apna)\\b"), " ")
                 .replace(Regex("\\s+"), " ").trim()
             return PhoneAction.OpenBrowser(q)
+        }
+
+        // ---- chrome: any site or task goes to the user's Chrome (§10.5) ----
+        Regex("^open (.+?) in chrome$").find(l)?.let {
+            return PhoneAction.Automate("chrome", "open_site", query = it.groupValues[1].trim())
+        }
+        Regex("^chrome par (.+?) (?:kholo|khol do|open karo|open kar do)$").find(l)?.let {
+            return PhoneAction.Automate("chrome", "open_site", query = it.groupValues[1].trim())
+        }
+        Regex("^(.+?) (?:site|website) (?:kholo|khol do|open karo|open kar do)$").find(l)?.let {
+            return PhoneAction.Automate("chrome", "open_site", query = it.groupValues[1].trim())
+        }
+        Regex("^([a-z0-9][a-z0-9\\-]*(\\.[a-z0-9\\-]+)+)(?: (?:kholo|khol do|open karo|open|chalao))?$").find(l)?.let {
+            return PhoneAction.Automate("chrome", "open_site", query = it.groupValues[1])
         }
 
         // ---- open things ----

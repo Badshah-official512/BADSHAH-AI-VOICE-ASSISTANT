@@ -7,10 +7,12 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RectF
 import android.graphics.PixelFormat
+import android.graphics.Shader
 import android.graphics.Typeface
 import android.os.Build
 import android.os.Handler
@@ -32,31 +34,35 @@ import dev.pages.badshah222ai.MainActivity
 import dev.pages.badshah222ai.R
 import dev.pages.badshah222ai.domain.Feeling
 import dev.pages.badshah222ai.ui.character.CharState
+import dev.pages.badshah222ai.ui.orb.EarthGlobe
+import dev.pages.badshah222ai.ui.orb.EarthGlobeFrame
 import dev.pages.badshah222ai.ui.overlay.OverlayEmotion
 import dev.pages.badshah222ai.ui.overlay.OverlayHostContent
 import dev.pages.badshah222ai.ui.overlay.OverlayTranscriptLine
 import dev.pages.badshah222ai.ui.overlay.OverlayUiState
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import java.util.Arrays
-import java.util.Random
 import kotlin.math.cos
 import kotlin.math.min
 import kotlin.math.sin
 
 /**
- * The floating bubble (Boss-approved RED DOTS SPHERE, v7.9.0, 2026-11-29):
- * a small glowing red particle globe that floats over other apps once the
+ * The floating bubble (Earth-globe orb, v9.0, 2026-12-03 — EARTH-ORB-DESIGN.md):
+ * a small glowing Earth made of dots that floats over other apps once the
  * user grants the overlay permission. Tap = open the app straight into the
  * voice call; drag = move it; long-press = remove it. It never records or
  * listens by itself — it is only a shortcut the user can dismiss.
  *
- * v7.9: purana purple/teal orb + pill hata kar RED DOTS SPHERE laga diya —
- * MYRA-style green dots globe, red mein dobara banaya gaya (reference:
- * ~/workspace/v79-stage/work/splash-red/build_red_sphere.py, Fibonacci
- * sphere + jitter + twinkle). ORB form ab procedural Canvas globe hai
- * (rotate + twinkle + voice-reactive); BAR form (minimized-call form) ka
- * avatar zone sphere PNG dikhata hai; EdgeGlow sirf red hai.
+ * v9.0: the v7.9 red dots sphere is replaced by the Earth globe (dotted
+ * gold-white continents + ember rim, 32 s/rev, Africa centred at rest).
+ * The orb is a procedural Canvas globe (rotate + twinkle + voice-reactive);
+ * BAR form (minimized-call form) ka avatar zone Earth-globe render
+ * dikhata hai (earth_globe_avatar.png — poster-phase static render of
+ * the same EarthGlobeData point cloud, QA-FIX F5; the red-sphere PNG is
+ * no longer used for the avatar); EdgeGlow sirf red hai.
+ *
+ * Levitation (Boss antigravity order, §3.5): the bubble window bobs ±3 dp
+ * on a 6 s cycle (see onCreate) — the globe inside does not bob.
  *
  * Lifecycle (unchanged): service WebView JS bridge se chalta hai —
  * micTakeover() (call start) par FloatingOrbService.start(), micRelease()
@@ -303,6 +309,12 @@ class FloatingOrbService : Service() {
     // one-tap stop of the watch (call continues). BADSHAH keeps its red orb;
     // the companion app's dot field is NOT ported.
     private var guardianDot: View? = null
+    // Earth globe (§3.4): the low-power setting, read lazily once (building
+    // SecureStore every 600 ms would be wasteful — EncryptedSharedPreferences).
+    private val store by lazy { SecureStore(this) }
+    // Earth globe (§3.5 levitation): bob runnable + last applied bob offset.
+    private var bobRunnable: Runnable? = null
+    private var lastBobPx = 0
 
     // v7.8: do forms — circular ORB (red particle globe) aur horizontal
     // pill BAR (ref-2, minimized-call form). v7.9.0 native-round: minimize par
@@ -351,6 +363,9 @@ class FloatingOrbService : Service() {
         orb?.apply {
             orbState = Companion.orbState
             emotionColor = Companion.emotionColor
+            // Earth globe (§3.4): low-power freeze, from the same setting
+            // the chat/orb screens read (SecureStore.lowPower).
+            lowPower = store.lowPower
         }
         // v9.0 Team C (§7.3): never-watch pause — if the app in front is on
         // the never-watch list, stop the watch and say so via the dot going
@@ -397,13 +412,20 @@ class FloatingOrbService : Service() {
         // woh drawable maujood hi nahi tha (res mein sirf ic_launcher_fg.png
         // aur red_dots_sphere.png hain), is liye purana code hamesha null bitmap
         // par dark disc dikhata tha. Orb ko ab kisi bitmap ki zaroorat nahi
-        // (procedural globe hai); sphere PNG sirf BAR ke avatar ke liye hai.
-        // 1080px asset ko inSampleSize=4 se 270px par decode karo — 46dp
+        // (procedural globe hai); the Earth-globe avatar PNG is only for
+        // the BAR avatar (QA-FIX F5, 2026-12-03 — the red-sphere PNG is no
+        // longer used for the avatar; red_dots_sphere.png is NOT deleted
+        // from res in this pass, it is simply no longer referenced here).
+        // v9.0 correction (EARTH-ORB-DESIGN.md §7.10): orb_character.png AB
+        // res/drawable-nodpi/ mein MAUJOOD hai — lekin Kotlin mein kahin bhi
+        // referenced nahi, is liye yeh note ab sirf tareekh hai; orb phir
+        // bhi procedural hai, bitmap se nahi banta.
+        // 1024px asset ko inSampleSize=4 se 256px par decode karo — 46dp
         // avatar ke liye kaafi tez (sharp) hai aur ~0.3MB leta hai, poora
-        // 4.6MB bitmap rakhne ke bajaye (phone halka rakho).
-        val sphereBmp = runCatching {
+        // bitmap rakhne ke bajaye (phone halka rakho).
+        val earthAvatarBmp = runCatching {
             val opts = BitmapFactory.Options().apply { inSampleSize = 4 }
-            BitmapFactory.decodeResource(resources, R.drawable.red_dots_sphere, opts)
+            BitmapFactory.decodeResource(resources, R.drawable.earth_globe_avatar, opts)
         }.getOrNull()
         val iv = AgenticOrbView(this).apply { contentDescription = "BADSHAH AI" }
         val type = if (Build.VERSION.SDK_INT >= 26) WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
@@ -454,7 +476,7 @@ class FloatingOrbService : Service() {
         val density = resources.displayMetrics.density
         val barW = minOf((312 * density).toInt(), resources.displayMetrics.widthPixels - (24 * density).toInt())
         val barH = (68 * density).toInt()
-        val bv = PillBarView(this, sphereBmp).apply { contentDescription = "Ask BADSHAH AI" }
+        val bv = PillBarView(this, earthAvatarBmp).apply { contentDescription = "Ask BADSHAH AI" }
         val barParams = WindowManager.LayoutParams(
             barW, barH, type,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
@@ -523,6 +545,30 @@ class FloatingOrbService : Service() {
             } else true
         }
         runCatching { wm?.addView(gDot, gdParams) }
+        // v9.0 Earth globe (§3.5 levitation / antigravity, Boss order):
+        // the whole bubble window bobs ±3 dp on a 6 s ease-in-out, on top
+        // of wherever the window is — drag-safe, because only the delta
+        // (newBob − lastBob) is ever applied. The guardian dot rides the
+        // same delta so it stays glued to the orb. When the orb is hidden
+        // the phase is still tracked (lastBobPx updated) so it never jumps
+        // when it comes back. 100 ms tick: smooth enough for a ±3 dp bob.
+        bobRunnable = object : Runnable {
+            override fun run() {
+                val t = System.currentTimeMillis()
+                val newBob = (sin(t / EarthGlobe.BOB_PERIOD_MS.toDouble() * 2 * Math.PI) *
+                    EarthGlobe.BOB_DP * density).toInt()
+                val delta = newBob - lastBobPx
+                lastBobPx = newBob
+                if (delta != 0 && orb?.visibility == View.VISIBLE) {
+                    params.y += delta
+                    gdParams.y += delta
+                    runCatching { wm?.updateViewLayout(iv, params) }
+                    runCatching { wm?.updateViewLayout(gDot, gdParams) }
+                }
+                visHandler.postDelayed(this, 100)
+            }
+        }
+        visHandler.post(bobRunnable!!)
         // v9.0 Integration (Team A): Compose overlay host (§4) —
         // OverlayBubble (collapsed) / OverlayPanel (expanded) in a
         // WindowManager ComposeView, the primary floating UI over other
@@ -576,6 +622,8 @@ class FloatingOrbService : Service() {
 
     override fun onDestroy() {
         visHandler.removeCallbacks(visLoop)
+        bobRunnable?.let { visHandler.removeCallbacks(it) }
+        bobRunnable = null
         glow?.stopAnim()
         orb?.stopAnim()
         bar?.stopAnim()
@@ -598,43 +646,49 @@ class FloatingOrbService : Service() {
 }
 
 /**
- * v7.9 pill bar (red theme): horizontal floating bar with a red neon glow
- * border — left mein sphere PNG (circle-cropped) avatar, "Ask BADSHAH AI" +
- * status line "Tap to talk", aik animated RED waveform (orb wali hi voice
+ * v7.9 pill bar (BLUE theme — Boss order 2026-12-03, pill/rings blue):
+ * horizontal floating bar with a blue neon glow border — left mein
+ * Earth-globe avatar (circle-cropped static poster-phase render,
+ * earth_globe_avatar.png — QA-FIX F5; NOT the red sphere), "Ask BADSHAH AI" +
+ * status line "Tap to talk", aik animated BLUE waveform (orb wali hi voice
  * level se chalta hai — FloatingOrbService.voiceLevelNow), aur right par do
- * round buttons (mic = deep red fill, keyboard = dark red + red outline;
- * glyphs canvas strokes se). Status line "Tap to talk" hi rehti hai: is
- * service ko call ka state maloom nahi hota (see service note).
+ * round buttons (mic = blue gradient fill, keyboard = dark navy + blue
+ * outline; glyphs canvas strokes se). Status line "Tap to talk" hi rehti
+ * hai: is service ko call ka state maloom nahi hota (see service note).
  * Drawn on the same 40 ms tick style as the orb; no behaviour lives here —
  * drag / tap / long-press are handled by the service's touch listener.
  */
-class PillBarView(ctx: Context, private val sphereBmp: Bitmap?) : View(ctx) {
+class PillBarView(ctx: Context, private val avatarBmp: Bitmap?) : View(ctx) {
     private val d = ctx.resources.displayMetrics.density
     private val sd = ctx.resources.displayMetrics.scaledDensity
-    private val bgPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL; color = Color.argb(238, 26, 5, 8) }
+    private val bgPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL; color = Color.argb(238, 5, 10, 26) }
     private val glowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
     private val borderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        style = Paint.Style.STROKE; strokeWidth = 1.8f * d; color = Color.argb(235, 255, 46, 69)
+        style = Paint.Style.STROKE; strokeWidth = 1.8f * d; color = Color.argb(235, 29, 93, 223)
     }
     private val ringPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        style = Paint.Style.STROKE; strokeWidth = 2f * d; color = Color.argb(230, 255, 46, 69)
+        style = Paint.Style.STROKE; strokeWidth = 2f * d; color = Color.argb(230, 29, 93, 223)
     }
     private val titlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = Color.WHITE; textSize = 14.5f * sd; typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
     }
     private val statusPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.argb(220, 255, 183, 197); textSize = 11.5f * sd
+        color = Color.argb(220, 197, 183, 255); textSize = 11.5f * sd
     }
     private val wavePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND; color = Color.rgb(255, 46, 69); strokeWidth = 3.2f * d
+        style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND; color = Color.rgb(29, 93, 223); strokeWidth = 3.2f * d
     }
-    private val micFill = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL; color = Color.rgb(196, 0, 32) }
+    // Mic button: blue gradient (#3090FC -> #1D5DDF 55% -> #1343A7) via a
+    // LinearGradient shader (set in onDraw, cached per position — see below).
+    // Base colour is royal blue, used if the shader is ever unset.
+    private val micFill = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL; color = Color.rgb(29, 93, 223) }
+    private var micShaderKey = ""
     private val micRing = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        style = Paint.Style.STROKE; strokeWidth = 1.2f * d; color = Color.argb(230, 255, 46, 69)
+        style = Paint.Style.STROKE; strokeWidth = 1.2f * d; color = Color.argb(230, 29, 93, 223)
     }
-    private val kbFill = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL; color = Color.argb(255, 26, 6, 9) }
+    private val kbFill = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL; color = Color.argb(255, 6, 9, 26) }
     private val kbStroke = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        style = Paint.Style.STROKE; strokeWidth = 1.4f * d; color = Color.argb(220, 255, 46, 69)
+        style = Paint.Style.STROKE; strokeWidth = 1.4f * d; color = Color.argb(220, 29, 93, 223)
     }
     private val glyphPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND; color = Color.WHITE; strokeWidth = 1.7f * d
@@ -682,16 +736,16 @@ class PillBarView(ctx: Context, private val sphereBmp: Bitmap?) : View(ctx) {
         val level = FloatingOrbService.voiceLevelNow(now)
         val radius = h / 2f - 2f * d
 
-        // red neon glow (breathing) + body + border
+        // blue neon glow (breathing) + body + border
         rect.set(3f * d, 3f * d, w - 3f * d, h - 3f * d)
-        glowPaint.color = Color.argb((40 + pulse * 50).toInt(), 243, 18, 46); glowPaint.strokeWidth = 7f * d
+        glowPaint.color = Color.argb((40 + pulse * 50).toInt(), 29, 93, 223); glowPaint.strokeWidth = 7f * d
         canvas.drawRoundRect(rect, radius, radius, glowPaint)
         canvas.drawRoundRect(rect, radius, radius, bgPaint)
         canvas.drawRoundRect(rect, radius, radius, borderPaint)
 
-        // left: round sphere PNG (centre-cut) — bitmap na mile to dark red disc
+        // left: round Earth-globe avatar (centre-cut) — bitmap na mile to dark navy disc
         val avCx = 32f * d; val avR = 23f * d
-        val bmp = sphereBmp
+        val bmp = avatarBmp
         if (bmp != null) {
             clip.reset(); clip.addCircle(avCx, cy, avR, Path.Direction.CW)
             canvas.save(); canvas.clipPath(clip)
@@ -716,6 +770,16 @@ class PillBarView(ctx: Context, private val sphereBmp: Bitmap?) : View(ctx) {
         canvas.drawCircle(kbCx, cy, btnR, kbFill)
         canvas.drawCircle(kbCx, cy, btnR, kbStroke)
         drawKeyboardGlyph(canvas, kbCx, cy)
+        // Mic fill: blue gradient, cached per position (cheap — no per-frame alloc).
+        val micKey = "${micCx.toInt()}|${cy.toInt()}|${btnR.toInt()}"
+        if (micKey != micShaderKey) {
+            micShaderKey = micKey
+            micFill.shader = LinearGradient(
+                micCx - btnR, cy - btnR, micCx + btnR, cy + btnR,
+                intArrayOf(Color.rgb(48, 144, 252), Color.rgb(29, 93, 223), Color.rgb(19, 67, 167)),
+                floatArrayOf(0f, 0.55f, 1f), Shader.TileMode.CLAMP,
+            )
+        }
         canvas.drawCircle(micCx, cy, btnR, micFill)
         canvas.drawCircle(micCx, cy, btnR, micRing)
         drawMicGlyph(canvas, micCx, cy)
@@ -734,29 +798,28 @@ class PillBarView(ctx: Context, private val sphereBmp: Bitmap?) : View(ctx) {
 }
 
 /**
- * v7.9 RED DOTS SPHERE (Boss-approved, 2026-11-29): purana purple neon
- * ring + gold arch + teal/purple orbits HATAYE GAYE. Ab ORB form aik
- * procedural red particle globe hai — reference render
- * (build_red_sphere.py) ki tarah Fibonacci sphere, magar phone halka
- * rakhne ke liye sirf ~300 points (reference ke 950 nahi), 40ms tick
- * (~25fps, pehle jaisa), points aik dafa precompute, Paint reuse, onDraw
- * mein koi allocation nahi (sort ke liye pehle se bana LongArray).
+ * v9.0 EARTH-GLOBE ORB (EARTH-ORB-DESIGN.md, 2026-12-03 — replaces the
+ * v7.9 red dots sphere): a procedural Earth made of glowing dots on
+ * black — gold-white continent outlines, amber land fill, dim ocean
+ * speckle, molten ember rim — rotating eastward once per 32 s, Africa
+ * centred at rest (the poster frame). Reference: Pinterest pin
+ * 794252084316690804. The point cloud is shared with the website
+ * (ui/orb/EarthGlobeData.kt = assets/earth-orb-points.json); the
+ * projection/bucket math is shared with VoiceOrb (ui/orb/EarthGlobe.kt).
  *
- * Kaise banta hai (per frame):
- *  - Y-axis rotation, 10s mein aik poora chakkar (GIF ~2.6s mein ghoomta
- *    hai — woh 96dp bubble par chakkar kha jata, is liye slow rakha);
- *    0.42 rad X-tilt taake globe 3D lage (reference jaisa).
- *  - Har dot ki depth (z) se size + alpha: saamne wale bade/chamakdar,
- *    peeche wale chhote/madham; white-hot core saamne, deep red peeche.
- *  - Twinkle: har dot ka apna phase, ~2.4s cycle (reference ke PHASE jaisa).
- *  - Voice-reactive: FloatingOrbService.voiceLevelNow() se globe halka
- *    phoolta hai aur dots bade/chamakdar hote hain; khamoshi par chhote/
- *    madham. Live feed na ho to FALLBACK breathing (report mein dekho).
- *  - Globe ke neeche 9 chhoti red droplets girti hain (reference ki red
- *    rain ka ishara — poori rain field 96dp mein nahi sama sakti).
- *  - Gold arch HATA DIYA GAYA: sunehri arch laal dots ke upar atakti thi
- *    aur globe se takrati thi — coordinator ke faisle ke mutabiq clash
- *    par drop karna tha, is liye koi gold nahi rakha.
+ * Kept from the old globe: 40 ms tick (~25 fps), precomputed points, no
+ * per-frame allocation (reused bucket arrays), per-point twinkle (2.4 s),
+ * voice-level swell, 0.42 rad X-tilt, THINKING gold arc, EMOTION halo.
+ * Dropped (not in the pin): the 9 red rain droplets, the uniform red dot
+ * field, the thin bright-red edge ring (replaced by the ember rim band +
+ * 0.935 R ring stroke). The orb needs no bitmap (the Earth-globe avatar
+ * PNG is only the PillBar avatar — see below).
+ *
+ * Low power (spec §3.4): rotation FREEZES at the poster phase, twinkle /
+ * sparks / arc / ocean stop, tick drops to 250 ms, rim at 0.7×. The
+ * service pushes SecureStore.lowPower into [lowPower] every 600 ms.
+ * Levitation bob (§3.5, Boss antigravity order): the service bobs the
+ * whole bubble window ±3 dp on a 6 s cycle — see onCreate.
  */
 class AgenticOrbView(ctx: Context) : View(ctx) {
     private val d = ctx.resources.displayMetrics.density
@@ -764,179 +827,150 @@ class AgenticOrbView(ctx: Context) : View(ctx) {
     // v9.0 Team C (§4): orb state + emotion glow colour, driven by
     // FloatingOrbService.setOrbState(). EMOTION tints the halo with the
     // detected emotion's colour; THINKING draws a rotating gold arc.
+    // The feeling's ARGB arrives here via setOrbState(EMOTION, argb);
+    // its energy does NOT (the contract carries colour only), so the
+    // globe uses the default energy 0.5 — the Compose overlay path
+    // (bubble/panel) has the full feeling and is the primary UI.
     @Volatile var orbState: FloatingOrbService.Companion.OrbState = FloatingOrbService.Companion.OrbState.IDLE
     @Volatile var emotionColor: Int? = null
+    /** Low-power freeze, pushed by the service from SecureStore.lowPower. */
+    @Volatile var lowPower = false
 
-    // Palette — Royal Red theme. Sirf red + white-hot cores; koi purple,
-    // blue, teal ya green nahi. Gold bhi nahi (arch wali wajah, upar dekho).
     private val discPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.FILL; color = Color.argb(150, 10, 2, 3)
     }
     private val haloPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
-    private val glowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
-    private val corePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
+    private val dotPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND
+    }
     private val ringPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        style = Paint.Style.STROKE; strokeWidth = 1.5f * d; color = Color.argb(170, 255, 46, 69)
+        style = Paint.Style.STROKE
     }
     // v9.0 Team C (§4): rotating gold arc for the THINKING state.
     private val thinkingPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE; strokeWidth = 2.5f * d; strokeCap = Paint.Cap.ROUND; color = Color.rgb(246, 196, 69)
     }
-    private val rainPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND; strokeWidth = 1.6f * d
+    // Faint orbital arc (spec §2.6): barely visible by design.
+    private val arcPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE; color = Color.argb(77, 255, 233, 196)
     }
-    private val rainDotPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
+    private val arcRect = RectF()
 
-    // ---- Precomputed sphere (aik dafa, onDraw mein dobara nahi banta) ----
-    private val pointCount = 300
-    private val px0 = FloatArray(pointCount)
-    private val py0 = FloatArray(pointCount)
-    private val pz0 = FloatArray(pointCount)
-    private val twinklePhase = FloatArray(pointCount)
-    // Per-frame working arrays (reuse — allocation nahi)
-    private val rotX = FloatArray(pointCount)
-    private val rotY = FloatArray(pointCount)
-    private val depthArr = FloatArray(pointCount)
-    private val sortKeys = LongArray(pointCount)
-    // Rain droplets (9 streaks, deterministic — seed 222, reference jaisa)
-    private val rainCount = 9
-    private val rainXFrac = FloatArray(rainCount) // globe radius ka fraction (-0.8..0.8)
-    private val rainSpeed = FloatArray(rainCount) // cycle ms
-    private val rainPhase = FloatArray(rainCount) // 0..1 offset
-    private val rainLen = FloatArray(rainCount) // dp mein lambai
+    // One reusable frame: projection + bucketing (no per-frame allocation).
+    private val frame = EarthGlobeFrame()
 
     private val startAt = System.currentTimeMillis()
     private var animOn = false
     private val tick = object : Runnable {
-        override fun run() { invalidate(); if (animOn) handler.postDelayed(this, 40) }
+        override fun run() {
+            invalidate()
+            // Low power: the globe is frozen, so the tick drops to 250 ms
+            // (halo breathe only) — spec §3.4.
+            if (animOn) handler.postDelayed(this, if (lowPower) 250 else 40)
+        }
     }
     override fun onAttachedToWindow() { super.onAttachedToWindow(); animOn = true; handler.post(tick) }
     override fun onDetachedFromWindow() { stopAnim(); super.onDetachedFromWindow() }
     fun stopAnim() { animOn = false; handler.removeCallbacks(tick) }
-
-    init {
-        // Fibonacci sphere (golden angle) + halki jitter, taake regular
-        // grid na lage — wahi math jo build_red_sphere.py mein hai.
-        val rnd = Random(222L)
-        val goldenAngle = Math.PI * (3.0 - Math.sqrt(5.0))
-        for (i in 0 until pointCount) {
-            val y = 1.0 - (i.toDouble() / (pointCount - 1)) * 2.0
-            val r = Math.sqrt(maxOf(0.0, 1.0 - y * y))
-            val th = goldenAngle * i
-            var x = cos(th) * r + rnd.nextGaussian() * 0.03
-            var yy = y + rnd.nextGaussian() * 0.03
-            var z = sin(th) * r + rnd.nextGaussian() * 0.03
-            val len = Math.sqrt(x * x + yy * yy + z * z)
-            px0[i] = (x / len).toFloat()
-            py0[i] = (yy / len).toFloat()
-            pz0[i] = (z / len).toFloat()
-            twinklePhase[i] = (rnd.nextFloat() * 2 * Math.PI).toFloat()
-        }
-        for (i in 0 until rainCount) {
-            rainXFrac[i] = (rnd.nextFloat() * 1.6f - 0.8f)
-            rainSpeed[i] = 1400f + rnd.nextFloat() * 800f
-            rainPhase[i] = rnd.nextFloat()
-            rainLen[i] = (3.5f + (i % 3) * 1.5f) * d
-        }
-    }
 
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
         val w = width.toFloat(); val h = height.toFloat()
         if (w <= 0f || h <= 0f) return
         val cx = w / 2f
-        val cy = h * 0.47f // globe halka upar, taake neeche rain ki jagah bache
+        val cy = h * 0.5f // centred now that the rain is gone (spec §5.1)
         val now = System.currentTimeMillis()
         val elapsed = now - startAt
         val pulse = (sin((now % 2400) / 2400.0 * 2 * Math.PI).toFloat() + 1f) / 2f // 0..1 breathing
         val level = FloatingOrbService.voiceLevelNow(now) // live awaz, ya FALLBACK breathing
+        val sizeDp = min(w, h) / d
+        val lod = EarthGlobe.lodForSizeDp(sizeDp)
 
         val baseR = min(w, h) * 0.40f
-        val globeR = baseR * (1f + 0.05f * level) // awaz par globe halka phoolta hai
+        // Breathe 0.97–1.03 (0.99–1.01 in low power) + voice swell.
+        val breathe = if (lowPower) 0.99f + 0.02f * pulse else 0.97f + 0.06f * pulse
+        val globeR = baseR * (1f + 0.05f * level) * breathe
 
-        // Dark disc (kisi bhi wallpaper par dots parhe jayein) + breathing red halo
+        // Dark disc (kisi bhi wallpaper par dots parhe jayein) + breathing halo.
         canvas.drawCircle(cx, cy, globeR + 4f * d, discPaint)
         // v9.0 Team C (§4 EMOTION): the halo takes the emotion colour when
         // set; otherwise the usual red. Never a face, never text on the orb.
         val emo = emotionColor
+        val haloAlpha = (26 + (pulse * 20 + level * 55).toInt()).coerceIn(0, 255)
         if (emo != null) {
-            haloPaint.color = Color.argb((26 + (pulse * 20 + level * 55).toInt()).coerceIn(0, 255), Color.red(emo), Color.green(emo), Color.blue(emo))
+            haloPaint.color = Color.argb(haloAlpha, Color.red(emo), Color.green(emo), Color.blue(emo))
         } else {
-            haloPaint.color = Color.argb((26 + (pulse * 20 + level * 55).toInt()).coerceIn(0, 255), 243, 18, 46)
+            haloPaint.color = Color.argb(haloAlpha, 243, 18, 46)
         }
-        canvas.drawCircle(cx, cy, globeR * 1.12f, haloPaint)
+        canvas.drawCircle(cx, cy, globeR * EarthGlobe.HALO_R, haloPaint)
 
-        // Rotation: Y-axis, 10s per revolution; 0.42 rad X-tilt (reference jaisa)
-        val angle = (elapsed % 10000L) / 10000.0 * 2 * Math.PI
-        val ca = cos(angle); val sa = sin(angle)
-        val tilt = 0.42; val ct = cos(tilt); val st = sin(tilt)
-        val twBase = (now % 2400L) / 2400.0 * 2 * Math.PI
-        val dotScale = 1f + 0.45f * level
-        for (i in 0 until pointCount) {
-            val x = px0[i].toDouble(); val y = py0[i].toDouble(); val z = pz0[i].toDouble()
-            val xr = x * ca + z * sa
-            val zr = -x * sa + z * ca
-            val yr = y * ct - zr * st
-            val zr2 = y * st + zr * ct
-            val depth = ((zr2 + 1.0) / 2.0).toFloat() // 0 peeche .. 1 saamne
-            rotX[i] = (cx + xr * globeR).toFloat()
-            rotY[i] = (cy - yr * globeR).toFloat()
-            depthArr[i] = depth
-            // Back-to-front order: pehle se bana LongArray sort karo
-            // (depth key upar 32 bits, index neeche — koi allocation nahi)
-            sortKeys[i] = ((depth * 1_000_000f).toLong() shl 32) or (i.toLong() and 0xffffffffL)
+        // Rotation: 32 s/rev eastward, Africa centred at rest; FROZEN in
+        // low power (spec §3.4). The feeling colour arrives only via
+        // EMOTION (see the field note above); energy defaults to 0.5.
+        val angleRad = if (lowPower) {
+            EarthGlobe.angleRad(EarthGlobe.REST_CENTRE_LON_DEG)
+        } else {
+            EarthGlobe.angleRad(EarthGlobe.centreLonDeg(elapsed))
         }
-        Arrays.sort(sortKeys)
+        val feelingArgb = if (orbState == FloatingOrbService.Companion.OrbState.EMOTION) emo else null
+        frame.compute(
+            cx = cx, cy = cy, radius = globeR, angleRad = angleRad,
+            timeMs = now, level = level, energy = 0.5f,
+            feelingArgb = feelingArgb, lowPower = lowPower, lod = lod,
+        )
 
-        for (k in sortKeys) {
-            val i = (k and 0xffffffffL).toInt()
-            val depth = depthArr[i]
-            val twk = 0.55f + 0.45f * sin(twBase + twinklePhase[i]).toFloat()
-            val radius = (0.9f + depth * 2.0f) * d * 0.55f * dotScale
-            if (radius < 0.4f * d) continue
-            // Soft red glow (sirf saamne wale dots par zyada) + hot core
-            val glowAlpha = ((26 + 70 * depth) * twk * (0.6f + 0.4f * level)).toInt().coerceIn(0, 255)
-            glowPaint.color = Color.rgb(243, 18, 46)
-            glowPaint.alpha = glowAlpha
-            canvas.drawCircle(rotX[i], rotY[i], radius * 2.3f, glowPaint)
-            val coreAlpha = ((70 + 170 * depth) * twk * (0.65f + 0.35f * level)).toInt().coerceIn(0, 255)
-            corePaint.color = when {
-                depth > 0.72f -> Color.rgb(255, 242, 244) // white-hot core (reference jaisa)
-                depth > 0.4f -> Color.rgb(255, 46, 69) // bright red
-                else -> Color.rgb(196, 0, 32) // deep red, peeche
-            }
-            corePaint.alpha = coreAlpha
-            canvas.drawCircle(rotX[i], rotY[i], radius, corePaint)
+        // Faint orbital arc BEHIND the globe (full size only, never in low
+        // power; 60 s precession — spec §2.6).
+        if (lod == EarthGlobe.Lod.FULL && !lowPower) {
+            val prec = ((elapsed % EarthGlobe.ARC_PRECESSION_MS) / EarthGlobe.ARC_PRECESSION_MS.toFloat()) * 360f
+            arcRect.set(
+                cx - globeR * EarthGlobe.ARC_R, cy - globeR * EarthGlobe.ARC_R * 0.41f,
+                cx + globeR * EarthGlobe.ARC_R, cy + globeR * EarthGlobe.ARC_R * 0.41f,
+            )
+            arcPaint.strokeWidth = (globeR * 0.008f).coerceAtLeast(1f)
+            canvas.save()
+            canvas.rotate(prec, cx, cy)
+            canvas.drawOval(arcRect, arcPaint)
+            canvas.restore()
         }
 
-        // Thin bright-red ring — globe ki edge busy wallpaper par bhi nazar aaye
-        canvas.drawCircle(cx, cy, globeR + 1.5f * d, ringPaint)
+        // The globe: bucketed drawPoints (glow pass, then core pass).
+        for (b in 0 until EarthGlobeFrame.BUCKET_COUNT) {
+            val count = frame.bucketCount[b]
+            if (count == 0) continue
+            val start = frame.bucketStart[b] * 2
+            val floats = count * 2
+            dotPaint.color = frame.bucketColor[b]
+            // QA-FIX F4: glow halo = GLOW_FACTOR × core radius (was a
+            // local 2.3× literal). Keep in sync with VoiceOrb.
+            dotPaint.strokeWidth = frame.bucketRadiusPx[b] * 2f * EarthGlobe.GLOW_FACTOR
+            dotPaint.alpha = frame.bucketGlowAlpha[b]
+            canvas.drawPoints(frame.xy, start, floats, dotPaint)
+            dotPaint.strokeWidth = frame.bucketRadiusPx[b] * 2f
+            dotPaint.alpha = frame.bucketCoreAlpha[b]
+            canvas.drawPoints(frame.xy, start, floats, dotPaint)
+        }
+
+        // Continuous molten-edge ring at 0.935 R (spec §2.3).
+        ringPaint.color = frame.rimRingColor
+        ringPaint.alpha = 128
+        ringPaint.strokeWidth = (globeR * EarthGlobe.RIM_RING_WIDTH).coerceAtLeast(1f)
+        canvas.drawCircle(cx, cy, globeR * EarthGlobe.RIM_RING_R, ringPaint)
+
+        // Stray sparks outside the globe (full size only).
+        for (s in 0 until frame.sparkDrawCount) {
+            dotPaint.color = EarthGlobe.OUTLINE
+            dotPaint.alpha = frame.sparkAlpha[s]
+            dotPaint.strokeWidth = frame.sparkRadiusPx[s] * 2f
+            canvas.drawPoint(frame.sparkX[s], frame.sparkY[s], dotPaint)
+        }
 
         // v9.0 Team C (§4 THINKING): slow 2.4s pulse is the breathing above;
         // the rotating gold arc (3s linear) marks the thinking state.
         if (orbState == FloatingOrbService.Companion.OrbState.THINKING) {
             val rot = ((now - startAt) % 3000L) / 3000f * 360f
-            val arcRect = RectF(cx - globeR - 4f * d, cy - globeR - 4f * d, cx + globeR + 4f * d, cy + globeR + 4f * d)
-            canvas.drawArc(arcRect, rot, 120f, false, thinkingPaint)
-        }
-
-        // Red rain: globe ke neeche girti chhoti droplets (reference ka ishara)
-        val rainTop = cy + globeR + 2f * d
-        val rainRange = h - rainTop - 2f * d
-        if (rainRange > 4f * d) {
-            for (i in 0 until rainCount) {
-                val frac = ((elapsed % rainSpeed[i].toLong()) / rainSpeed[i] + rainPhase[i]) % 1f
-                val rx = cx + rainXFrac[i] * globeR
-                val ry = rainTop + frac * rainRange
-                val fade = 1f - frac * 0.7f
-                val alpha = ((90 + (i % 4) * 30) * fade).toInt().coerceIn(0, 255)
-                rainPaint.color = Color.rgb(255, 46, 69)
-                rainPaint.alpha = alpha
-                canvas.drawLine(rx, ry, rx, ry + rainLen[i], rainPaint)
-                rainDotPaint.color = Color.rgb(255, 120, 130)
-                rainDotPaint.alpha = alpha
-                canvas.drawCircle(rx, ry + rainLen[i], 1.1f * d, rainDotPaint)
-            }
+            val arcRect2 = RectF(cx - globeR - 4f * d, cy - globeR - 4f * d, cx + globeR + 4f * d, cy + globeR + 4f * d)
+            canvas.drawArc(arcRect2, rot, 120f, false, thinkingPaint)
         }
     }
 }

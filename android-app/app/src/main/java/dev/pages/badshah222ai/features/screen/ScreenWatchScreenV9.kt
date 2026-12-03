@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
@@ -68,6 +69,7 @@ import dev.pages.badshah222ai.features.v9.V9PrimaryButton
 import dev.pages.badshah222ai.features.v9.V9Routes
 import dev.pages.badshah222ai.features.v9.V9SectionTitle
 import dev.pages.badshah222ai.features.v9.V9TopBar
+import dev.pages.badshah222ai.ui.motion.agFloat
 
 /**
  * A12 — Screen Watch / Awareness. APK-DESIGN §3 A12 + §5.1/§5.2/§7.
@@ -126,7 +128,7 @@ fun ScreenWatchScreenV9(onNavigate: (String) -> Unit, onBack: () -> Unit) {
         }
     }
 
-    Column(Modifier.fillMaxSize().background(V9.Bg0).statusBarsPadding().navigationBarsPadding()) {
+    Column(Modifier.fillMaxSize().background(V9.BgGradient).statusBarsPadding().navigationBarsPadding()) {
         V9TopBar("Screen Watch", onBack)
         LazyColumn(
             Modifier.weight(1f).padding(horizontal = 12.dp),
@@ -145,7 +147,7 @@ fun ScreenWatchScreenV9(onNavigate: (String) -> Unit, onBack: () -> Unit) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(
                             if (awarenessOn) Icons.Default.Visibility else Icons.Default.VisibilityOff,
-                            null, tint = if (awarenessOn) V9.Red2 else V9.Mut,
+                            null, tint = if (awarenessOn) V9.Blue else V9.Mut,
                         )
                         Column(Modifier.weight(1f).padding(start = 10.dp)) {
                             Text("Awareness camera", color = V9.Ink, fontWeight = FontWeight.SemiBold)
@@ -162,7 +164,7 @@ fun ScreenWatchScreenV9(onNavigate: (String) -> Unit, onBack: () -> Unit) {
                         }
                         Switch(
                             awarenessOn, { vm.setAwareness(!awarenessOn) },
-                            colors = SwitchDefaults.colors(checkedThumbColor = Color.White, checkedTrackColor = V9.Red, uncheckedTrackColor = V9.Panel2),
+                            colors = SwitchDefaults.colors(checkedThumbColor = Color.White, checkedTrackColor = V9.Blue, uncheckedTrackColor = V9.Panel2),
                         )
                     }
                 }
@@ -175,8 +177,11 @@ fun ScreenWatchScreenV9(onNavigate: (String) -> Unit, onBack: () -> Unit) {
                 // analysis use case — same camera, same frames, now visible.
                 // Frames are analysed on this phone only. When Awareness is
                 // off (or starting/failed) the card shows the state text.
+                // Antigravity (AG-A11): camera card slow bob ±3dp, 3.0s
+                // while watching (still when off).
                 Column(
                     Modifier.fillMaxWidth()
+                        .agFloat(if (awarenessOn) 3f else 0f)
                         .clip(RoundedCornerShape(16.dp))
                         .background(V9.Panel)
                         .border(1.dp, V9.Line, RoundedCornerShape(16.dp))
@@ -185,7 +190,7 @@ fun ScreenWatchScreenV9(onNavigate: (String) -> Unit, onBack: () -> Unit) {
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text("Camera view", color = V9.Ink, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                        IconButton({ vm.switchCamera() }) { Icon(Icons.Default.Cameraswitch, "Switch camera", tint = V9.Red2) }
+                        IconButton({ vm.switchCamera() }) { Icon(Icons.Default.Cameraswitch, "Switch camera", tint = V9.Blue) }
                         Text(if (cameraFront) "Front" else "Rear", color = V9.Mut, style = MaterialTheme.typography.bodySmall)
                     }
                     Box(
@@ -229,7 +234,7 @@ fun ScreenWatchScreenV9(onNavigate: (String) -> Unit, onBack: () -> Unit) {
                 V9Card {
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Default.Visibility, null, tint = V9.Red2)
+                            Icon(Icons.Default.Visibility, null, tint = V9.Blue)
                             Column(Modifier.weight(1f).padding(start = 10.dp)) {
                                 Text("Screen Watch", color = V9.Ink, fontWeight = FontWeight.SemiBold)
                                 Text(
@@ -247,7 +252,7 @@ fun ScreenWatchScreenV9(onNavigate: (String) -> Unit, onBack: () -> Unit) {
                             } else {
                                 androidx.compose.material3.Button(
                                     { shareLauncher.launch(mpm.createScreenCaptureIntent()) },
-                                    colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = V9.Red, contentColor = Color.White),
+                                    colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = V9.Blue, contentColor = Color.White),
                                     shape = RoundedCornerShape(20.dp),
                                 ) { Text("Start") }
                             }
@@ -280,8 +285,10 @@ fun ScreenWatchScreenV9(onNavigate: (String) -> Unit, onBack: () -> Unit) {
             if (seenItems.isEmpty()) {
                 item { V9EmptyState("Nothing seen yet — start Screen Watch and ask \"What do you see?\".") }
             } else {
-                items(seenItems) { itemText ->
-                    V9Card {
+                itemsIndexed(seenItems) { index, itemText ->
+                    // Antigravity (AG-A12): seen items settle with a ±2dp
+                    // bob, staggered 90ms.
+                    V9Card(modifier = Modifier.agFloat(2f, delayMs = index * 90)) {
                         Text(itemText, color = V9.Ink, style = MaterialTheme.typography.bodyMedium)
                     }
                 }
@@ -301,12 +308,12 @@ fun ScreenWatchScreenV9(onNavigate: (String) -> Unit, onBack: () -> Unit) {
                             colors = OutlinedTextFieldDefaults.colors(
                                 focusedContainerColor = V9.Panel, unfocusedContainerColor = V9.Panel,
                                 focusedBorderColor = V9.Line2, unfocusedBorderColor = V9.Line,
-                                focusedTextColor = V9.Ink, unfocusedTextColor = V9.Ink, cursorColor = V9.Red2,
+                                focusedTextColor = V9.Ink, unfocusedTextColor = V9.Ink, cursorColor = V9.Blue,
                             ),
                         )
                         V9PrimaryButton("Rasta dikhao — Open navigation") { vm.openNavigation() }
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Default.Navigation, null, tint = V9.Red2, modifier = Modifier.size(18.dp))
+                            Icon(Icons.Default.Navigation, null, tint = V9.Blue, modifier = Modifier.size(18.dp))
                             Text(" Opens Google Maps navigation. The call keeps talking while Maps runs in front.", color = V9.Mut, style = MaterialTheme.typography.bodySmall)
                         }
                     }
@@ -336,11 +343,11 @@ fun ScreenWatchScreenV9(onNavigate: (String) -> Unit, onBack: () -> Unit) {
                         colors = OutlinedTextFieldDefaults.colors(
                             focusedContainerColor = V9.Panel, unfocusedContainerColor = V9.Panel,
                             focusedBorderColor = V9.Line2, unfocusedBorderColor = V9.Line,
-                            focusedTextColor = V9.Ink, unfocusedTextColor = V9.Ink, cursorColor = V9.Red2,
+                            focusedTextColor = V9.Ink, unfocusedTextColor = V9.Ink, cursorColor = V9.Blue,
                         ),
                     )
                     IconButton({ if (newNeverWatch.isNotBlank()) { vm.addNeverWatch(newNeverWatch); newNeverWatch = "" } }) {
-                        Icon(Icons.Default.Add, "Add", tint = V9.Red2)
+                        Icon(Icons.Default.Add, "Add", tint = V9.Blue)
                     }
                 }
             }
@@ -372,7 +379,7 @@ private fun CornerBrackets(modifier: Modifier = Modifier) {
     androidx.compose.foundation.Canvas(modifier) {
         val len = 42f
         val w = 5f
-        val c = V9.Red2
+        val c = V9.Blue
         val pad = 10f
         // Top-left
         drawLine(c, androidx.compose.ui.geometry.Offset(pad, pad + len), androidx.compose.ui.geometry.Offset(pad, pad), strokeWidth = w)

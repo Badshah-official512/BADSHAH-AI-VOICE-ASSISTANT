@@ -142,10 +142,10 @@ fun HelpReportScreenV9(onBack: () -> Unit, vm: HelpReportViewModelV9 = viewModel
             OutlinedTextField(
                 query, { query = it }, Modifier.fillMaxWidth(), singleLine = true,
                 label = { Text("Search help") },
-                leadingIcon = { androidx.compose.material3.Icon(Icons.Default.Search, null, tint = V9Red2) },
+                leadingIcon = { androidx.compose.material3.Icon(Icons.Default.Search, null, tint = V9Blue) },
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedTextColor = V9Ink, unfocusedTextColor = V9Ink,
-                    focusedBorderColor = V9Red2, unfocusedBorderColor = V9Line2,
+                    focusedBorderColor = V9Blue, unfocusedBorderColor = V9Line2,
                     focusedLabelColor = V9Mut, unfocusedLabelColor = V9Mut,
                 ),
             )
@@ -200,10 +200,10 @@ fun HelpReportScreenV9(onBack: () -> Unit, vm: HelpReportViewModelV9 = viewModel
                 OutlinedTextField(
                     topic, { topic = it }, Modifier.fillMaxWidth(), singleLine = true,
                     label = { Text("Topic") },
-                    leadingIcon = { androidx.compose.material3.Icon(Icons.Default.BugReport, null, tint = V9Red2) },
+                    leadingIcon = { androidx.compose.material3.Icon(Icons.Default.BugReport, null, tint = V9Blue) },
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedTextColor = V9Ink, unfocusedTextColor = V9Ink,
-                        focusedBorderColor = V9Red2, unfocusedBorderColor = V9Line2,
+                        focusedBorderColor = V9Blue, unfocusedBorderColor = V9Line2,
                         focusedLabelColor = V9Mut, unfocusedLabelColor = V9Mut,
                     ),
                 )
@@ -212,11 +212,11 @@ fun HelpReportScreenV9(onBack: () -> Unit, vm: HelpReportViewModelV9 = viewModel
                     label = { Text("What happened?") },
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedTextColor = V9Ink, unfocusedTextColor = V9Ink,
-                        focusedBorderColor = V9Red2, unfocusedBorderColor = V9Line2,
+                        focusedBorderColor = V9Blue, unfocusedBorderColor = V9Line2,
                         focusedLabelColor = V9Mut, unfocusedLabelColor = V9Mut,
                     ),
                 )
-                V9RedButton("Send report", enabled = !busy, onClick = { vm.submitReport(topic, body) { topic = ""; body = "" } })
+                V9BlueButton("Send report", enabled = !busy, onClick = { vm.submitReport(topic, body) { topic = ""; body = "" } })
                 msg?.let {
                     Text(it.second, color = if (it.first) V9Green else V9Red2, fontSize = 13.sp)
                 }

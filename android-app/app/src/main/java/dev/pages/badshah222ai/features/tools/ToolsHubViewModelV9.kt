@@ -14,11 +14,12 @@ import kotlinx.coroutines.flow.MutableStateFlow
  * pretending to work. "Most used" is the on-device tap count (this phone
  * only, never synced).
  *
- * COUNT (Artist build, 2026-12-03 — Boss definition 15:50 PKT):
- * 44 tool entries (33 ready, 11 not-ready). Artist is the 44th — a REAL
- * tool entry (a V9Tool( in the list below). The old "44" count was off by
- * one because a naive grep for `V9Tool(` also matched the `data class
- * V9Tool` declaration; this 44 counts 44 V9Tool( entries in the list.
+ * COUNT (Automation System, 2026-12-03 — v9.0.1):
+ * 46 tool entries (35 ready, 11 not-ready). Automation is the 45th and
+ * Browser the 46th — REAL tool entries (V9Tool( in the list below).
+ * The old "44" count was off by one because a naive grep for `V9Tool(`
+ * also matched the `data class V9Tool` declaration; this 46 counts 46
+ * V9Tool( entries in the list.
  */
 data class V9Tool(
     val id: String,
@@ -48,7 +49,9 @@ class ToolsHubViewModelV9 : ViewModel() {
         V9Tool("translate-call", "Live Call Translator", "English to Urdu and back, in your voice", "Voice & Call", false, null, "Live translation during calls. Arrives with the native Live client work — no screen yet."),
         V9Tool("mood-reply", "Mood-Aware Replies", "Soft tone when you are upset, fun when you are happy", "Voice & Call", true, dev.pages.badshah222ai.features.v9.V9Routes.A1_CHAT, "The chat brain reads your mood from your words and answers in matching tone."),
         V9Tool("trilingual", "Three Languages At Once", "Urdu + Pashto + English in one sentence", "Voice & Call", true, dev.pages.badshah222ai.features.v9.V9Routes.A1_CHAT, "Speak the way you speak — the assistant follows all three languages mixed together."),
-        V9Tool("type-anywhere", "Type In Any App", "WhatsApp, Facebook, SMS — it types and sends for you", "Phone Control", false, null, "Needs the Accessibility service (screen reading). The permission note lives in Settings → Default Assistant (Team E, A21)."),
+        V9Tool("type-anywhere", "Type In Any App", "WhatsApp, Facebook, SMS — it types and sends for you", "Phone Control", false, null, "Now in Automation — open Tools Hub → Automation. Needs the Accessibility service (screen reading). The permission note lives in Settings → Default Assistant (Team E, A21)."),
+        V9Tool("automation", "Automation", "WhatsApp, Facebook, YouTube and more — done for you", "Phone Control", true, dev.pages.badshah222ai.features.v9.V9Routes.AUTOMATION, "Automate tasks in any app on this phone: ready-made automations for WhatsApp, Facebook, YouTube, Instagram, TikTok and Messenger, custom automations you record once yourself, and business tasks like messaging customers and posting offers. Needs the Accessibility service (turn it on in Settings → Default Assistant). Every send, post, like, follow and subscribe asks you to tap Confirm first — nothing is ever sent silently. Mostly official — every automation is labelled Official or Unofficial (Accessibility)."),
+        V9Tool("browser", "Browser", "Search the web and open any site in Chrome", "Phone Control", true, dev.pages.badshah222ai.features.v9.V9Routes.BROWSER, "Your browser: search the web and open any site in your own Chrome, read the page and have it explained, and keep recent sites and bookmarks. Pages open in Chrome on your phone — this screen manages browsing; it does not render pages itself. Needs the Accessibility service for reading and driving Chrome."),
         V9Tool("screen-work", "Work From The Screen", "Reads the screen and presses buttons like a person", "Phone Control", true, dev.pages.badshah222ai.features.v9.V9Routes.A12_WATCH, "Screen Watch — permission-scoped only, with the system consent dialog every session. See A12."),
         V9Tool("self-heal", "Phone Cleanup", "Junk, cache and battery-hungry apps — cleaned", "Phone Control", false, null, "Proactive cleanup is part of the ProactiveEngine (Team C). Battery Saver itself cannot be turned on by a normal app — the action only suggests opening Settings."),
         V9Tool("scam-alert", "Scam Alert", "Fake call, fake link or fraud message — stopped before you speak", "Phone Control", false, null, "Scam checks arrive with the proactive engine (Team C)."),

@@ -37,6 +37,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.pages.badshah222ai.BuildConfig
+import dev.pages.badshah222ai.ui.motion.agEntrance
+import dev.pages.badshah222ai.ui.motion.agFloat
 import dev.pages.badshah222ai.R
 
 // A24 — Settings: About, in-app (APK-DESIGN §3).
@@ -107,11 +109,13 @@ fun AboutScreenV9(onBack: () -> Unit) {
                 Modifier.fillMaxWidth().padding(top = 8.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
+                // Antigravity (AG-A19): ribbon-B logo slow bob ±4dp, 3.0s.
                 Box(
                     Modifier
                         .size(96.dp)
+                        .agFloat(4f)
                         .clip(CircleShape)
-                        .background(V9RedGradient)
+                        .background(V9BlueGradient)
                         .border(2.dp, V9Gold2, CircleShape),
                     contentAlignment = Alignment.Center,
                 ) {
@@ -142,9 +146,11 @@ fun AboutScreenV9(onBack: () -> Unit) {
         }
         item {
             // Creator mini-card — existing drawable, shown whole, face never cropped.
+            // Antigravity (AG-A19): creator card rises on scroll.
             Column(
                 Modifier
                     .fillMaxWidth()
+                    .agEntrance(80)
                     .clip(RoundedCornerShape(20.dp))
                     .background(V9Panel)
                     .border(1.dp, V9Gold2.copy(alpha = 0.6f), RoundedCornerShape(20.dp))
@@ -196,7 +202,7 @@ fun AboutScreenV9(onBack: () -> Unit) {
                             .padding(vertical = 4.dp),
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            androidx.compose.material3.Icon(icon, null, tint = V9Red2, modifier = Modifier.size(20.dp))
+                            androidx.compose.material3.Icon(icon, null, tint = V9Blue, modifier = Modifier.size(20.dp))
                             Text(
                                 label, color = V9Ink, fontSize = 15.sp,
                                 fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(start = 12.dp),

@@ -38,6 +38,10 @@ class PhoneExecutor(private val ctx: Context) {
         PhoneAction.OpenWhatsApp -> if (launchPackage("com.whatsapp") || launchPackage("com.whatsapp.w4b")) PhoneResult.Done("Opening WhatsApp.") else PhoneResult.Failed("WhatsApp is not installed on this phone.")
         PhoneAction.OpenChrome -> if (launchPackage("com.android.chrome") || url("https://www.google.com")) PhoneResult.Done("Opening Chrome.") else PhoneResult.Failed("Could not open a browser.")
         is PhoneAction.OpenBrowser -> PhoneResult.Failed("Browser app ke andar se khulta hai.") // intercepted by HomeViewModel before execute()
+        // v9.0.1: Automate is NEVER executed here — HomeViewModel routes
+        // it to AutomationEngine.runAutomation. This branch exists only
+        // because the sealed `when` must be exhaustive; it refuses.
+        is PhoneAction.Automate -> PhoneResult.Failed("Automations run through the Automation screen engine, not here.")
         PhoneAction.OpenScreen -> PhoneResult.Failed("Screen share app ke andar se khulta hai.") // intercepted by HomeViewModel before execute()
         is PhoneAction.DeviceInfo -> deviceInfo(a.kind)
         is PhoneAction.Volume -> volume(a.dir)
@@ -87,6 +91,30 @@ class PhoneExecutor(private val ctx: Context) {
         arrayOf(ContactsContract.CommonDataKinds.Phone.NUMBER, ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME),
         "${ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME} LIKE ?", arrayOf("%$name%"),
         "${ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME} ASC LIMIT 1")?.use { c -> if (c.moveToFirst()) c.getString(0) else null }
+
+    /**
+     * v9.0.1 Automation System (§4.4 step 8): ALL contacts matching a
+     * name (name + number, up to 10, alphabetical). The automation
+     * engine disambiguates with this instead of silently taking the
+     * first alphabetical match ([findContactNumber]) — zero matches
+     * and several matches both stop the run and ask the user.
+     */
+    fun findContactMatches(name: String): List<Pair<String, String>> {
+        if (!hasContacts()) return emptyList()
+        return ctx.contentResolver.query(
+            ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
+            arrayOf(ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME, ContactsContract.CommonDataKinds.Phone.NUMBER),
+            "${ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME} LIKE ?", arrayOf("%$name%"),
+            "${ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME} ASC LIMIT 10")?.use { c ->
+            val out = ArrayList<Pair<String, String>>()
+            while (c.moveToNext()) {
+                val display = c.getString(0) ?: continue
+                val number = c.getString(1) ?: continue
+                out.add(display to number)
+            }
+            out
+        } ?: emptyList()
+    }
 
     private fun toE164(raw: String): String? {
         val digits = raw.filter { it.isDigit() || it == '+' }

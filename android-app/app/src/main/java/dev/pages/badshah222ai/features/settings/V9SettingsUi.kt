@@ -45,43 +45,102 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.draw.shadow
 import dev.pages.badshah222ai.R
+import dev.pages.badshah222ai.ui.motion.agLift
 
 // ---------------------------------------------------------------------------
 // BADSHAH AI v9.0 — Settings shared UI (Team E, A13–A24).
 //
-// Design tokens are APK-DESIGN.md §1 (Royal Red) verbatim. Theme.kt is
-// READ-ONLY and still carries the v8.0 violet palette, so v9 Settings define
-// their own tokens here and NEVER import the v8.0 violet colours.
-// NO BLUR anywhere: depth comes from solid panels + 1px borders + glow only.
+// Design tokens are DESIGN-SYSTEM-V2-WHITE-BLUE.md §1 (White / Black / Blue,
+// neomorphic), superseding APK-DESIGN.md §1 (Royal Red) as the MAIN palette.
+// Theme.kt is READ-ONLY and still carries the v8.0 violet palette, so v9
+// Settings define their own tokens here and NEVER import the v8.0 violet
+// colours. Tokens are state-backed (same mechanism as features/v9 V9):
+// [applyV9SettingsMode] is called by BadshahTheme when the A15 dark-mode
+// toggle flips. Light mode (§1.1) is the DEFAULT; dark mode (§1.2) is a
+// DERIVED inversion — Boss confirms against one dark mock (O-1).
+// NO BLUR anywhere: depth comes from solid panels + 1px borders + shadows.
 // English-only UI text — not one Urdu word in any UI string.
 // Typography (Integration, Team A): Baloo 2 + Inter now live in res/font
 // (downloaded from Google Fonts, variable TTFs) — headings use Baloo 2,
 // body uses Inter.
 // ---------------------------------------------------------------------------
 
-val V9Bg0 = Color(0xFF060202)
-val V9Bg1 = Color(0xFF0D0606)
-val V9Panel = Color(0xFF1B1010)
-val V9Panel2 = Color(0xFF251616)
-val V9Line = Color(0xFFFF4040).copy(alpha = 0.22f)
-val V9Line2 = Color(0xFFFF4040).copy(alpha = 0.38f)
-val V9Red = Color(0xFFF3122E)
+var V9Bg0 by mutableStateOf(Color(0xFFE8EEFA))
+var V9Bg1 by mutableStateOf(Color(0xFFDBE4F5))
+var V9BgGradient by mutableStateOf(
+    Brush.verticalGradient(listOf(Color(0xFFE8EEFA), Color(0xFFDBE4F5)))
+)
+var V9Panel by mutableStateOf(Color(0xFFFFFFFF))
+var V9Panel2 by mutableStateOf(Color(0xFFEDF2FC))
+var V9Line by mutableStateOf(Color(0xFFD8E0F2))
+var V9Line2 by mutableStateOf(Color(0xFFB9C6E8))
+var V9Ink by mutableStateOf(Color(0xFF0A1128))
+var V9Mut by mutableStateOf(Color(0xFF414C68))
+var V9Mut2 by mutableStateOf(Color(0xFF55617A))
+var V9ShadowDark by mutableStateOf(Color(0x8CA3B1C6))
+var V9ShadowLight by mutableStateOf(Color(0xF2FFFFFF))
+
+val V9Blue = Color(0xFF1D5DDF)
+val V9BlueBright = Color(0xFF3090FC)
+val V9BlueDeep = Color(0xFF1343A7)
+
+// Error / destructive ONLY (§5). Same values in both modes.
+val V9ErrorRed = Color(0xFFF3122E)
+val V9Red = V9ErrorRed
 val V9Red2 = Color(0xFFFF2E45)
 val V9RedDeep = Color(0xFFA8001B)
+
 val V9Gold = Color(0xFFF6C445)
 val V9Gold2 = Color(0xFFC9962A)
 val V9GoldSoft = Color(0xFFFFE08A)
-val V9Ink = Color(0xFFFBF5F1)
-val V9Mut = Color(0xFFB39E97)
-val V9Mut2 = Color(0xFF8A7871)
 val V9Green = Color(0xFF22C55E)
 val V9Amber = Color(0xFFF59E0B)
 
-/** Primary-button gradient, APK-DESIGN §1: 135deg #FF2E45 -> #C40020 55% -> #8F0016. */
+/** Primary-button gradient, DESIGN-SYSTEM-V2 §1.1: 135deg #3090FC -> #1D5DDF 55% -> #1343A7. */
+val V9BlueGradient = Brush.linearGradient(
+    listOf(Color(0xFF3090FC), Color(0xFF1D5DDF), Color(0xFF1343A7))
+)
+
+/** Destructive gradient — Log out all / Forget everything ONLY (§5). */
 val V9RedGradient = Brush.linearGradient(
     listOf(Color(0xFFFF2E45), Color(0xFFC40020), Color(0xFF8F0016))
 )
+
+/** Switch the state-backed Settings tokens between light (§1.1) and dark (§1.2). */
+fun applyV9SettingsMode(dark: Boolean) {
+    if (dark) {
+        V9Bg0 = Color(0xFF0A1128)
+        V9Bg1 = Color(0xFF141D33)
+        V9BgGradient = Brush.verticalGradient(listOf(Color(0xFF0A1128), Color(0xFF141D33)))
+        V9Panel = Color(0xFF1B2745)
+        V9Panel2 = Color(0xFF141D33)
+        V9Line = Color(0xFFFFFFFF).copy(alpha = 0.10f)
+        V9Line2 = Color(0xFFFFFFFF).copy(alpha = 0.18f)
+        V9Ink = Color(0xFFF4F7FE)
+        V9Mut = Color(0xFFA6B2CC)
+        V9Mut2 = Color(0xFFA6B2CC)
+        V9ShadowDark = Color(0x73000000)
+        V9ShadowLight = Color(0x14FFFFFF)
+    } else {
+        V9Bg0 = Color(0xFFE8EEFA)
+        V9Bg1 = Color(0xFFDBE4F5)
+        V9BgGradient = Brush.verticalGradient(listOf(Color(0xFFE8EEFA), Color(0xFFDBE4F5)))
+        V9Panel = Color(0xFFFFFFFF)
+        V9Panel2 = Color(0xFFEDF2FC)
+        V9Line = Color(0xFFD8E0F2)
+        V9Line2 = Color(0xFFB9C6E8)
+        V9Ink = Color(0xFF0A1128)
+        V9Mut = Color(0xFF414C68)
+        V9Mut2 = Color(0xFF55617A)
+        V9ShadowDark = Color(0x8CA3B1C6)
+        V9ShadowLight = Color(0xF2FFFFFF)
+    }
+}
 
 /** Display face: Baloo 2 (ExtraBold headings, APK-DESIGN §1). Variable
  *  font from res/font — one Font entry covers all weights. */
@@ -93,7 +152,7 @@ val V9BodyFamily: FontFamily = FontFamily(Font(R.font.inter))
 const val V9_FOOTER = "BADSHAH AI — Dream • Create • Achieve"
 
 /** Shared Settings pattern (APK-DESIGN §3): back chevron + Baloo 2 title, grouped
- *  --panel cards of rows, red primary action where the screen has one, footer. */
+ *  white neomorphic cards of rows, blue primary action where the screen has one, footer. */
 @Composable
 fun V9SettingsScaffold(
     title: String,
@@ -103,7 +162,7 @@ fun V9SettingsScaffold(
     Column(
         Modifier
             .fillMaxSize()
-            .background(V9Bg0)
+            .background(V9BgGradient)
             .statusBarsPadding()
             .navigationBarsPadding()
     ) {
@@ -156,7 +215,8 @@ fun V9SectionLabel(text: String) {
 @Composable
 fun V9Card(content: @Composable ColumnScope.() -> Unit) {
     Card(
-        Modifier.fillMaxWidth(),
+        Modifier.fillMaxWidth()
+            .shadow(8.dp, RoundedCornerShape(20.dp), spotColor = V9ShadowDark, ambientColor = V9ShadowLight),
         colors = CardDefaults.cardColors(containerColor = V9Panel),
         shape = RoundedCornerShape(20.dp),
     ) {
@@ -195,7 +255,7 @@ fun V9Row(
                 .background(V9Panel2)
                 .border(1.dp, V9Line2, CircleShape),
             contentAlignment = Alignment.Center,
-        ) { Icon(icon, null, tint = V9Red2, modifier = Modifier.size(20.dp)) }
+        ) { Icon(icon, null, tint = V9Blue, modifier = Modifier.size(20.dp)) }
         Column(Modifier.weight(1f).padding(start = 12.dp)) {
             Text(label, color = V9Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
             sub?.let { Text(it, color = V9Mut, fontSize = 13.sp) }
@@ -222,7 +282,7 @@ fun V9ToggleRow(
             onCheckedChange = onChecked,
             colors = SwitchDefaults.colors(
                 checkedThumbColor = Color.White,
-                checkedTrackColor = V9Red,
+                checkedTrackColor = V9Blue,
                 uncheckedThumbColor = V9Mut,
                 uncheckedTrackColor = V9Panel2,
                 uncheckedBorderColor = V9Line2,
@@ -232,14 +292,38 @@ fun V9ToggleRow(
 }
 
 @Composable
+fun V9BlueButton(
+    text: String,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    onClick: () -> Unit,
+) {
+    // Gradient pill: a clipped Box, not a Material Button, so the 135deg blue
+    // gradient (DESIGN-SYSTEM-V2 §1.1) fills the whole pill edge-to-edge.
+    // Antigravity (§5): primary pill lifts −4dp on touch.
+    Box(
+        modifier
+            .fillMaxWidth()
+            .height(52.dp)
+            .agLift()
+            .clip(RoundedCornerShape(999.dp))
+            .background(if (enabled) V9BlueGradient else Brush.linearGradient(listOf(V9Panel2, V9Panel2)))
+            .then(if (enabled) Modifier.clickable { onClick() } else Modifier),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(text, color = if (enabled) Color.White else V9Mut2, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+    }
+}
+
+/** Destructive pill — Log out all / Forget everything / Stop recording ONLY
+ *  (§5). Solid error red, white text. Never use for a primary action. */
+@Composable
 fun V9RedButton(
     text: String,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     onClick: () -> Unit,
 ) {
-    // Gradient pill: a clipped Box, not a Material Button, so the 135deg red
-    // gradient (APK-DESIGN §1) fills the whole pill edge-to-edge.
     Box(
         modifier
             .fillMaxWidth()
@@ -268,7 +352,7 @@ fun V9OutlineButton(text: String, modifier: Modifier = Modifier, enabled: Boolea
 fun V9NoteCard(text: String, gold: Boolean = false) {
     Card(
         Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = if (gold) Color(0xFF241A08) else V9Panel),
+        colors = CardDefaults.cardColors(containerColor = if (gold) V9GoldSoft.copy(alpha = 0.30f) else V9Panel),
         shape = RoundedCornerShape(16.dp),
     ) {
         Text(
@@ -277,7 +361,7 @@ fun V9NoteCard(text: String, gold: Boolean = false) {
                 .fillMaxWidth()
                 .border(1.dp, if (gold) V9Gold2.copy(alpha = 0.6f) else V9Line, RoundedCornerShape(16.dp))
                 .padding(14.dp),
-            color = if (gold) V9GoldSoft else V9Mut,
+            color = if (gold) V9Gold2 else V9Mut,
             fontSize = 13.sp,
         )
     }

@@ -46,14 +46,19 @@ import dev.pages.badshah222ai.features.v9.V9PrimaryButton
 import dev.pages.badshah222ai.features.v9.V9Routes
 import dev.pages.badshah222ai.features.v9.V9SectionTitle
 import dev.pages.badshah222ai.features.v9.V9TopBar
+import dev.pages.badshah222ai.ui.motion.agEntrance
+import dev.pages.badshah222ai.ui.motion.agFloatSmall
 import dev.pages.badshah222ai.features.v9.formatAgo
 
 /**
  * A6 — Website Builder. APK-DESIGN §3 A6.
- * Prompt, template chips, live preview card, Preview / Download ZIP / Edit,
- * my sites list. Preview is a file-based preview (v9.0 is native-only,
- * no WebView). There is no Pages publish API — the button downloads the
- * ZIP, and says so (Fix pass, 2026-12-03).
+ * Prompt, template chips, code preview card, Preview full / Download ZIP /
+ * Edit, my sites list. The preview is a FILE-based code preview (v9.0 is
+ * native-only, no WebView) — file list + the first file's code text, NOT a
+ * rendered mini-site. There is no Pages publish API — the button downloads
+ * the ZIP, and says so (Fix pass, 2026-12-03; Wave 2, 2026-12-03: the old
+ * `publish()` function is deleted and the screen says the ZIP must be
+ * uploaded to a host by hand — same wording as website #16).
  * Pinterest ref: Software website design IDEA
  * https://www.pinterest.com/ideas/software-website-design/941003378512/
  * + Web app IDEA https://www.pinterest.com/ideas/web-app/955228872343/
@@ -72,7 +77,7 @@ fun WebsiteBuilderScreenV9(onNavigate: (String) -> Unit, onBack: () -> Unit) {
     val status by vm.status.collectAsState()
     val previewFull by vm.previewFull.collectAsState()
 
-    Column(Modifier.fillMaxSize().background(V9.Bg0).statusBarsPadding().navigationBarsPadding()) {
+    Column(Modifier.fillMaxSize().background(V9.BgGradient).statusBarsPadding().navigationBarsPadding()) {
         V9TopBar("Website Builder", onBack)
         LazyColumn(
             Modifier.weight(1f).padding(horizontal = 12.dp),
@@ -93,7 +98,7 @@ fun WebsiteBuilderScreenV9(onNavigate: (String) -> Unit, onBack: () -> Unit) {
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedContainerColor = V9.Panel, unfocusedContainerColor = V9.Panel,
                         focusedBorderColor = V9.Line2, unfocusedBorderColor = V9.Line,
-                        focusedTextColor = V9.Ink, unfocusedTextColor = V9.Ink, cursorColor = V9.Red2,
+                        focusedTextColor = V9.Ink, unfocusedTextColor = V9.Ink, cursorColor = V9.Blue,
                     ),
                 )
             }
@@ -108,16 +113,19 @@ fun WebsiteBuilderScreenV9(onNavigate: (String) -> Unit, onBack: () -> Unit) {
             item {
                 if (busy) {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        LinearProgressIndicator(Modifier.fillMaxWidth(), color = V9.Red2, trackColor = V9.Panel2)
+                        LinearProgressIndicator(Modifier.fillMaxWidth(), color = V9.Blue, trackColor = V9.Panel2)
                         Text("Building your website…", color = V9.Mut, style = MaterialTheme.typography.bodySmall)
                     }
                 }
             }
             item {
                 result?.let { site ->
-                    V9Card {
+                    // Antigravity (AG-A8): preview rises 24dp + fades in,
+                    // then idle bob ±3dp, 3.0s once loaded.
+                    V9Card(modifier = Modifier.agEntrance().agFloatSmall()) {
                         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            // Live preview card (mini site, file-based — no WebView in v9.0).
+                            // Code preview card (file list + first file's code —
+                            // no rendered mini-site; v9.0 is native-only, no WebView).
                             Column(
                                 Modifier.fillMaxWidth()
                                     .clip(RoundedCornerShape(12.dp))
@@ -126,7 +134,7 @@ fun WebsiteBuilderScreenV9(onNavigate: (String) -> Unit, onBack: () -> Unit) {
                                 verticalArrangement = Arrangement.spacedBy(6.dp),
                             ) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Icon(Icons.Default.Language, null, tint = V9.Red2)
+                                    Icon(Icons.Default.Language, null, tint = V9.Blue)
                                     Text(" ${site.name}", color = V9.Ink, fontWeight = FontWeight.ExtraBold, style = MaterialTheme.typography.titleMedium)
                                 }
                                 Text("Template: ${site.template} · ${site.files.size} files", color = V9.Mut, style = MaterialTheme.typography.bodySmall)
@@ -153,7 +161,7 @@ fun WebsiteBuilderScreenV9(onNavigate: (String) -> Unit, onBack: () -> Unit) {
                                     colors = androidx.compose.material3.ButtonDefaults.outlinedButtonColors(contentColor = V9.Ink),
                                 ) { Text("Preview full") }
                                 androidx.compose.material3.OutlinedButton(
-                                    { vm.publish() },
+                                    { vm.downloadZip() },
                                     shape = RoundedCornerShape(20.dp),
                                     border = androidx.compose.foundation.BorderStroke(1.dp, V9.Line2),
                                     colors = androidx.compose.material3.ButtonDefaults.outlinedButtonColors(contentColor = V9.Ink),
@@ -165,6 +173,13 @@ fun WebsiteBuilderScreenV9(onNavigate: (String) -> Unit, onBack: () -> Unit) {
                                     colors = androidx.compose.material3.ButtonDefaults.outlinedButtonColors(contentColor = V9.Ink),
                                 ) { Text("Edit") }
                             }
+                            // Honest note (same wording as website #16): the
+                            // app never puts the site online — the ZIP must
+                            // be uploaded to a host by hand.
+                            Text(
+                                "The app does not put your site online for you — download the ZIP and upload its files to your own host.",
+                                color = V9.Mut, style = MaterialTheme.typography.bodySmall,
+                            )
                         }
                     }
                 }
@@ -176,7 +191,7 @@ fun WebsiteBuilderScreenV9(onNavigate: (String) -> Unit, onBack: () -> Unit) {
                 items(mySites) { site ->
                     V9Card(onClick = { vm.selectSite(site) }) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Default.Language, null, tint = V9.Red2)
+                            Icon(Icons.Default.Language, null, tint = V9.Blue)
                             Column(Modifier.weight(1f).padding(start = 12.dp)) {
                                 Text(site.name, color = V9.Ink, fontWeight = FontWeight.SemiBold)
                                 Text("${site.template} · ${site.files.size} files · ${formatAgo(site.atMs)}", color = V9.Mut, style = MaterialTheme.typography.bodySmall)
@@ -202,7 +217,7 @@ fun WebsiteBuilderScreenV9(onNavigate: (String) -> Unit, onBack: () -> Unit) {
                     )
                 }
             },
-            confirmButton = { TextButton({ vm.previewFull.value = false }) { Text("Close", color = V9.Red2) } },
+            confirmButton = { TextButton({ vm.previewFull.value = false }) { Text("Close", color = V9.Blue) } },
             containerColor = V9.Panel,
         )
     }

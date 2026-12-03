@@ -34,6 +34,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.google.firebase.auth.FirebaseAuth
 import dev.pages.badshah222ai.BadshahApp
+import dev.pages.badshah222ai.ui.motion.agFloat
 import dev.pages.badshah222ai.data.auth.AuthRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -139,9 +140,12 @@ fun ReferralScreenV9(onBack: () -> Unit, vm: ReferralViewModelV9 = viewModel()) 
     V9SettingsScaffold("Referral", onBack) {
         item {
             // Your-code card, gold border, big Baloo 2 code.
+            // Antigravity (AG-A17): code card is the screen's hero —
+            // slow bob ±4dp, 3.0s.
             Column(
                 Modifier
                     .fillMaxWidth()
+                    .agFloat(4f)
                     .clip(RoundedCornerShape(20.dp))
                     .border(1.dp, V9Gold2, RoundedCornerShape(20.dp))
                     .padding(18.dp),
@@ -186,14 +190,14 @@ fun ReferralScreenV9(onBack: () -> Unit, vm: ReferralViewModelV9 = viewModel()) 
                 OutlinedTextField(
                     redeemDraft, { redeemDraft = it }, Modifier.fillMaxWidth(), singleLine = true,
                     label = { Text("Friend's referral code") },
-                    leadingIcon = { androidx.compose.material3.Icon(Icons.Default.Redeem, null, tint = V9Red2) },
+                    leadingIcon = { androidx.compose.material3.Icon(Icons.Default.Redeem, null, tint = V9Blue) },
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedTextColor = V9Ink, unfocusedTextColor = V9Ink,
-                        focusedBorderColor = V9Red2, unfocusedBorderColor = V9Line2,
+                        focusedBorderColor = V9Blue, unfocusedBorderColor = V9Line2,
                         focusedLabelColor = V9Mut, unfocusedLabelColor = V9Mut,
                     ),
                 )
-                V9RedButton("Redeem") { vm.redeem(redeemDraft) }
+                V9BlueButton("Redeem") { vm.redeem(redeemDraft) }
                 msg?.let {
                     Text(it.second, color = if (it.first) V9Green else V9Amber, fontSize = 13.sp)
                 }

@@ -16,15 +16,19 @@ import dev.pages.badshah222ai.domain.Feelings
  *   feeling's [Feeling.orbColor].
  * - Glow ENERGY: the halo alpha scales with [Feeling.orbEnergy]
  *   (0.25 = soft halo, 0.60 = bright halo).
+ * - Pulse SPEED: [OrbFeelingStyle.pulseMs] (1200–2600 ms) drives the
+ *   orb's breathe — `ui/orb/VoiceOrb.kt` takes the pulseMs parameter and
+ *   the bubble/panel pass it (wired in the Fix pass, 2026-12-03; the old
+ *   "NOT live yet" note below was stale and is corrected here — the
+ *   behaviour is unchanged). The Earth globe (v9.0) also tints its rim /
+ *   dots / fill from the feeling colour + energy (EARTH-ORB-DESIGN.md §4).
  *
- * What is NOT live yet (honest limit, open item in
- * DEV-LOG-VOICES-FEELINGS.md §7): pulse SPEED. [OrbFeelingStyle.pulseMs]
- * is the requested breathe period for the feeling (fast feeling = fast
- * pulse), but `ui/orb/VoiceOrb.kt` (Team C) hard-codes its breathe at
- * 2200 ms and takes no energy parameter. Wiring pulse speed needs a
- * `VoiceOrb` energy/pulse parameter — a Team C change, NOT done here
- * (VoiceOrb is outside Team F's file ownership). Until then the orb
- * shows colour + halo strength, and pulse stays at the orb's own pace.
+ * §4.5 — do NOT silently unify the two emotion tables: [OverlayEmotion.glow]
+ * (the no-feeling fallback used by [glowColor]) DIFFERS from
+ * [styleForEmotion] (SAD: glow #5AA2FF vs comforting #7986CB; ANGRY: glow
+ * #FF2E45 vs calm #4DD0E1). The difference may be intentional (glow =
+ * detected emotion, style = expressed response). Unifying them needs a
+ * Boss decision — recorded here so QA doesn't file it as a bug.
  *
  * Service path (FloatingOrbService, Team C — NOT modified here): the
  * host drives the floating orb with
@@ -38,8 +42,8 @@ data class OrbFeelingStyle(
     val energy: Float,
     /**
      * Requested orb breathe period in ms — fast feelings pulse faster.
-     * 2600 ms at energy 0, 1200 ms at energy 1. Needs a VoiceOrb
-     * energy parameter to take effect (see the file header).
+     * 2600 ms at energy 0, 1200 ms at energy 1. Live: the overlay
+     * bubble/panel pass it to `VoiceOrb(pulseMs = …)`.
      */
     val pulseMs: Long,
 )

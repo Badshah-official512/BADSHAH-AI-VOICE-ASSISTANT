@@ -96,23 +96,17 @@ class WebsiteBuilderViewModelV9(app: Application) : AndroidViewModel(app) {
         template.value = site.template
     }
 
-    /** Downloads the site as a ZIP in Downloads (v8.0 saveCodeZip, proven). */
+    /**
+     * Downloads the site as a ZIP in Downloads (v8.0 saveCodeZip, proven).
+     * There is no Pages publish API, so this does NOT publish anything
+     * live. Wave 2 (2026-12-03): the old `publish()` wrapper is deleted —
+     * the button is "Download ZIP" and the function is too. The screen
+     * carries the manual-upload note permanently, so the instruction does
+     * not depend on the post-download status line.
+     */
     fun downloadZip() {
         val site = result.value ?: return
         status.value = saveCodeZip(getApplication(), site.files)
-    }
-
-    /**
-     * Downloads the site as a ZIP in Downloads (v8.0 saveCodeZip, proven).
-     * Called "publish" in the screen's history — the button is now honestly
-     * labelled "Download ZIP" (Fix pass, 2026-12-03): there is no Pages
-     * publish API, so this does NOT publish anything live.
-     */
-    fun publish() {
-        val site = result.value ?: return
-        downloadZip()
-        status.value = "ZIP downloaded to Downloads — the complete site (${site.files.size} files). " +
-            "Upload it to Cloudflare Pages (or any host) to publish it live; one-tap publishing is not available in this build."
     }
 
     fun dismissError() { error.value = null }

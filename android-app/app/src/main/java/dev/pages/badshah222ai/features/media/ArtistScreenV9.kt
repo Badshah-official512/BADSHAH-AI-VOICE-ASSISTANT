@@ -50,12 +50,13 @@ import dev.pages.badshah222ai.features.v9.V9Card
 import dev.pages.badshah222ai.features.v9.V9Chip
 import dev.pages.badshah222ai.features.v9.V9EmptyState
 import dev.pages.badshah222ai.features.v9.V9ErrorCard
-import dev.pages.badshah222ai.features.v9.V9OrbState
 import dev.pages.badshah222ai.features.v9.V9PrimaryButton
-import dev.pages.badshah222ai.features.v9.V9RedOrb
 import dev.pages.badshah222ai.features.v9.V9Routes
 import dev.pages.badshah222ai.features.v9.V9SectionTitle
 import dev.pages.badshah222ai.features.v9.V9TopBar
+import dev.pages.badshah222ai.ui.character.CharState
+import dev.pages.badshah222ai.ui.motion.agOrbFloat
+import dev.pages.badshah222ai.ui.orb.VoiceOrb
 
 /**
  * Artist — perfect + realistic image creator. Boss definition 2026-12-03
@@ -90,7 +91,7 @@ fun ArtistScreenV9(onNavigate: (String) -> Unit, onBack: () -> Unit) {
     val status by vm.status.collectAsState()
     val listening by vm.listening.collectAsState()
 
-    Column(Modifier.fillMaxSize().background(V9.Bg0).statusBarsPadding().navigationBarsPadding()) {
+    Column(Modifier.fillMaxSize().background(V9.BgGradient).statusBarsPadding().navigationBarsPadding()) {
         V9TopBar("Artist", onBack)
         LazyColumn(
             Modifier.weight(1f).padding(horizontal = 12.dp),
@@ -112,7 +113,7 @@ fun ArtistScreenV9(onNavigate: (String) -> Unit, onBack: () -> Unit) {
                         IconButton({ if (listening) vm.stopVoicePrompt() else vm.startVoicePrompt() }) {
                             Icon(
                                 if (listening) Icons.Default.Stop else Icons.Default.Mic,
-                                "Speak the prompt", tint = if (listening) V9.Green else V9.Red2,
+                                "Speak the prompt", tint = if (listening) V9.Green else V9.Blue,
                             )
                         }
                     },
@@ -120,7 +121,7 @@ fun ArtistScreenV9(onNavigate: (String) -> Unit, onBack: () -> Unit) {
                     colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(
                         focusedContainerColor = V9.Panel, unfocusedContainerColor = V9.Panel,
                         focusedBorderColor = V9.Line2, unfocusedBorderColor = V9.Line,
-                        focusedTextColor = V9.Ink, unfocusedTextColor = V9.Ink, cursorColor = V9.Red2,
+                        focusedTextColor = V9.Ink, unfocusedTextColor = V9.Ink, cursorColor = V9.Blue,
                     ),
                 )
             }
@@ -158,7 +159,7 @@ fun ArtistScreenV9(onNavigate: (String) -> Unit, onBack: () -> Unit) {
                     colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(
                         focusedContainerColor = V9.Panel, unfocusedContainerColor = V9.Panel,
                         focusedBorderColor = V9.Gold, unfocusedBorderColor = V9.Line,
-                        focusedTextColor = V9.Ink, unfocusedTextColor = V9.Ink, cursorColor = V9.Red2,
+                        focusedTextColor = V9.Ink, unfocusedTextColor = V9.Ink, cursorColor = V9.Blue,
                     ),
                 )
                 Text(
@@ -173,8 +174,18 @@ fun ArtistScreenV9(onNavigate: (String) -> Unit, onBack: () -> Unit) {
             item {
                 if (busy) {
                     Column(Modifier.fillMaxWidth().padding(vertical = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                        V9RedOrb(V9OrbState.Thinking, 0.4f, Modifier.size(72.dp))
-                        LinearProgressIndicator(Modifier.fillMaxWidth().padding(top = 12.dp), color = V9.Red2, trackColor = V9.Panel2)
+                        // Wave 2 (2026-12-03): Earth globe replaces the red
+                        // V9RedOrb (deleted); lowPower=false as before — no
+                        // low-power source on this screen.
+                        // QA-FIX F10: no feeling source exists on this
+                        // screen — no emotion/feeling state in this screen
+                        // or its ViewModel (Artist has no live conversation
+                        // to read a feeling from) — so the orb keeps the
+                        // default ember look (pulseMs 2200 ms, energy
+                        // 0.5). No feeling is invented here; wire one if a
+                        // feeling feed is ever added to this flow.
+                        VoiceOrb(CharState.Thinking, 0.4f, false, Modifier.size(72.dp).agOrbFloat())
+                        LinearProgressIndicator(Modifier.fillMaxWidth().padding(top = 12.dp), color = V9.Blue, trackColor = V9.Panel2)
                         Text("Making your realistic image…", Modifier.padding(top = 8.dp), color = V9.Mut, style = MaterialTheme.typography.bodySmall)
                     }
                 }

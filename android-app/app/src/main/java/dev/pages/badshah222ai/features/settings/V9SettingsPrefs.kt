@@ -43,8 +43,23 @@ class V9Prefs(app: Application) {
     var orbStyle: String
         get() = prefs.getString("orb_style", "glass_sphere") ?: "glass_sphere"
         set(v) = prefs.edit().putString("orb_style", v).apply()
-    /** dark_premium is the only theme. Other themes are NOT invented. */
-    val theme: String get() = "dark_premium"
+    /**
+     * Dark mode (DESIGN-SYSTEM-V2 §1.2/§8 A15). Default OFF — light
+     * neomorphic is the default theme; dark is the toggle option in
+     * Appearance (A15) and the pin's top-right toggle. Dark values are
+     * DERIVED, not pin-measured (O-1: Boss confirms against one dark mock).
+     * [darkModeFlow] lets MainActivity re-theme live when A15 flips it.
+     */
+    var darkMode: Boolean
+        get() = prefs.getBoolean("dark_mode", false)
+        set(v) {
+            prefs.edit().putBoolean("dark_mode", v).apply()
+            _darkModeFlow.value = v
+        }
+    private val _darkModeFlow = MutableStateFlow(prefs.getBoolean("dark_mode", false))
+    val darkModeFlow: StateFlow<Boolean> = _darkModeFlow
+    /** light_neomorphic (default) | dark_neomorphic — derived from [darkMode]. */
+    val theme: String get() = if (darkMode) "dark_neomorphic" else "light_neomorphic"
 
     // ---- Language (A16) ----
     /** Interface language tag. Only "en" is real; others are "Coming soon". */

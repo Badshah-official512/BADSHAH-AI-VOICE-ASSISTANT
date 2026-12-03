@@ -30,6 +30,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.Chat
+import androidx.compose.material.icons.filled.Error
 import androidx.compose.material.icons.filled.Keyboard
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Mic
@@ -45,8 +46,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -56,6 +58,8 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
+import dev.pages.badshah222ai.ui.motion.agDrift
+import dev.pages.badshah222ai.ui.motion.agLift
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
@@ -70,10 +74,19 @@ import kotlin.math.sin
 /**
  * BADSHAH AI v9.0 shared design tokens + components (Team D).
  *
- * Source: APK-DESIGN.md §1 (Royal Red design system). NO BLUR anywhere:
- * depth comes from layered solid surfaces + 1px borders + glow shadows
- * only. English-only UI text. Face Lock: BADSHAH's face is always
- * [R.drawable.badshah_portrait], never user-changeable.
+ * Source: DESIGN-SYSTEM-V2-WHITE-BLUE.md §1–§2 (White / Black / Blue,
+ * neomorphic). Supersedes the Royal Red system (APK-DESIGN §1) as the MAIN
+ * palette. NO BLUR anywhere: depth comes from layered solid surfaces +
+ * 1px borders + neomorphic shadows only. English-only UI text. Face Lock:
+ * BADSHAH's face is always [R.drawable.badshah_portrait], never
+ * user-changeable.
+ *
+ * Tokens are state-backed so the A15 dark-mode toggle re-themes every
+ * screen that reads them; [V9.applyMode] is called by BadshahTheme.
+ * Light mode (§1.1) is the DEFAULT. Dark mode (§1.2) is a DERIVED
+ * inversion, NOT measured from the pin — Boss confirms against one dark
+ * mock (open item O-1). "Red" names below are ERROR / DESTRUCTIVE aliases
+ * only (§5): primary actions use Blue. Never use V9.Red for a primary.
  *
  * Typography (Integration, Team A): Baloo 2 (display) + Inter (body) now
  * live in res/font (Google Fonts, variable TTFs). [V9DisplayFamily] /
@@ -81,33 +94,95 @@ import kotlin.math.sin
  * through V9TopBar / AskBadshahPill and the settings scaffold.
  */
 
-// ---- Royal Red tokens (APK-DESIGN §1) ----
+// ---- White / Black / Blue tokens (DESIGN-SYSTEM-V2 §1) ----
+// Light-mode values are the initial values (light is the DEFAULT).
+// Blue / gold / green / amber are IDENTICAL in both modes.
 object V9 {
-    val Bg0 = Color(0xFF060202)
-    val Bg1 = Color(0xFF0D0606)
-    val Panel = Color(0xFF1B1010)
-    val Panel2 = Color(0xFF251616)
-    val Line = Color(0xFFFF4040).copy(alpha = 0.22f)
-    val Line2 = Color(0xFFFF4040).copy(alpha = 0.38f)
-    val Red = Color(0xFFF3122E)
+    var Bg0 by mutableStateOf(Color(0xFFE8EEFA))
+    var Bg1 by mutableStateOf(Color(0xFFDBE4F5))
+    var BgGradient by mutableStateOf(
+        Brush.verticalGradient(listOf(Color(0xFFE8EEFA), Color(0xFFDBE4F5)))
+    )
+    var Panel by mutableStateOf(Color(0xFFFFFFFF))
+    var Panel2 by mutableStateOf(Color(0xFFEDF2FC))
+    var Line by mutableStateOf(Color(0xFFD8E0F2))
+    var Line2 by mutableStateOf(Color(0xFFB9C6E8))
+    var Ink by mutableStateOf(Color(0xFF0A1128))
+    var Mut by mutableStateOf(Color(0xFF414C68))
+    var Mut2 by mutableStateOf(Color(0xFF55617A))
+    // Neomorphic shadow colours (§2): dark drop rgba(163,177,198,.55),
+    // light highlight rgba(255,255,255,.95).
+    var ShadowDark by mutableStateOf(Color(0x8CA3B1C6))
+    var ShadowLight by mutableStateOf(Color(0xF2FFFFFF))
+
+    val Blue = Color(0xFF1D5DDF)
+    val BlueBright = Color(0xFF3090FC)
+    val BlueDeep = Color(0xFF1343A7)
+    val LinkBlue = Color(0xFF3162E3)
+    val CheckboxBlue = Color(0xFF2B6CFD)
+
+    /** Primary-button gradient: 135deg #3090FC -> #1D5DDF 55% -> #1343A7. */
+    val BlueGradient = Brush.linearGradient(
+        listOf(Color(0xFF3090FC), Color(0xFF1D5DDF), Color(0xFF1343A7))
+    )
+    val BlueGradientHorizontal = Brush.horizontalGradient(
+        listOf(Color(0xFF3090FC), Color(0xFF1D5DDF), Color(0xFF1343A7))
+    )
+
+    // Error / destructive ONLY (§5). Same values in both modes.
+    val ErrorRed = Color(0xFFF3122E)
+    val Red = ErrorRed
     val Red2 = Color(0xFFFF2E45)
     val RedDeep = Color(0xFFA8001B)
-    val Gold = Color(0xFFF6C445)
-    val Gold2 = Color(0xFFC9962A)
-    val GoldSoft = Color(0xFFFFE08A)
-    val Ink = Color(0xFFFBF5F1)
-    val Mut = Color(0xFFB39E97)
-    val Mut2 = Color(0xFF8A7871)
-    val Green = Color(0xFF22C55E)
-    val Amber = Color(0xFFF59E0B)
-
-    /** Primary-button gradient: 135deg #FF2E45 -> #C40020 55% -> #8F0016. */
     val RedGradient = Brush.linearGradient(
         listOf(Color(0xFFFF2E45), Color(0xFFC40020), Color(0xFF8F0016))
     )
     val RedGradientHorizontal = Brush.horizontalGradient(
         listOf(Color(0xFFFF2E45), Color(0xFFC40020), Color(0xFF8F0016))
     )
+
+    // Gold — Premium / brand / logo ONLY (§5). Unchanged values.
+    val Gold = Color(0xFFF6C445)
+    val Gold2 = Color(0xFFC9962A)
+    val GoldSoft = Color(0xFFFFE08A)
+    val Green = Color(0xFF22C55E)
+    val Amber = Color(0xFFF59E0B)
+
+    /**
+     * Switch the state-backed tokens between light (§1.1) and dark (§1.2).
+     * Dark values are DERIVED, not pin-measured — Boss confirms against one
+     * dark mock (O-1); if he rejects a value, only the dark branch changes.
+     * Called by BadshahTheme (LaunchedEffect on the dark-mode toggle).
+     */
+    fun applyMode(dark: Boolean) {
+        if (dark) {
+            Bg0 = Color(0xFF0A1128)
+            Bg1 = Color(0xFF141D33)
+            BgGradient = Brush.verticalGradient(listOf(Color(0xFF0A1128), Color(0xFF141D33)))
+            Panel = Color(0xFF1B2745)
+            Panel2 = Color(0xFF141D33)
+            Line = Color(0xFFFFFFFF).copy(alpha = 0.10f)
+            Line2 = Color(0xFFFFFFFF).copy(alpha = 0.18f)
+            Ink = Color(0xFFF4F7FE)
+            Mut = Color(0xFFA6B2CC)
+            Mut2 = Color(0xFFA6B2CC)
+            ShadowDark = Color(0x73000000) // rgba(0,0,0,.45)
+            ShadowLight = Color(0x14FFFFFF) // rgba(255,255,255,.08)
+        } else {
+            Bg0 = Color(0xFFE8EEFA)
+            Bg1 = Color(0xFFDBE4F5)
+            BgGradient = Brush.verticalGradient(listOf(Color(0xFFE8EEFA), Color(0xFFDBE4F5)))
+            Panel = Color(0xFFFFFFFF)
+            Panel2 = Color(0xFFEDF2FC)
+            Line = Color(0xFFD8E0F2)
+            Line2 = Color(0xFFB9C6E8)
+            Ink = Color(0xFF0A1128)
+            Mut = Color(0xFF414C68)
+            Mut2 = Color(0xFF55617A)
+            ShadowDark = Color(0x8CA3B1C6)
+            ShadowLight = Color(0xF2FFFFFF)
+        }
+    }
 }
 
 /** Route constants for the 12 Team D screens (A1–A12). */
@@ -128,6 +203,12 @@ object V9Routes {
      *  2026-12-03 15:50 PKT). A Tools Hub tool screen, NOT one of the
      *  24 screens — it is a separate tool from A3 "Make An Image". */
     const val ARTIST = "artist_image"
+    /** Automation System (v9.0.1) — a Tools Hub tool screen, NOT one of
+     *  the 24 screens. */
+    const val AUTOMATION = "automation"
+    /** Browser (v9.0.1) — a native tool screen that manages browsing
+     *  through the user's Chrome; it does not render pages itself. */
+    const val BROWSER = "browser"
     /** The "More" settings hub (Integration, Team A) — a nav node, not a 25th screen. */
     const val MORE = "v9_more"
 }
@@ -158,14 +239,17 @@ fun V9TopBar(title: String, onBack: (() -> Unit)? = null, actions: @Composable R
 
 @Composable
 fun V9Card(modifier: Modifier = Modifier, fillWidth: Boolean = true, onClick: (() -> Unit)? = null, content: @Composable () -> Unit) {
+    // White raised neomorphic card (§2): 8dp drop shadow + white highlight.
     var base = modifier
+        .shadow(8.dp, RoundedCornerShape(16.dp), spotColor = V9.ShadowDark, ambientColor = V9.ShadowLight)
         .clip(RoundedCornerShape(16.dp))
         .background(V9.Panel)
         .border(1.dp, V9.Line, RoundedCornerShape(16.dp))
         .padding(14.dp)
     if (fillWidth) base = base.fillMaxWidth()
     if (onClick != null) {
-        Box(base.clickable { onClick() }) { content() }
+        // Antigravity (AG §5): tappable cards lift −4dp on touch.
+        Box(base.agLift().clickable { onClick() }) { content() }
     } else {
         Box(base) { content() }
     }
@@ -184,13 +268,13 @@ fun V9Chip(selected: Boolean, label: String, onClick: () -> Unit) {
     FilterChip(
         selected, onClick, { Text(label) },
         colors = FilterChipDefaults.filterChipColors(
-            selectedContainerColor = V9.Red, selectedLabelColor = Color.White,
+            selectedContainerColor = V9.Blue, selectedLabelColor = Color.White,
             containerColor = V9.Panel, labelColor = V9.Mut,
         ),
         border = FilterChipDefaults.filterChipBorder(
             enabled = true, selected = selected,
-            borderColor = if (selected) V9.Red2 else V9.Line,
-            selectedBorderColor = V9.Red2, disabledBorderColor = V9.Line,
+            borderColor = if (selected) V9.Blue else V9.Line,
+            selectedBorderColor = V9.Blue, disabledBorderColor = V9.Line,
             borderWidth = 1.dp, selectedBorderWidth = 1.dp,
         ),
     )
@@ -199,14 +283,14 @@ fun V9Chip(selected: Boolean, label: String, onClick: () -> Unit) {
 @Composable
 fun V9PrimaryButton(text: String, modifier: Modifier = Modifier, enabled: Boolean = true, onClick: () -> Unit) {
     Button(
-        onClick, modifier.height(52.dp),
+        onClick, modifier.height(52.dp).agLift(),
         enabled = enabled, shape = RoundedCornerShape(26.dp),
         colors = ButtonDefaults.buttonColors(containerColor = Color.Transparent, contentColor = Color.White, disabledContainerColor = V9.Panel2),
         contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp),
     ) {
         Box(
             Modifier.fillMaxWidth().height(52.dp)
-                .then(if (enabled) Modifier.background(V9.RedGradientHorizontal, RoundedCornerShape(26.dp)) else Modifier.background(V9.Panel2, RoundedCornerShape(26.dp))),
+                .then(if (enabled) Modifier.background(V9.BlueGradientHorizontal, RoundedCornerShape(26.dp)) else Modifier.background(V9.Panel2, RoundedCornerShape(26.dp))),
             contentAlignment = Alignment.Center,
         ) { Text(text, fontWeight = FontWeight.Bold, fontSize = 16.sp) }
     }
@@ -222,7 +306,7 @@ fun V9SearchField(query: String, onQuery: (String) -> Unit, placeholder: String,
         colors = OutlinedTextFieldDefaults.colors(
             focusedContainerColor = V9.Panel, unfocusedContainerColor = V9.Panel,
             focusedBorderColor = V9.Line2, unfocusedBorderColor = V9.Line,
-            focusedTextColor = V9.Ink, unfocusedTextColor = V9.Ink, cursorColor = V9.Red2,
+            focusedTextColor = V9.Ink, unfocusedTextColor = V9.Ink, cursorColor = V9.Blue,
         ),
     )
 }
@@ -236,18 +320,20 @@ fun V9EmptyState(text: String, modifier: Modifier = Modifier) {
 
 @Composable
 fun V9ErrorCard(message: String, onDismiss: () -> Unit) {
+    // White card, red icon, navy text (§9) — error text itself stays navy.
     Row(
         Modifier.fillMaxWidth()
             .clip(RoundedCornerShape(10.dp))
-            .background(V9.Red.copy(alpha = 0.15f))
-            .border(1.dp, V9.Red.copy(alpha = 0.4f), RoundedCornerShape(10.dp))
+            .background(V9.Panel)
+            .border(1.dp, V9.ErrorRed.copy(alpha = 0.4f), RoundedCornerShape(10.dp))
             .padding(10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(message, Modifier.weight(1f), color = V9.Ink, style = MaterialTheme.typography.bodySmall)
+        Icon(Icons.Default.Error, "Error", tint = V9.ErrorRed, modifier = Modifier.size(20.dp))
+        Text(message, Modifier.weight(1f).padding(start = 8.dp), color = V9.Ink, style = MaterialTheme.typography.bodySmall)
         Text(
             "Dismiss", Modifier.clickable { onDismiss() }.padding(start = 8.dp),
-            color = V9.Red2, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodySmall,
+            color = V9.ErrorRed, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodySmall,
         )
     }
 }
@@ -289,10 +375,10 @@ private fun V9NavItem(modifier: Modifier, icon: androidx.compose.ui.graphics.vec
         modifier.clip(RoundedCornerShape(16.dp)).clickable { onClick() }.padding(vertical = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Icon(icon, label, tint = if (selected) V9.Red2 else V9.Mut, modifier = Modifier.size(22.dp))
+        Icon(icon, label, tint = if (selected) V9.Blue else V9.Mut, modifier = Modifier.size(22.dp))
         Text(
             label, style = MaterialTheme.typography.labelSmall,
-            color = if (selected) V9.Red2 else V9.Mut,
+            color = if (selected) V9.Blue else V9.Mut,
             fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
         )
     }
@@ -301,12 +387,13 @@ private fun V9NavItem(modifier: Modifier, icon: androidx.compose.ui.graphics.vec
 /**
  * "Ask BADSHAH AI" pill — copied EXACTLY from the approved v7.9 PillBarView
  * (core/FloatingOrbService.kt, "bilkol perfect" verdict — do not redesign):
- * 312dp wide, 68dp high, bg #EE1A0508, red border 1.8dp (#EBFF2E45),
- * breathing red glow, left 46dp portrait avatar with red ring, title
+ * 312dp wide, 68dp high, bg #EE050A1A, blue border 1.8dp (#EB1D5DDF),
+ * breathing blue glow, left 46dp portrait avatar with blue ring, title
  * "Ask BADSHAH AI" (white bold 14.5sp) + status "Tap to talk"
- * (#DCFFB7C5, 11.5sp), 5-bar red waveform, right keyboard button (dark
- * #1A0609 + red outline) + mic button (deep red #C40020 fill + red ring).
- * Compose port keeps every measurement, colour and label identical.
+ * (#DCC5B7FF, 11.5sp), 5-bar blue waveform, right keyboard button (dark
+ * #06091A + blue outline) + mic button (blue gradient fill + blue ring).
+ * Compose port keeps every measurement and label identical. Colours:
+ * Boss order 2026-12-03 (pill/rings blue) — red → blue, design untouched.
  */
 @Composable
 fun AskBadshahPill(
@@ -327,26 +414,26 @@ fun AskBadshahPill(
         modifier
             .widthIn(max = 312.dp)
             .height(68.dp)
-            .shadow((6 + pulse * 6).dp, RoundedCornerShape(34.dp), ambientColor = V9.Red.copy(alpha = 0.55f), spotColor = V9.Red)
+            .shadow((6 + pulse * 6).dp, RoundedCornerShape(34.dp), ambientColor = V9.Blue.copy(alpha = 0.55f), spotColor = V9.Blue)
             .clip(RoundedCornerShape(34.dp))
-            .background(Color(0xEE1A0508))
-            .border(1.8.dp, Color(0xEBFF2E45), RoundedCornerShape(34.dp))
+            .background(Color(0xEE050A1A))
+            .border(1.8.dp, Color(0xEB1D5DDF), RoundedCornerShape(34.dp))
             .clickable { onKeyboard() }
             .padding(start = 9.dp, end = 8.dp),
         contentAlignment = Alignment.CenterStart,
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            // Left: portrait avatar, 46dp, red ring (Face Lock — BADSHAH's photo).
+            // Left: portrait avatar, 46dp, blue ring (Face Lock — BADSHAH's photo).
             Image(
                 painterResource(R.drawable.badshah_portrait), "BADSHAH",
-                Modifier.size(46.dp).clip(CircleShape).border(2.dp, Color(0xE6FF2E45), CircleShape),
+                Modifier.size(46.dp).clip(CircleShape).border(2.dp, Color(0xE61D5DDF), CircleShape),
                 contentScale = ContentScale.Crop,
             )
             Column(Modifier.padding(start = 8.dp).weight(1f)) {
                 Text("Ask BADSHAH AI", color = Color.White, fontFamily = V9DisplayFamily, fontWeight = FontWeight.Bold, fontSize = 14.5.sp, maxLines = 1)
-                Text(status, color = Color(0xDCFFB7C5), fontSize = 11.5.sp, maxLines = 1)
+                Text(status, color = Color(0xDCC5B7FF), fontSize = 11.5.sp, maxLines = 1)
             }
-            // Waveform: 5 small vertical red bars, driven by voice level + shimmer.
+            // Waveform: 5 small vertical blue bars, driven by voice level + shimmer.
             Row(
                 Modifier.padding(end = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(3.4.dp),
@@ -356,90 +443,30 @@ fun AskBadshahPill(
                     val ph = tick * 2 * Math.PI + i * 0.9
                     val h = (4.5f + 11f * level.coerceIn(0f, 1f) * (0.55f + 0.45f * sin(ph).toFloat()) + 2.5f * sin(ph).toFloat())
                         .coerceIn(4f, 20f)
-                    Box(Modifier.size(3.2.dp, h.dp).clip(RoundedCornerShape(2.dp)).background(V9.Red2))
+                    Box(Modifier.size(3.2.dp, h.dp).clip(RoundedCornerShape(2.dp)).background(V9.Blue))
                 }
             }
-            // Keyboard button (dark + red outline), then mic button (deep red fill).
+            // Keyboard button (dark + blue outline), then mic button (blue gradient fill).
             Box(
-                Modifier.size(34.dp).clip(CircleShape).background(Color(0xFF1A0609))
-                    .border(1.4.dp, Color(0xDCFF2E45), CircleShape).clickable { onKeyboard() },
+                Modifier.size(34.dp).clip(CircleShape).background(Color(0xFF06091A))
+                    .border(1.4.dp, Color(0xDC1D5DDF), CircleShape).clickable { onKeyboard() },
                 contentAlignment = Alignment.Center,
             ) { Icon(Icons.Default.Keyboard, "Type", tint = Color.White, modifier = Modifier.size(18.dp)) }
             Spacer(Modifier.width(8.dp))
             Box(
-                Modifier.size(34.dp).clip(CircleShape).background(Color(0xFFC40020))
-                    .border(1.2.dp, Color(0xE6FF2E45), CircleShape).clickable { onMic() },
+                Modifier.size(34.dp).clip(CircleShape).background(V9.BlueGradient)
+                    .border(1.2.dp, Color(0xE61D5DDF), CircleShape).clickable { onMic() },
                 contentAlignment = Alignment.Center,
             ) { Icon(Icons.Default.Mic, "Speak", tint = Color.White, modifier = Modifier.size(18.dp)) }
         }
     }
 }
 
-/** The v9.0 red orb (APK-DESIGN §4): radial-gradient sphere + glow, never blur. */
-@Composable
-fun V9RedOrb(state: V9OrbState, level: Float, modifier: Modifier = Modifier, lowPower: Boolean = false) {
-    val transition = rememberInfiniteTransition(label = "v9orb")
-    val breathe by transition.animateFloat(
-        0.97f, 1.03f,
-        infiniteRepeatable(tween(2400, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "breathe",
-    )
-    val spin by transition.animateFloat(
-        0f, 360f, infiniteRepeatable(tween(8000, easing = LinearEasing), RepeatMode.Restart), label = "spin",
-    )
-    val pulse = (if (lowPower) 1f else breathe) * (1f + level.coerceIn(0f, 1f) * 0.10f)
-    val ringAlpha = if (state == V9OrbState.Listening) 0.55f else 0.25f
-    Canvas(modifier) {
-        val cx = size.width / 2f; val cy = size.height / 2f
-        val r = size.minDimension / 2f * pulse
-        // Outer glow (radial gradient, not blur).
-        drawCircle(
-            brush = Brush.radialGradient(listOf(V9.Red2.copy(alpha = 0.55f), Color.Transparent), center = Offset(cx, cy), radius = r * 1.35f),
-            radius = r * 1.35f, center = Offset(cx, cy),
-        )
-        // Sphere: centre #FF2E45 30% -> mid #F3122E -> edge #060202.
-        drawCircle(
-            brush = Brush.radialGradient(
-                listOf(V9.Red2, V9.Red, V9.Bg0),
-                center = Offset(cx, cy), radius = r,
-            ),
-            radius = r, center = Offset(cx, cy),
-        )
-        // Inner top-left highlight (a gradient stop, NOT blur).
-        drawCircle(
-            brush = Brush.radialGradient(
-                listOf(Color.White.copy(alpha = 0.40f), Color.Transparent),
-                center = Offset(cx - r * 0.25f, cy - r * 0.28f), radius = r * 0.55f,
-            ),
-            radius = r * 0.55f, center = Offset(cx, cy),
-        )
-        // Thin gold rim on the lower arc only.
-        drawArc(
-            color = V9.Gold.copy(alpha = 0.5f), startAngle = 30f, sweepAngle = 120f, useCenter = false,
-            topLeft = Offset(cx - r, cy - r), size = androidx.compose.ui.geometry.Size(r * 2f, r * 2f),
-            style = Stroke(width = r * 0.03f),
-        )
-        // Listening rings: 2 concentric rings expanding (approximated by pulsing strokes).
-        if (state == V9OrbState.Listening) {
-            val ringR = r * (1.08f + 0.08f * sin(spin * Math.PI / 180.0).toFloat())
-            drawCircle(color = V9.Red2.copy(alpha = ringAlpha), radius = ringR, center = Offset(cx, cy), style = Stroke(width = 3f))
-            drawCircle(color = V9.Gold.copy(alpha = ringAlpha * 0.7f), radius = ringR * 1.12f, center = Offset(cx, cy), style = Stroke(width = 2f))
-        }
-        // Thinking: rotating gold arc.
-        if (state == V9OrbState.Thinking) {
-            drawArc(
-                color = V9.Gold, startAngle = spin, sweepAngle = 110f, useCenter = false,
-                topLeft = Offset(cx - r * 1.08f, cy - r * 1.08f),
-                size = androidx.compose.ui.geometry.Size(r * 2.16f, r * 2.16f), style = Stroke(width = 4f),
-            )
-        }
-    }
-}
-
-enum class V9OrbState { Idle, Listening, Speaking, Thinking, Error }
-
 /**
- * Call waves v2 (APK-DESIGN §4): 5 bars each side of the centre, solid red
- * #FF2E45 with glow, heights animate 0.4s ease-in-out infinite alternate.
+ * Call waves v2 (APK-DESIGN §4 / DESIGN-SYSTEM-V2 §6): 5 bars each side of
+ * the centre, solid royal blue #1D5DDF with blue glow — the bars are call-UI
+ * chrome, not the orb itself, so they follow the white/black/blue palette.
+ * Heights animate 0.4s ease-in-out infinite alternate.
  */
 @Composable
 fun V9Waveform(level: Float, speaking: Boolean, modifier: Modifier = Modifier, barWidth: Dp = 5.dp) {
@@ -447,14 +474,16 @@ fun V9Waveform(level: Float, speaking: Boolean, modifier: Modifier = Modifier, b
     val phase by transition.animateFloat(
         0f, 1f, infiniteRepeatable(tween(400, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "phase",
     )
-    Row(modifier, horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+    // Antigravity (AG-A4 §5): the whole waveform cluster drifts ±3dp
+    // vertically, 6.0s, so the bar cluster itself floats.
+    Row(modifier.agDrift(amplitudeDp = 3f, vertical = true), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
         for (i in 0 until 10) {
             val wave = if (speaking) kotlin.math.abs(sin((phase * Math.PI + i * 0.7))).toFloat() else 0.25f
             val h = (8f + level.coerceIn(0f, 1f) * 26f * wave + 6f * wave).coerceIn(8f, 44f)
             Box(
                 Modifier.size(barWidth, h.dp)
-                    .shadow(4.dp, RoundedCornerShape(3.dp), ambientColor = V9.Red2)
-                    .clip(RoundedCornerShape(3.dp)).background(V9.Red2),
+                    .shadow(4.dp, RoundedCornerShape(3.dp), ambientColor = V9.Blue)
+                    .clip(RoundedCornerShape(3.dp)).background(V9.Blue),
             )
         }
     }

@@ -176,6 +176,18 @@ object SkillLearning {
             prefs.edit().putString("skill:$serverId", recorder.toJson().toString()).apply()
         }
 
+        /**
+         * v9.0 Accessibility port (§9 item 3): save a recorder's JSON
+         * verbatim. [SkillLearningRecorder.stop] returns the recorded
+         * steps as a JSON string (the recorder itself is gone by then),
+         * so the native record-stop path stores that string under the
+         * same "skill:<id>" key [save] uses — [load] reads both shapes
+         * identically. Steps stay on-device in SharedPreferences.
+         */
+        fun saveJson(serverId: String, json: String) {
+            prefs.edit().putString("skill:$serverId", json).apply()
+        }
+
         fun load(serverId: String): List<SkillStep> {
             val raw = prefs.getString("skill:$serverId", null) ?: return emptyList()
             return try {

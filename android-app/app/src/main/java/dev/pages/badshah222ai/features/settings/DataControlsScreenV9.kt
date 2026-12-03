@@ -216,7 +216,7 @@ fun DataControlsScreenV9(onBack: () -> Unit, vm: DataControlsViewModelV9 = viewM
                                 .fillMaxWidth((usage.chatsBytes + usage.mediaBytes).toFloat() / max.toFloat())
                                 .height(10.dp)
                                 .clip(RoundedCornerShape(999.dp))
-                                .background(V9RedGradient),
+                                .background(V9BlueGradient),
                         )
                     }
                     Row(Modifier.fillMaxWidth().padding(top = 8.dp)) {

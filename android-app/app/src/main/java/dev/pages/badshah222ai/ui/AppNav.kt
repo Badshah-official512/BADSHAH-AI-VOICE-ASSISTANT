@@ -18,9 +18,13 @@ import dev.pages.badshah222ai.MainActivity
 import dev.pages.badshah222ai.core.AppLock
 import dev.pages.badshah222ai.features.auth.AuthScreen
 import dev.pages.badshah222ai.features.auth.SessionViewModel
+import dev.pages.badshah222ai.features.automation.AutomationScreenV9
+import dev.pages.badshah222ai.features.browser.BrowserScreenV9
 import dev.pages.badshah222ai.features.briefing.DailyBriefingScreenV9
 import dev.pages.badshah222ai.features.call.VoiceCallScreenV9
 import dev.pages.badshah222ai.features.chat.ChatScreenV9
+import dev.pages.badshah222ai.features.chat.ROUTE_SECRET_CHAT
+import dev.pages.badshah222ai.features.chat.SecretChatScreenV9
 import dev.pages.badshah222ai.features.contacts.ContactsScreenV9
 import dev.pages.badshah222ai.features.feed.FeedScreenV9
 import dev.pages.badshah222ai.features.history.CallHistoryScreenV9
@@ -104,16 +108,17 @@ fun AppNav(activity: Activity) {
 }
 
 /** Every route the v9.0 nav graph knows (24 screens + the More hub +
- *  the Artist tool screen — Artist is a tool, not a 25th screen). */
+ *  the Artist tool screen — Artist is a tool, not a 25th screen — plus
+ *  the v9.0.1 Automation + Browser tool screens). */
 private val ALL_V9_ROUTES: Set<String> = setOf(
     V9Routes.A1_CHAT, V9Routes.A2_CALL, V9Routes.A3_IMAGE, V9Routes.A4_VIDEO,
     V9Routes.A5_TOOLS, V9Routes.A6_WEBSITE, V9Routes.A7_FEED, V9Routes.A8_HISTORY,
     V9Routes.A9_MEMORY, V9Routes.A10_CONTACTS, V9Routes.A11_BRIEFING, V9Routes.A12_WATCH,
-    V9Routes.ARTIST,
+    V9Routes.ARTIST, V9Routes.AUTOMATION, V9Routes.BROWSER,
     ROUTE_A13_PROFILE, ROUTE_A14_VOICE_AVATAR, ROUTE_A15_APPEARANCE, ROUTE_A16_LANGUAGE,
     ROUTE_A17_NOTIFICATIONS, ROUTE_A18_APP_LOCK, ROUTE_A19_DATA_CONTROLS, ROUTE_A20_REFERRAL,
     ROUTE_A21_DEFAULT_ASSISTANT, ROUTE_A22_STORAGE_OFFLINE, ROUTE_A23_HELP_REPORT,
-    ROUTE_A24_ABOUT, ROUTE_V9_MORE,
+    ROUTE_A24_ABOUT, ROUTE_V9_MORE, ROUTE_SECRET_CHAT,
 )
 
 /** Resolves the launch intent to a start destination (default A1 AI Chat). */
@@ -158,6 +163,11 @@ private fun SignedInNav(activity: Activity, session: SessionViewModel) {
     val pendingScreen by home.pendingScreen.collectAsState()
     LaunchedEffect(pendingScreen) { if (pendingScreen) { nav.navigate(V9Routes.A12_WATCH); home.pendingScreen.value = false } }
 
+    // v9.0.1 (§10.8): "browser kholo" asked in chat/voice opens the
+    // Browser screen — mirrors the pendingScreen pattern above.
+    val pendingBrowser by home.pendingBrowserQuery.collectAsState()
+    LaunchedEffect(pendingBrowser) { if (pendingBrowser != null) { nav.navigate(V9Routes.BROWSER); home.pendingBrowserQuery.value = null } }
+
     fun go(route: String) {
         nav.navigate(route) { launchSingleTop = true }
     }
@@ -168,6 +178,8 @@ private fun SignedInNav(activity: Activity, session: SessionViewModel) {
         composable(V9Routes.A2_CALL) { VoiceCallScreenV9(::go, ::back) }
         composable(V9Routes.A3_IMAGE) { ImageGenScreenV9(::go, ::back) }
         composable(V9Routes.ARTIST) { ArtistScreenV9(::go, ::back) }
+        composable(V9Routes.AUTOMATION) { AutomationScreenV9(::go, ::back) }
+        composable(V9Routes.BROWSER) { BrowserScreenV9(::go, ::back, initialQuery = home.pendingBrowserQuery.value ?: "") }
         composable(V9Routes.A4_VIDEO) { VideoGenScreenV9(::go, ::back) }
         composable(V9Routes.A5_TOOLS) { ToolsHubScreenV9(::go, ::back) }
         composable(V9Routes.A6_WEBSITE) { WebsiteBuilderScreenV9(::go, ::back) }
@@ -185,10 +197,13 @@ private fun SignedInNav(activity: Activity, session: SessionViewModel) {
         composable(ROUTE_A18_APP_LOCK) { AppLockScreenV9(::back) }
         composable(ROUTE_A19_DATA_CONTROLS) { DataControlsScreenV9(::back) }
         composable(ROUTE_A20_REFERRAL) { ReferralScreenV9(::back) }
-        composable(ROUTE_A21_DEFAULT_ASSISTANT) { DefaultAssistantScreenV9(::back) }
-        composable(ROUTE_A22_STORAGE_OFFLINE) { StorageOfflineScreenV9(::back) }
+        composable(ROUTE_A21_DEFAULT_ASSISTANT) { DefaultAssistantScreenV9(::back, onNavigate = ::go) }
+        composable(ROUTE_A22_STORAGE_OFFLINE) { StorageOfflineScreenV9(::back, homeVm = home) }
         composable(ROUTE_A23_HELP_REPORT) { HelpReportScreenV9(::back) }
         composable(ROUTE_A24_ABOUT) { AboutScreenV9(::back) }
         composable(ROUTE_V9_MORE) { V9MoreScreen(::go, ::back) }
+        // Secret Chat (Feature Gaps pass, 2026-12-03): password-gated via
+        // Supabase migration 034; messages are in-memory only, never saved.
+        composable(ROUTE_SECRET_CHAT) { SecretChatScreenV9(::back) }
     }
 }

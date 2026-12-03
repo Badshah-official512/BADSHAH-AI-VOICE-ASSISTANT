@@ -52,12 +52,15 @@ import dev.pages.badshah222ai.features.v9.V9Card
 import dev.pages.badshah222ai.features.v9.V9Chip
 import dev.pages.badshah222ai.features.v9.V9EmptyState
 import dev.pages.badshah222ai.features.v9.V9ErrorCard
-import dev.pages.badshah222ai.features.v9.V9OrbState
 import dev.pages.badshah222ai.features.v9.V9PrimaryButton
-import dev.pages.badshah222ai.features.v9.V9RedOrb
 import dev.pages.badshah222ai.features.v9.V9Routes
 import dev.pages.badshah222ai.features.v9.V9SectionTitle
 import dev.pages.badshah222ai.features.v9.V9TopBar
+import dev.pages.badshah222ai.ui.character.CharState
+import dev.pages.badshah222ai.ui.motion.agEntrance
+import dev.pages.badshah222ai.ui.motion.agFloatSmall
+import dev.pages.badshah222ai.ui.motion.agOrbFloat
+import dev.pages.badshah222ai.ui.orb.VoiceOrb
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -84,7 +87,7 @@ fun ImageGenScreenV9(onNavigate: (String) -> Unit, onBack: () -> Unit) {
     val status by vm.status.collectAsState()
     val listening by vm.listening.collectAsState()
 
-    Column(Modifier.fillMaxSize().background(V9.Bg0).statusBarsPadding().navigationBarsPadding()) {
+    Column(Modifier.fillMaxSize().background(V9.BgGradient).statusBarsPadding().navigationBarsPadding()) {
         V9TopBar("Image Generation", onBack)
         LazyColumn(
             Modifier.weight(1f).padding(horizontal = 12.dp),
@@ -106,7 +109,7 @@ fun ImageGenScreenV9(onNavigate: (String) -> Unit, onBack: () -> Unit) {
                         IconButton({ if (listening) vm.stopVoicePrompt() else vm.startVoicePrompt() }) {
                             Icon(
                                 if (listening) Icons.Default.Stop else Icons.Default.Mic,
-                                "Speak the prompt", tint = if (listening) V9.Green else V9.Red2,
+                                "Speak the prompt", tint = if (listening) V9.Green else V9.Blue,
                             )
                         }
                     },
@@ -114,7 +117,7 @@ fun ImageGenScreenV9(onNavigate: (String) -> Unit, onBack: () -> Unit) {
                     colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(
                         focusedContainerColor = V9.Panel, unfocusedContainerColor = V9.Panel,
                         focusedBorderColor = V9.Line2, unfocusedBorderColor = V9.Line,
-                        focusedTextColor = V9.Ink, unfocusedTextColor = V9.Ink, cursorColor = V9.Red2,
+                        focusedTextColor = V9.Ink, unfocusedTextColor = V9.Ink, cursorColor = V9.Blue,
                     ),
                 )
             }
@@ -129,15 +132,28 @@ fun ImageGenScreenV9(onNavigate: (String) -> Unit, onBack: () -> Unit) {
             item {
                 if (busy) {
                     Column(Modifier.fillMaxWidth().padding(vertical = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                        V9RedOrb(V9OrbState.Thinking, 0.4f, Modifier.size(72.dp))
-                        LinearProgressIndicator(Modifier.fillMaxWidth().padding(top = 12.dp), color = V9.Red2, trackColor = V9.Panel2)
+                        // Wave 2 (2026-12-03): Earth globe replaces the red
+                        // V9RedOrb (deleted); lowPower=false as before — no
+                        // low-power source on this screen.
+                        // QA-FIX F10: no feeling source exists on this
+                        // screen — no emotion/feeling state in this screen
+                        // or its ViewModel (image generation has no live
+                        // conversation to read a feeling from) — so the
+                        // orb keeps the default ember look (pulseMs
+                        // 2200 ms, energy 0.5). No feeling is invented
+                        // here; wire one if a feeling feed is ever added
+                        // to this flow.
+                        VoiceOrb(CharState.Thinking, 0.4f, false, Modifier.size(72.dp).agOrbFloat())
+                        LinearProgressIndicator(Modifier.fillMaxWidth().padding(top = 12.dp), color = V9.Blue, trackColor = V9.Panel2)
                         Text("Making your image…", Modifier.padding(top = 8.dp), color = V9.Mut, style = MaterialTheme.typography.bodySmall)
                     }
                 }
             }
             item {
                 result?.let { img ->
-                    V9Card {
+                    // Antigravity (AG-A5): on generate-success the card
+                    // rises 24dp + fades in, then settles into ±3dp bob.
+                    V9Card(modifier = Modifier.agEntrance().agFloatSmall()) {
                         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             V9UrlImage(img.url, Modifier.fillMaxWidth().height(320.dp).clip(RoundedCornerShape(12.dp)))
                             Text("\"${img.prompt}\"", color = V9.Ink, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
@@ -186,7 +202,7 @@ fun V9ActionButton(icon: androidx.compose.ui.graphics.vector.ImageVector, label:
         border = androidx.compose.foundation.BorderStroke(1.dp, V9.Line2),
         contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
     ) {
-        Icon(icon, label, tint = V9.Red2, modifier = Modifier.size(16.dp))
+        Icon(icon, label, tint = V9.Blue, modifier = Modifier.size(16.dp))
         Text(label, Modifier.padding(start = 4.dp), style = MaterialTheme.typography.bodySmall)
     }
 }
@@ -204,6 +220,6 @@ fun V9UrlImage(url: String, modifier: Modifier = Modifier) {
     }
     if (bmp != null) Image(bmp!!.asImageBitmap(), "Generated image", modifier, contentScale = ContentScale.Crop)
     else Box(modifier.background(V9.Panel2), contentAlignment = Alignment.Center) {
-        CircularProgressIndicator(color = V9.Red2)
+        CircularProgressIndicator(color = V9.Blue)
     }
 }

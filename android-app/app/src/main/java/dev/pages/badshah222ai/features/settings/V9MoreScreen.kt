@@ -15,6 +15,7 @@ import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.filled.Storage
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.vector.ImageVector
+import dev.pages.badshah222ai.features.chat.ROUTE_SECRET_CHAT
 
 /**
  * v9.0 Integration (Team A) — the "More" hub.
@@ -42,6 +43,8 @@ private val MORE_ROWS = listOf(
     MoreRow(Icons.Default.Language, "Language", "Interface and voice languages", ROUTE_A16_LANGUAGE),
     MoreRow(Icons.Default.Notifications, "Notifications", "Briefing, reminders, call summaries", ROUTE_A17_NOTIFICATIONS),
     MoreRow(Icons.Default.Lock, "App Lock & Security", "PIN, fingerprint, voice-print status", ROUTE_A18_APP_LOCK),
+    // Secret Chat (Feature Gaps pass, 2026-12-03): password-gated private chat — not one of the 24 screens.
+    MoreRow(Icons.Default.Lock, "Secret Chat", "Password-protected private chat — never saved", ROUTE_SECRET_CHAT),
     MoreRow(Icons.Default.Shield, "Data Controls", "Memory sync, export, forget everything", ROUTE_A19_DATA_CONTROLS),
     MoreRow(Icons.Default.CardGiftcard, "Referral", "Your code, redeem, rewards", ROUTE_A20_REFERRAL),
     MoreRow(Icons.Default.Assistant, "Default Assistant & Home Screen", "Assistant role, home shortcut, floating orb", ROUTE_A21_DEFAULT_ASSISTANT),

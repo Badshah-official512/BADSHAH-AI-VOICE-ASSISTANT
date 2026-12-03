@@ -94,7 +94,7 @@ fun ChatScreen(vm: HomeViewModel, onBack: () -> Unit, onVoice: () -> Unit) {
                 }
             }
             IconButton({ photoPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }) {
-                Icon(Icons.Default.PhotoLibrary, "Photo bhejo — AI dekh kar batayega", tint = VioletSoft)
+                Icon(Icons.Default.PhotoLibrary, "Send a photo — AI will look at it and tell you", tint = VioletSoft)
             }
             OutlinedTextField(text, { text = it }, Modifier.weight(1f), placeholder = { Text("Message BADSHAH…") }, maxLines = 4, shape = RoundedCornerShape(26.dp))
             IconButton({ if (state == CharState.Listening) vm.stopListening() else mic() }) {
@@ -118,7 +118,7 @@ private fun MessageBubble(m: ChatMessage, vm: HomeViewModel, clipboard: androidx
             VoiceOrb(CharState.Idle, 0f, vm.lowPower, Modifier.padding(end = 6.dp, top = 2.dp).size(26.dp))
             Column {
                 UrlImage(url, Modifier.widthIn(max = 300.dp).fillMaxWidth().height(300.dp).clip(RoundedCornerShape(16.dp)))
-                Text("Generated image · link ~1 ghante valid hai", color = Mute, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 4.dp))
+                Text("Generated image · link valid for ~1 hour", color = Mute, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 4.dp))
             }
         }
         return
@@ -226,19 +226,19 @@ fun saveCodeZip(ctx: android.content.Context, files: List<Pair<String, String>>)
                 put(android.provider.MediaStore.Downloads.RELATIVE_PATH, android.os.Environment.DIRECTORY_DOWNLOADS)
             }
             val uri = ctx.contentResolver.insert(android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
-                ?: return "ZIP nahi ban saka."
+                ?: return "Could not create the ZIP file."
             ctx.contentResolver.openOutputStream(uri)?.use { out ->
                 java.util.zip.ZipOutputStream(out).use { z ->
                     files.forEach { (n, c) -> z.putNextEntry(java.util.zip.ZipEntry(n)); z.write(c.toByteArray(Charsets.UTF_8)); z.closeEntry() }
                 }
-            } ?: return "ZIP nahi ban saka."
-            "ZIP Downloads mein save ho gaya: $name"
+            } ?: return "Could not create the ZIP file."
+            "ZIP saved to Downloads: $name"
         } else {
             val f = java.io.File(ctx.cacheDir, name)
             java.util.zip.ZipOutputStream(java.io.FileOutputStream(f)).use { z ->
                 files.forEach { (n, c) -> z.putNextEntry(java.util.zip.ZipEntry(n)); z.write(c.toByteArray(Charsets.UTF_8)); z.closeEntry() }
             }
-            "ZIP ban gaya: ${f.absolutePath}"
+            "ZIP saved: ${f.absolutePath}"
         }
-    } catch (e: Exception) { "ZIP banane mein masla: ${e.message?.take(60) ?: "unknown"}" }
+    } catch (e: Exception) { "Could not create the ZIP file: ${e.message?.take(60) ?: "unknown"}" }
 }

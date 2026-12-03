@@ -44,6 +44,7 @@ import dev.pages.badshah222ai.features.v9.V9Routes
 import dev.pages.badshah222ai.features.v9.V9SearchField
 import dev.pages.badshah222ai.features.v9.V9SectionTitle
 import dev.pages.badshah222ai.features.v9.V9TopBar
+import dev.pages.badshah222ai.ui.motion.agFloatSmall
 
 /**
  * A5 — Tools Hub. APK-DESIGN §3 A5.
@@ -64,7 +65,7 @@ fun ToolsHubScreenV9(onNavigate: (String) -> Unit, onBack: () -> Unit) {
     val shown = vm.filtered()
     val mostUsed = vm.mostUsed()
 
-    Column(Modifier.fillMaxSize().background(V9.Bg0).statusBarsPadding().navigationBarsPadding()) {
+    Column(Modifier.fillMaxSize().background(V9.BgGradient).statusBarsPadding().navigationBarsPadding()) {
         V9TopBar("Tools Hub", onBack)
         V9SearchField(query, { vm.query.value = it }, "Search tools", Modifier.padding(horizontal = 12.dp))
         Row(
@@ -85,9 +86,11 @@ fun ToolsHubScreenV9(onNavigate: (String) -> Unit, onBack: () -> Unit) {
                     Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    mostUsed.forEach { tool ->
+                    mostUsed.forEachIndexed { index, tool ->
                         V9Card(
-                            modifier = Modifier.size(width = 150.dp, height = 112.dp),
+                            // Antigravity (AG-A6/P5): rail tiles idle bob ±3dp,
+                            // 3.0s, 120ms stagger per tile.
+                            modifier = Modifier.size(width = 150.dp, height = 112.dp).agFloatSmall(index * 120),
                             fillWidth = false,
                             onClick = { vm.recordUse(tool); vm.open(tool) },
                         ) {
@@ -107,19 +110,28 @@ fun ToolsHubScreenV9(onNavigate: (String) -> Unit, onBack: () -> Unit) {
                 } else {
                     LazyVerticalGrid(
                         columns = GridCells.Fixed(2),
-                        modifier = Modifier.fillMaxWidth().height(148.dp * (shown.size / 2 + 1)),
+                        // Rows = ceil(shown.size / 2); each row 140dp + 8dp gap,
+                        // minus the trailing gap. (Wave 2: the old
+                        // 148.dp * (size / 2 + 1) over-allocated a whole extra
+                        // row for even counts, e.g. 444dp for 4 tools.)
+                        modifier = Modifier.fillMaxWidth().height(148.dp * ((shown.size + 1) / 2) - 8.dp),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         items(shown) { tool ->
                             V9Card(
-                                modifier = Modifier.size(width = 170.dp, height = 140.dp),
-                                fillWidth = false,
+                                // Wave 2 (A1): was a FIXED 170x140dp card in a
+                                // Fixed(2) grid — 170*2 + 8 gap = 348dp vs
+                                // 336dp available at 360dp width, a 12dp
+                                // overflow on the right edge. fillWidth (the
+                                // V9Card default) lets the grid cell size the
+                                // card, so it adapts to any phone width.
+                                modifier = Modifier.height(140.dp),
                                 onClick = { vm.recordUse(tool); vm.open(tool) },
                             ) {
                                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                     Row(verticalAlignment = Alignment.CenterVertically) {
-                                        Icon(Icons.Default.Build, null, tint = V9.Red2, modifier = Modifier.size(20.dp))
+                                        Icon(Icons.Default.Build, null, tint = V9.Blue, modifier = Modifier.size(20.dp))
                                         Text(
                                             if (tool.ready) "  Ready" else "  Soon",
                                             color = if (tool.ready) V9.Green else V9.Amber,
@@ -155,9 +167,9 @@ fun ToolsHubScreenV9(onNavigate: (String) -> Unit, onBack: () -> Unit) {
             },
             confirmButton = {
                 if (tool.route != null) {
-                    TextButton({ vm.close(); onNavigate(tool.route) }) { Text("Try it", color = V9.Red2) }
+                    TextButton({ vm.close(); onNavigate(tool.route) }) { Text("Try it", color = V9.Blue) }
                 } else {
-                    TextButton({ vm.close() }) { Text("OK", color = V9.Red2) }
+                    TextButton({ vm.close() }) { Text("OK", color = V9.Blue) }
                 }
             },
             dismissButton = { TextButton({ vm.close() }) { Text("Close", color = V9.Mut) } },

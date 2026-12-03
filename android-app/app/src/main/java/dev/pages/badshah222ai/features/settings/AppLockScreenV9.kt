@@ -2,7 +2,6 @@ package dev.pages.badshah222ai.features.settings
 
 import android.app.Activity
 import android.app.Application
-import android.os.Build
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
@@ -74,8 +73,44 @@ class AppLockViewModelV9(app: Application) : V9SettingsViewModel(app) {
     val email: StateFlow<String> = _email
     val msg = UiMsg()
 
+    // ---- Active sessions (Feature Gaps pass, 2026-12-03) ----
+    // What this phone CAN know: this device's session, recorded locally
+    // (ActiveSessionStore) + Firebase metadata. Firebase Auth has NO
+    // client API to list other devices or revoke their tokens — that is
+    // Admin-SDK-only (revokeRefreshTokens) behind a Cloud Function that
+    // does not exist yet. No other-device list is shown, ever, rather
+    // than an invented one; the screen states the missing server piece.
+    private val sessionStore = ActiveSessionStore(appCtx)
+    private val _sessions = MutableStateFlow<List<ActiveSession>>(emptyList())
+    val sessions: StateFlow<List<ActiveSession>> = _sessions
+
     init {
         viewModelScope.launch { _voicePrintStatus.value = voicePrint.statusText() }
+        refreshSessions()
+    }
+
+    fun refreshSessions() {
+        sessionStore.recordThisDevice()
+        _sessions.value = listOfNotNull(sessionStore.currentSession(auth))
+        _email.value = auth.currentUser?.email ?: ""
+    }
+
+    /** Sign out THIS device (real). Other devices cannot be force-signed-out from this phone yet. */
+    fun signOutThisDevice() {
+        auth.signOut()
+        refreshSessions()
+        msg.ok("Signed out on this device.")
+    }
+
+    /** Two-step "Log out all": signs this device out now. Server-side
+     *  revocation of other devices' sessions needs a Cloud Function
+     *  (Firebase Admin revokeRefreshTokens) — that server piece does not
+     *  exist yet, so other devices are NOT force-signed-out by this tap.
+     *  The confirm dialog says so plainly. */
+    fun logOutAll() {
+        auth.signOut()
+        refreshSessions()
+        msg.ok("Signed out on this device. Other devices cannot be force-signed-out from this phone yet — that needs the server revocation (Cloud Function) which is not built yet.")
     }
 
     fun setLockEnabled(on: Boolean) {
@@ -151,13 +186,6 @@ class AppLockViewModelV9(app: Application) : V9SettingsViewModel(app) {
         else msg.err("Voice-print enrolment could not start — try again.")
     }
 
-    /** Two-step "Log out all": signs this device out now. Server-side
-     *  revocation of other devices' sessions needs a Cloud Function
-     *  (revokeRefreshTokens) — TODO-INTEGRATION, stated on the confirm. */
-    fun logOutAll() {
-        auth.signOut()
-        msg.ok("Signed out on this device. Other devices are signed out on their next check — full server-side revocation is still to be wired (TODO-INTEGRATION).")
-    }
 }
 
 @Composable
@@ -169,7 +197,7 @@ fun AppLockScreenV9(onBack: () -> Unit, vm: AppLockViewModelV9 = viewModel()) {
     val pinSet by vm.pinSet.collectAsState()
     val fingerprintEnrolled by vm.fingerprintEnrolled.collectAsState()
     val vpStatus by vm.voicePrintStatus.collectAsState()
-    val email by vm.email.collectAsState()
+    val sessions by vm.sessions.collectAsState()
     val msg by vm.msg.msg.collectAsState()
     var logOutOpen by remember { mutableStateOf(false) }
     var pinDialogOpen by remember { mutableStateOf(false) }
@@ -203,7 +231,7 @@ fun AppLockScreenV9(onBack: () -> Unit, vm: AppLockViewModelV9 = viewModel()) {
                 TextButton({
                     vm.setPin(pin, pinConfirm)
                     pinDialogOpen = false; pin = ""; pinConfirm = ""
-                }) { Text("Save PIN", color = V9Red2, fontWeight = FontWeight.Bold) }
+                }) { Text("Save PIN", color = V9Blue, fontWeight = FontWeight.Bold) }
             },
             dismissButton = { TextButton({ pinDialogOpen = false; pin = ""; pinConfirm = "" }) { Text("Cancel", color = V9Mut) } },
             containerColor = V9Panel,
@@ -216,7 +244,7 @@ fun AppLockScreenV9(onBack: () -> Unit, vm: AppLockViewModelV9 = viewModel()) {
             title = { Text("Log out everywhere?", color = V9Ink) },
             text = {
                 Text(
-                    "This signs you out on this device now. Other devices are signed out on their next check. Full instant revocation on all devices needs a server change that is not wired yet.",
+                    "This signs you out on this device now. Other devices cannot be force-signed-out from this phone yet — that needs a server change (a Cloud Function calling Firebase Admin revokeRefreshTokens) which is not built yet.",
                     color = V9Mut,
                 )
             },
@@ -290,15 +318,28 @@ fun AppLockScreenV9(onBack: () -> Unit, vm: AppLockViewModelV9 = viewModel()) {
         item {
             V9SectionLabel("ACTIVE SESSIONS")
             V9Card {
-                V9Row(
-                    Icons.Default.PhoneAndroid, "This device",
-                    "${Build.MANUFACTURER} ${Build.MODEL} — ${email.ifBlank { "signed out" }}",
-                ) { V9StatusChip("Current", true) }
+                if (sessions.isEmpty()) {
+                    Text(
+                        "Not signed in — no active session on this device.",
+                        color = V9Mut, fontSize = 13.sp,
+                    )
+                } else {
+                    sessions.forEach { s ->
+                        V9Row(
+                            Icons.Default.PhoneAndroid, s.deviceLabel,
+                            "${s.email.ifBlank { "signed in" }} · ${s.provider}\nSigned in ${formatSessionTime(s.signedInSinceMs)} · Last active ${formatSessionTime(s.lastActiveMs)}",
+                        ) { V9StatusChip("Current device", true) }
+                    }
+                    V9OutlineButton("Sign out this device") { vm.signOutThisDevice() }
+                }
                 Text(
-                    "Other devices cannot be listed from this phone yet — the session list needs the server session API (TODO-INTEGRATION).",
+                    "Other devices: this phone cannot list them yet. Listing other devices and force-signing them out needs a server session API — a Cloud Function calling Firebase Admin revokeRefreshTokens — which does not exist yet. No other-device list is shown here rather than an invented one.",
                     color = V9Mut, fontSize = 13.sp,
                 )
                 V9RedButton("Log out all") { logOutOpen = true }
+                msg?.let {
+                    Text(it.second, color = if (it.first) V9Green else V9Amber, fontSize = 13.sp)
+                }
             }
         }
         item {

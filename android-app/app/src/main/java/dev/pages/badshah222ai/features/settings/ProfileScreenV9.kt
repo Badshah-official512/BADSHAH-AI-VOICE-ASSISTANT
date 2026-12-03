@@ -52,6 +52,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.UserProfileChangeRequest
 import dev.pages.badshah222ai.R
+import dev.pages.badshah222ai.ui.motion.agFloat
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -160,7 +161,7 @@ fun ProfileScreenV9(onBack: () -> Unit, vm: ProfileViewModelV9 = viewModel()) {
                     label = { Text("Display name") },
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedTextColor = V9Ink, unfocusedTextColor = V9Ink,
-                        focusedBorderColor = V9Red2, unfocusedBorderColor = V9Line2,
+                        focusedBorderColor = V9Blue, unfocusedBorderColor = V9Line2,
                         focusedLabelColor = V9Mut, unfocusedLabelColor = V9Mut,
                     ),
                 )
@@ -169,7 +170,7 @@ fun ProfileScreenV9(onBack: () -> Unit, vm: ProfileViewModelV9 = viewModel()) {
                 TextButton({
                     vm.saveName(nameDraft)
                     editOpen = false
-                }) { Text("Save", color = V9Red2, fontWeight = FontWeight.Bold) }
+                }) { Text("Save", color = V9Blue, fontWeight = FontWeight.Bold) }
             },
             dismissButton = { TextButton({ editOpen = false }) { Text("Cancel", color = V9Mut) } },
             containerColor = V9Panel,
@@ -205,8 +206,10 @@ fun ProfileScreenV9(onBack: () -> Unit, vm: ProfileViewModelV9 = viewModel()) {
                         "Your profile photo",
                         Modifier
                             .size(112.dp)
+                            // Antigravity (AG-A13): photo slow bob ±4dp, 3.0s.
+                            .agFloat(4f)
                             .clip(CircleShape)
-                            .border(3.dp, V9Red, CircleShape),
+                            .border(3.dp, V9Blue, CircleShape),
                         contentScale = ContentScale.Crop,
                     )
                 } else {
@@ -215,8 +218,10 @@ fun ProfileScreenV9(onBack: () -> Unit, vm: ProfileViewModelV9 = viewModel()) {
                         "Your profile photo",
                         Modifier
                             .size(112.dp)
+                            // Antigravity (AG-A13): photo slow bob ±4dp, 3.0s.
+                            .agFloat(4f)
                             .clip(CircleShape)
-                            .border(3.dp, V9Red, CircleShape),
+                            .border(3.dp, V9Blue, CircleShape),
                         contentScale = ContentScale.Crop,
                     )
                 }

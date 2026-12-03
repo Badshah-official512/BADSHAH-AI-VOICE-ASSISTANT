@@ -7,9 +7,13 @@ import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import dev.pages.badshah222ai.core.AgentService
 import dev.pages.badshah222ai.core.FloatingOrbService
 import dev.pages.badshah222ai.core.RoutineScheduler
+import dev.pages.badshah222ai.features.settings.V9Prefs
 import dev.pages.badshah222ai.ui.AppNav
 import dev.pages.badshah222ai.ui.theme.BadshahTheme
 
@@ -95,10 +99,16 @@ class MainActivity : ComponentActivity() {
         } catch (e: Exception) { }
 
         // Fix pass (2026-12-03 — QA M12): the nav host runs inside
-        // BadshahTheme (Royal Red, APK-DESIGN §1). Before this the theme
-        // was defined but never applied, so MaterialTheme.colorScheme fell
-        // back to the default Material 3 scheme (violet primary, light
-        // background) on the AppNav root Surface.
-        setContent { BadshahTheme { AppNav(this) } }
+        // BadshahTheme (DESIGN-SYSTEM-V2 White / Black / Blue, §1). Before
+        // this the theme was defined but never applied, so
+        // MaterialTheme.colorScheme fell back to the default Material 3
+        // scheme (violet primary, light background) on the AppNav root
+        // Surface. The A15 dark-mode toggle (V9Prefs.darkMode, default OFF
+        // — light neomorphic is the default) re-themes live via the flow.
+        setContent {
+            val prefs = remember { V9Prefs(application) }
+            val dark by prefs.darkModeFlow.collectAsState()
+            BadshahTheme(darkTheme = dark) { AppNav(this) }
+        }
     }
 }

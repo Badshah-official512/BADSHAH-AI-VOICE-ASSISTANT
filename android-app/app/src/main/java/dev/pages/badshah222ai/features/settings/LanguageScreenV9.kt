@@ -103,7 +103,7 @@ fun LanguageScreenV9(onBack: () -> Unit, vm: LanguageViewModelV9 = viewModel()) 
                                 { Icon(Icons.Default.Check, null, tint = V9Gold) }
                             } else null,
                             colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = V9Red,
+                                selectedContainerColor = V9Blue,
                                 selectedLabelColor = androidx.compose.ui.graphics.Color.White,
                                 containerColor = V9Panel2,
                                 labelColor = V9Ink,

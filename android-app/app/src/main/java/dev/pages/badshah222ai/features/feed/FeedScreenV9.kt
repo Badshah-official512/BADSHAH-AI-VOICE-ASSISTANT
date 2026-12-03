@@ -40,6 +40,7 @@ import dev.pages.badshah222ai.features.v9.V9EmptyState
 import dev.pages.badshah222ai.features.v9.V9Routes
 import dev.pages.badshah222ai.features.v9.V9SectionTitle
 import dev.pages.badshah222ai.features.v9.V9TopBar
+import dev.pages.badshah222ai.ui.motion.agFloatSmall
 
 /**
  * A7 — Feed & Updates. APK-DESIGN §3 A7.
@@ -73,7 +74,7 @@ fun FeedScreenV9(session: SessionViewModel, onNavigate: (String) -> Unit, onBack
         }
     }
 
-    Column(Modifier.fillMaxSize().background(V9.Bg0).statusBarsPadding().navigationBarsPadding()) {
+    Column(Modifier.fillMaxSize().background(V9.BgGradient).statusBarsPadding().navigationBarsPadding()) {
         V9TopBar("Feed & Updates", onBack)
         LazyColumn(
             Modifier.weight(1f).padding(horizontal = 12.dp),
@@ -81,8 +82,8 @@ fun FeedScreenV9(session: SessionViewModel, onNavigate: (String) -> Unit, onBack
             contentPadding = PaddingValues(bottom = 12.dp),
         ) {
             item {
-                // Featured update: the newest announcement, or the app itself.
-                V9Card {
+                // Featured update — Antigravity (AG-A9): gentle bob ±3dp, 3.0s.
+                V9Card(modifier = Modifier.agFloatSmall()) {
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(Icons.Default.NewReleases, null, tint = V9.Gold)
@@ -103,7 +104,7 @@ fun FeedScreenV9(session: SessionViewModel, onNavigate: (String) -> Unit, onBack
                 maintenance?.let {
                     V9Card {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Default.Campaign, null, tint = V9.Red2)
+                            Icon(Icons.Default.Campaign, null, tint = V9.Blue)
                             Text(" $it", Modifier.padding(start = 8.dp), color = V9.Ink, style = MaterialTheme.typography.bodyMedium)
                         }
                     }
@@ -132,7 +133,7 @@ fun FeedScreenV9(session: SessionViewModel, onNavigate: (String) -> Unit, onBack
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Icon(
                                     if (title.contains("video", ignoreCase = true)) Icons.Default.PlayArrow else Icons.Default.TipsAndUpdates,
-                                    null, tint = V9.Red2,
+                                    null, tint = V9.Blue,
                                 )
                                 Text(" $title", color = V9.Ink, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium)
                             }

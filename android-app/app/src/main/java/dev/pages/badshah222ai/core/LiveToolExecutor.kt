@@ -5,11 +5,15 @@ import android.content.Intent
 import android.net.Uri
 import com.google.android.gms.tasks.Tasks
 import com.google.firebase.auth.FirebaseAuth
+import dev.pages.badshah222ai.core.AutomationEngine
+import dev.pages.badshah222ai.core.AutomationRequest
 import dev.pages.badshah222ai.data.phone.PhoneExecutor
 import dev.pages.badshah222ai.data.phone.PhoneResult
 import dev.pages.badshah222ai.data.voice.live.LiveTools
 import dev.pages.badshah222ai.data.worker.WorkerApi
 import dev.pages.badshah222ai.domain.PhoneAction
+import org.json.JSONArray
+import org.json.JSONObject
 import java.util.concurrent.TimeUnit
 
 /**
@@ -45,6 +49,22 @@ import java.util.concurrent.TimeUnit
  *   background thread) for a few seconds while the job is created/checked.
  * - end_call → the goodbye line; the client ends the call ~1.5 s after
  *   the toolResponse (NativeLiveClient).
+ *
+ * v9.0 Accessibility port (2026-12-03, ACCESSIBILITY-PORT.md) — 8 more
+ * host tools restoring the v8.0 website verbs that had no caller in
+ * native v9.0: form_fill / submit_form / press_send (mutating form
+ * verbs), last_actions (read-only audit log), skill_record_start /
+ * skill_record_stop / skill_list / skill_replay. The four mutating
+ * verbs run ONLY after the user taps Confirm on the native confirm
+ * sheet ([A11yConfirmGate]) — the tools declare NO `confirmed`
+ * parameter, the model can never pass "yes", and the executor passes
+ * "yes" to the service only after a real tap. Cancel / timeout /
+ * no-sheet-surface all mean NOT confirmed: nothing runs, and the
+ * result tells the model to ask the user again. Sensitive fields
+ * (password / OTP / card / CVV / PIN labels) are refused BEFORE the
+ * gate — they are never filled, and field values are never echoed
+ * back in a tool result (only labels + counts). Mutating verbs also
+ * refuse while a FLAG_SECURE window is in front, like read_screen.
  *
  * "bas" never ends a call by itself — only the end_call tool (or the user
  * tapping End) does. The "bas hogaya" Live-OFF switch lives in
@@ -207,6 +227,49 @@ class LiveToolExecutor(context: Context) {
             }
         }
         LiveTools.END_CALL -> "Goodbye."
+        // ---- v9.0 Accessibility port: form verbs + audit log + skills ----
+        LiveTools.FORM_FILL -> formFill(str(args, "fields"))
+        LiveTools.SUBMIT_FORM -> gatedSubmitOrSend(
+            verb = "form-submit",
+            title = "Submit this form?",
+            summary = "BADSHAH AI will tap the Submit / Save / Send button on the current screen.",
+        ) { it.submitForm("yes") }
+        LiveTools.PRESS_SEND -> gatedSubmitOrSend(
+            verb = "press-send",
+            title = "Send this message?",
+            summary = "BADSHAH AI will tap the Send button on the current screen.",
+        ) { it.pressSend("yes") }
+        LiveTools.LAST_ACTIONS -> {
+            val raw = a11y { ScreenTextRedaction.redact(it.lastActionsJson()) }
+            if (raw == "[]") {
+                "No Accessibility actions yet on this phone — form fills, submits and sends will appear here."
+            } else raw
+        }
+        LiveTools.SKILL_RECORD_START -> skillRecordStart(str(args, "skill_name"), str(args, "app"))
+        LiveTools.SKILL_RECORD_STOP -> skillRecordStop(str(args, "skill_name"))
+        LiveTools.SKILL_LIST -> skillList()
+        LiveTools.SKILL_REPLAY -> skillReplay(str(args, "skill_name"))
+        // ---- v9.0.1 Automation System: the engine owns the single gate
+        // (D2) and the anchor verification; this branch only builds the
+        // request and returns the plain-language result. Runs on the
+        // Live client's background tool thread — the gate blocks there.
+        LiveTools.AUTOMATE -> {
+            val request = AutomationRequest(
+                appId = str(args, "app"),
+                actionId = str(args, "action"),
+                contact = str(args, "contact"),
+                message = str(args, "message"),
+                text = str(args, "text"),
+                query = str(args, "query"),
+                skillName = str(args, "skill_name"),
+                source = "live",
+            )
+            if (request.appId.isBlank() || request.actionId.isBlank()) {
+                "Which app and what action? Tell me the app and the one task, e.g. WhatsApp, send a message to Ali."
+            } else {
+                AutomationEngine(appCtx, null, phone).run(request).message
+            }
+        }
         else -> "unknown tool: $name"
     }
 
@@ -219,6 +282,227 @@ class LiveToolExecutor(context: Context) {
             "fail" -> "That did not work on this screen."
             "noinput" -> "There is no text field on this screen to type into."
             else -> r.ifBlank { "Done." }
+        }
+    }
+
+    // ---- v9.0 Accessibility port helpers ----
+    //
+    // Gate contract (the safe-method gate): a mutating Accessibility verb
+    // runs only when [A11yConfirmGate.request] returns CONFIRMED — i.e.
+    // the user tapped Confirm on the native sheet (overlay over the
+    // other app, or the in-app dialog). Every other outcome is a plain
+    // refusal that tells the model to ask the user again; nothing is
+    // retried silently and the service is never called.
+
+    /** Plain-language refusal for each gate outcome (told to the model, so it asks the user again). */
+    private fun gateRefusal(decision: GateDecision, verb: String): String = when (decision) {
+        GateDecision.CANCELLED -> "You cancelled that — nothing was $verb. Tell the user it is cancelled."
+        GateDecision.TIMED_OUT -> "You did not tap Confirm, so nothing was $verb. Ask the user to confirm it on screen when they are ready."
+        GateDecision.UNAVAILABLE -> "I could not show the Confirm sheet — open BADSHAH AI so the sheet is visible, or allow \"Draw over other apps\" in Settings, then ask the user again."
+        GateDecision.BUSY -> "Another confirmation is already waiting on screen — ask the user to answer that one first."
+        GateDecision.SERVICE_OFF -> "Accessibility Control is off — turn it on in Settings so I can work inside other apps."
+        GateDecision.SECURE_BLOCKED -> "That screen is protected (lock screen, call screen or a permission dialog is in front) — I cannot act on it right now."
+        GateDecision.CONFIRMED -> "Confirmed." // unreachable: callers handle CONFIRMED before this
+    }
+
+    /**
+     * Pre-flight for a gated verb: service must be live, no FLAG_SECURE
+     * window in front, then the native confirm sheet. Returns CONFIRMED
+     * only on a real Confirm tap.
+     */
+    private fun confirmOrRefuse(verb: String, title: String, summary: String, detail: String = ""): GateDecision {
+        if (BadshahAccessibilityService.instance == null) return GateDecision.SERVICE_OFF
+        if (ScreenShareService.secureBlocked.value) return GateDecision.SECURE_BLOCKED
+        return A11yConfirmGate.request(appCtx, verb, title, summary, detail)
+    }
+
+    /** Labels of a form_fill `fields` JSON string, or null when it is not a 1–30 field array. */
+    private fun formLabels(fieldsJson: String): List<String>? {
+        return try {
+            val arr = JSONArray(fieldsJson)
+            if (arr.length() == 0 || arr.length() > 30) return null
+            val labels = ArrayList<String>()
+            for (i in 0 until arr.length()) {
+                val label = arr.getJSONObject(i).optString("label", "").trim()
+                if (label.isEmpty()) return null
+                labels.add(label)
+            }
+            labels
+        } catch (e: Exception) {
+            null
+        }
+    }
+
+    /** "label: redacted-value" lines for the confirm sheet — values are redacted, never shown raw. */
+    private fun formSheetDetail(fieldsJson: String): String {
+        return try {
+            val arr = JSONArray(fieldsJson)
+            val lines = ArrayList<String>()
+            for (i in 0 until arr.length()) {
+                val o = arr.getJSONObject(i)
+                val label = o.optString("label", "").trim()
+                val value = ScreenTextRedaction.redact(o.optString("value", "")).take(40)
+                if (label.isNotEmpty()) lines.add("$label: $value")
+            }
+            lines.joinToString("\n")
+        } catch (e: Exception) {
+            ""
+        }
+    }
+
+    /** form_fill: validate → refuse sensitive fields → confirm sheet → service with "yes" only after a tap. */
+    private fun formFill(fieldsJson: String): String {
+        val labels = formLabels(fieldsJson)
+            ?: return "I could not read the fields — send them as a JSON list like [{\"label\":\"Name\",\"value\":\"Zain\"}], at most 30 fields."
+        // Sensitive fields are refused BEFORE the gate: no sheet, no
+        // service call, and the values never reach the service at all.
+        val sensitive = labels.firstOrNull { ScreenTextRedaction.isSensitiveField(it) }
+        if (sensitive != null) {
+            return "I will not fill the \"$sensitive\" field — password, OTP and card fields are never filled. Ask the user to type that one themselves."
+        }
+        return when (val d = confirmOrRefuse(
+            verb = "form-fill",
+            title = "Fill ${labels.size} field${if (labels.size == 1) "" else "s"}?",
+            summary = "Fill these fields on the current screen: ${labels.joinToString(", ")}.",
+            detail = formSheetDetail(fieldsJson),
+        )) {
+            GateDecision.CONFIRMED -> {
+                when (val r = a11y { it.formFill(fieldsJson, "yes") }) {
+                    // a11y() already maps off/fail/noinput; form results need their own words.
+                    else -> when {
+                        r.startsWith("ok:") -> "Filled ${r.removePrefix("ok:")} field${if (r.removePrefix("ok:") == "1") "" else "s"}."
+                        r.startsWith("partial:") -> {
+                            val p = r.removePrefix("partial:")
+                            "Filled $p fields — the rest had no matching label on screen. Tell the user which fields were missed so they can fill them by hand."
+                        }
+                        r == "need-confirm" -> "The fill was not confirmed — nothing was filled."
+                        else -> r
+                    }
+                }
+            }
+            else -> gateRefusal(d, "filled")
+        }
+    }
+
+    /** submit_form / press_send: confirm sheet → service with "yes" only after a tap. */
+    private fun gatedSubmitOrSend(
+        verb: String,
+        title: String,
+        summary: String,
+        action: (BadshahAccessibilityService) -> String,
+    ): String {
+        return when (val d = confirmOrRefuse(verb = verb, title = title, summary = summary)) {
+            GateDecision.CONFIRMED -> {
+                when (val r = a11y(action)) {
+                    "notfound" -> if (verb == "form-submit") {
+                        "I could not find a Submit, Save or Send button on this screen."
+                    } else {
+                        "I could not find a Send button on this screen."
+                    }
+                    "ok" -> if (verb == "form-submit") "Submitted." else "Sent."
+                    else -> r
+                }
+            }
+            else -> gateRefusal(d, if (verb == "form-submit") "submitted" else "sent")
+        }
+    }
+
+    /** Skill names are SharedPreferences keys ("skill:<name>") — keep them short and safe. */
+    private fun cleanSkillName(raw: String): String {
+        val cleaned = raw.trim().take(60)
+            .replace(Regex("[^A-Za-z0-9 _-]"), "")
+            .replace(Regex("\\s+"), "_")
+        return cleaned
+    }
+
+    private fun skillRecordStart(rawName: String, app: String): String {
+        val name = cleanSkillName(rawName)
+        if (name.isBlank()) return "Give the skill a short name first, e.g. \"open_jazzcash_balance\"."
+        if (BadshahAccessibilityService.instance == null) {
+            return "Accessibility Control is off — turn it on in Settings so I can watch the demonstration."
+        }
+        if (SkillLearningRecorder.current != null) {
+            return "A skill recording is already running — stop it with skill_record_stop first."
+        }
+        SkillLearningRecorder.start(app.ifBlank { name })
+        return "Recording skill \"$name\" — demonstrate it once in ${app.ifBlank { "the app" }} now (tap, type, scroll). Say \"stop recording\" when you are done; password typing is never stored."
+    }
+
+    private fun skillRecordStop(rawName: String): String {
+        val name = cleanSkillName(rawName)
+        if (name.isBlank()) return "Which skill name should I save this recording under?"
+        if (SkillLearningRecorder.current == null) {
+            return "No skill recording is running — start one with skill_record_start first."
+        }
+        val json = SkillLearningRecorder.stop(appCtx)
+        val steps = try {
+            JSONObject(json).optInt("step_count", 0)
+        } catch (e: Exception) {
+            0
+        }
+        if (steps == 0) {
+            return "Nothing was recorded — demonstrate the task once (tap, type or scroll in the other app) and then stop the recording."
+        }
+        SkillLearning.SkillStore(appCtx).saveJson(name, json)
+        return "Saved skill \"$name\" — $steps steps, on this phone only. Replay it with skill_replay when you need it."
+    }
+
+    private fun skillList(): String {
+        val store = SkillLearning.SkillStore(appCtx)
+        val ids = store.listIds().sorted()
+        if (ids.isEmpty()) return "No skills saved on this phone yet — record one with skill_record_start."
+        return ids.joinToString("\n") { id ->
+            val steps = store.load(id).size
+            val approved = if (store.isApproved(id)) ", approved" else ""
+            "- $id ($steps step${if (steps == 1) "" else "s"}$approved)"
+        }
+    }
+
+    /** skill_replay: confirm sheet → [SkillLearning.replay] with approved="yes" only after a tap. */
+    private fun skillReplay(rawName: String): String {
+        val name = cleanSkillName(rawName)
+        if (name.isBlank()) return "Which saved skill should I replay? Ask for skill_list if you are not sure."
+        val service = BadshahAccessibilityService.instance
+            ?: return "Accessibility Control is off — turn it on in Settings so I can replay the skill."
+        val store = SkillLearning.SkillStore(appCtx)
+        val steps = store.load(name)
+        if (steps.isEmpty()) {
+            return "I could not find a saved skill called \"$name\" on this phone — check skill_list for the exact name."
+        }
+        val detail = ScreenTextRedaction.redact(
+            steps.joinToString(" · ") { step ->
+                when (step.verb) {
+                    "tap" -> "tap \"${step.anchor ?: ""}\""
+                    "type" -> "type into \"${step.anchor ?: ""}\""
+                    "scroll" -> "scroll"
+                    "back" -> "back"
+                    "home" -> "home"
+                    else -> step.verb
+                }
+            },
+        ).take(300)
+        return when (val d = confirmOrRefuse(
+            verb = "skill-replay",
+            title = "Replay skill \"$name\"?",
+            summary = "Replay \"$name\" — ${steps.size} step${if (steps.size == 1) "" else "s"}: ${steps.joinToString(", ") { it.verb }}.",
+            detail = detail,
+        )) {
+            GateDecision.CONFIRMED -> {
+                val res = SkillLearning.replay(
+                    SkillLearning.SkillServiceDriver(service),
+                    store,
+                    name,
+                    "yes",
+                )
+                if (res.ok) {
+                    "Skill \"$name\" done — ${res.stepsDone}/${res.stepsTotal} steps."
+                } else {
+                    ScreenTextRedaction.redact(
+                        "Skill \"$name\" stopped after ${res.stepsDone}/${res.stepsTotal} steps: ${res.reason}",
+                    )
+                }
+            }
+            else -> gateRefusal(d, "replayed")
         }
     }
 

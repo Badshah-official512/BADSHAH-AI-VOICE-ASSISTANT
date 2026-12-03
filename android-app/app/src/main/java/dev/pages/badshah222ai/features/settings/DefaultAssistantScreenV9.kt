@@ -4,16 +4,20 @@ import android.app.Application
 import android.app.role.RoleManager
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import androidx.core.content.pm.ShortcutInfoCompat
 import androidx.core.graphics.drawable.IconCompat
 import android.os.Build
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Accessibility
 import androidx.compose.material.icons.filled.Assistant
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.BatteryAlert
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.History
@@ -22,8 +26,11 @@ import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.WbSunny
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -38,12 +45,26 @@ import androidx.core.content.pm.ShortcutManagerCompat
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.pages.badshah222ai.BadshahApp
+import dev.pages.badshah222ai.core.A11yConfirmGate
 import dev.pages.badshah222ai.core.BadshahAccessibilityService
 import dev.pages.badshah222ai.core.EnginePrefs
 import dev.pages.badshah222ai.core.FloatingOrbService
+import dev.pages.badshah222ai.core.GateDecision
+import dev.pages.badshah222ai.core.ScreenShareService
+import dev.pages.badshah222ai.core.ScreenTextRedaction
+import dev.pages.badshah222ai.core.SkillLearning
+import dev.pages.badshah222ai.core.SkillLearningRecorder
+import dev.pages.badshah222ai.features.v9.V9Routes
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import org.json.JSONArray
+import org.json.JSONObject
 
 // A21 — Settings: Default Assistant & Home Screen (APK-DESIGN §3, §5.2, §5.4).
 // HONESTY (binding): if a feature cannot be built, its row is REMOVED, not
@@ -101,6 +122,178 @@ class DefaultAssistantViewModelV9(app: Application) : V9SettingsViewModel(app) {
             msg.err("That action cannot be undone — only the night-brightness dimming can be restored.")
         }
     }
+
+    // ---- v9.0 Accessibility port (§9 items 2 + 3): audit log + skills ----
+    private val _a11yAudit = MutableStateFlow<List<A11yAuditEntry>>(emptyList())
+    val a11yAudit: StateFlow<List<A11yAuditEntry>> = _a11yAudit
+    private val _a11ySkills = MutableStateFlow<List<A11ySkillSummary>>(emptyList())
+    val a11ySkills: StateFlow<List<A11ySkillSummary>> = _a11ySkills
+    private val _recordingSkill = MutableStateFlow<String?>(null)
+    val recordingSkill: StateFlow<String?> = _recordingSkill
+
+    fun refreshA11y() {
+        refreshA11yAudit()
+        refreshA11ySkills()
+    }
+
+    /** Read-only audit log: the service's last-50 in-memory actions, newest first. Append-only — no clear/delete. */
+    fun refreshA11yAudit() {
+        val raw = BadshahAccessibilityService.instance?.lastActionsJson() ?: "[]"
+        val list = try {
+            val arr = JSONArray(raw)
+            (0 until arr.length()).mapNotNull { i ->
+                val o = arr.optJSONObject(i) ?: return@mapNotNull null
+                A11yAuditEntry(
+                    atMs = o.optLong("at", 0L),
+                    verb = o.optString("verb", ""),
+                    detail = ScreenTextRedaction.redact(o.optString("detail", "")),
+                    result = ScreenTextRedaction.redact(o.optString("result", "")),
+                )
+            }.reversed()
+        } catch (e: Exception) {
+            emptyList()
+        }
+        _a11yAudit.value = list
+    }
+
+    fun refreshA11ySkills() {
+        val store = SkillLearning.SkillStore(getApplication())
+        _a11ySkills.value = store.listIds().sorted().map { id ->
+            A11ySkillSummary(id, store.load(id).size, store.isApproved(id))
+        }
+    }
+
+    fun startSkillRecording(name: String, app: String) {
+        val clean = name.trim().take(60)
+            .replace(Regex("[^A-Za-z0-9 _-]"), "")
+            .replace(Regex("\\s+"), "_")
+        if (clean.isBlank()) {
+            msg.err("Give the skill a short name first.")
+            return
+        }
+        if (BadshahAccessibilityService.instance == null) {
+            msg.err("Accessibility Control is off — turn it on in Settings first, so the demonstration can be recorded.")
+            return
+        }
+        if (SkillLearningRecorder.current != null) {
+            msg.err("A skill recording is already running — stop it first.")
+            return
+        }
+        SkillLearningRecorder.start(app.trim().ifBlank { clean })
+        _recordingSkill.value = clean
+        msg.ok("Recording \"$clean\" — demonstrate it once in the other app, then tap Stop & save. Password typing is never stored.")
+    }
+
+    fun stopSkillRecording() {
+        val name = _recordingSkill.value
+        if (name == null || SkillLearningRecorder.current == null) {
+            msg.err("No skill recording is running.")
+            return
+        }
+        val json = SkillLearningRecorder.stop(getApplication())
+        val steps = try {
+            JSONObject(json).optInt("step_count", 0)
+        } catch (e: Exception) {
+            0
+        }
+        _recordingSkill.value = null
+        if (steps == 0) {
+            msg.err("Nothing was recorded — demonstrate the task once (tap, type or scroll in the other app) and then stop the recording.")
+            return
+        }
+        SkillLearning.SkillStore(getApplication()).saveJson(name, json)
+        refreshA11ySkills()
+        msg.ok("Saved skill \"$name\" — $steps steps, on this phone only.")
+    }
+
+    fun deleteSkill(name: String) {
+        SkillLearning.SkillStore(getApplication()).delete(name)
+        refreshA11ySkills()
+        msg.ok("Deleted skill \"$name\".")
+    }
+
+    /**
+     * Replay a saved skill from Settings. The confirm sheet gate is the
+     * SAME one the Live tools use: the blocking wait runs on
+     * Dispatchers.IO (never the main thread), and the service only gets
+     * approved="yes" after the user taps Confirm.
+     */
+    fun replaySkill(name: String) = viewModelScope.launch {
+        val outcome = withContext(Dispatchers.IO) {
+            val service = BadshahAccessibilityService.instance ?: return@withContext "off"
+            if (ScreenShareService.secureBlocked.value) return@withContext "secure"
+            val store = SkillLearning.SkillStore(getApplication())
+            val steps = store.load(name)
+            if (steps.isEmpty()) return@withContext "no-steps"
+            val detail = ScreenTextRedaction.redact(
+                steps.joinToString(" · ") { step ->
+                    when (step.verb) {
+                        "tap" -> "tap \"${step.anchor ?: ""}\""
+                        "type" -> "type into \"${step.anchor ?: ""}\""
+                        "scroll" -> "scroll"
+                        "back" -> "back"
+                        "home" -> "home"
+                        else -> step.verb
+                    }
+                },
+            ).take(300)
+            when (A11yConfirmGate.request(
+                getApplication(),
+                "skill-replay",
+                "Replay skill \"$name\"?",
+                "Replay \"$name\" — ${steps.size} step${if (steps.size == 1) "" else "s"}.",
+                detail,
+            )) {
+                GateDecision.CONFIRMED -> {
+                    val res = SkillLearning.replay(
+                        SkillLearning.SkillServiceDriver(service),
+                        store,
+                        name,
+                        "yes",
+                    )
+                    if (res.ok) "ok:${res.stepsDone}/${res.stepsTotal}"
+                    else "stopped:${res.stepsDone}/${res.stepsTotal}:${res.reason}"
+                }
+                GateDecision.CANCELLED -> "cancelled"
+                GateDecision.TIMED_OUT -> "timeout"
+                GateDecision.UNAVAILABLE -> "unavailable"
+                GateDecision.BUSY -> "busy"
+                GateDecision.SERVICE_OFF -> "off"
+                GateDecision.SECURE_BLOCKED -> "secure"
+            }
+        }
+        when {
+            outcome == "off" -> msg.err("Accessibility Control is off — turn it on in Settings first.")
+            outcome == "secure" -> msg.err("That screen is protected right now — try again when no lock screen or permission dialog is in front.")
+            outcome == "no-steps" -> msg.err("No saved skill called \"$name\" was found on this phone.")
+            outcome == "cancelled" -> msg.ok("Replay cancelled — nothing ran.")
+            outcome == "timeout" -> msg.err("You did not tap Confirm, so nothing ran.")
+            outcome == "unavailable" -> msg.err("The Confirm sheet could not be shown — open BADSHAH AI or allow \"Draw over other apps\", then try again.")
+            outcome == "busy" -> msg.err("Another confirmation is already waiting on screen — answer that one first.")
+            outcome.startsWith("ok:") -> {
+                refreshA11ySkills()
+                refreshA11yAudit()
+                msg.ok("Skill \"$name\" done — ${outcome.removePrefix("ok:")} steps.")
+            }
+            outcome.startsWith("stopped:") -> {
+                val rest = outcome.removePrefix("stopped:")
+                msg.err("Skill \"$name\" stopped after $rest.")
+            }
+            else -> msg.err("Replay did not run.")
+        }
+    }
+}
+
+/** One row of the on-device Accessibility audit log (read-only). */
+data class A11yAuditEntry(val atMs: Long, val verb: String, val detail: String, val result: String)
+
+/** One saved on-device skill: id + recorded step count + first-replay approval. */
+data class A11ySkillSummary(val id: String, val steps: Int, val approved: Boolean)
+
+private fun formatA11yTime(atMs: Long): String = try {
+    SimpleDateFormat("dd MMM HH:mm:ss", Locale.getDefault()).format(Date(atMs))
+} catch (e: Exception) {
+    ""
 }
 
 /** Real permission checks — no invented statuses. */
@@ -127,7 +320,11 @@ fun readPermissionStatus(ctx: Context): V9PermissionStatus {
 }
 
 @Composable
-fun DefaultAssistantScreenV9(onBack: () -> Unit, vm: DefaultAssistantViewModelV9 = viewModel()) {
+fun DefaultAssistantScreenV9(
+    onBack: () -> Unit,
+    vm: DefaultAssistantViewModelV9 = viewModel(),
+    onNavigate: (String) -> Unit = {},
+) {
     val ctx = LocalContext.current
     val master by vm.proactiveMaster.collectAsState()
     val proBattery by vm.proBattery.collectAsState()
@@ -136,6 +333,15 @@ fun DefaultAssistantScreenV9(onBack: () -> Unit, vm: DefaultAssistantViewModelV9
     val proSpecialDays by vm.proSpecialDays.collectAsState()
     val history by vm.history.collectAsState()
     val msg by vm.msg.msg.collectAsState()
+    // Accessibility port: audit log + saved skills, refreshed on entry.
+    val a11yAudit by vm.a11yAudit.collectAsState()
+    val a11ySkills by vm.a11ySkills.collectAsState()
+    val recordingSkill by vm.recordingSkill.collectAsState()
+    var skillName by remember { mutableStateOf("") }
+    var skillApp by remember { mutableStateOf("") }
+    LaunchedEffect(Unit) { vm.refreshA11y() }
+    // The native confirm sheet for skill replay from this screen.
+    A11yConfirmDialog()
 
     var orbOn by remember {
         // Persisted orb choice (Integration, Team A): MainActivity's cold
@@ -220,7 +426,7 @@ fun DefaultAssistantScreenV9(onBack: () -> Unit, vm: DefaultAssistantViewModelV9
                     Icons.Default.Assistant, "Set as Default Assistant",
                     if (status.isDefaultAssistant) "BADSHAH AI is your default assistant" else "Long-press home to talk to BADSHAH AI",
                 ) { V9StatusChip(if (status.isDefaultAssistant) "Set" else "Not set", status.isDefaultAssistant) }
-                V9RedButton(
+                V9BlueButton(
                     if (status.isDefaultAssistant) "Default assistant is set" else "Set as Default Assistant",
                     enabled = !status.isDefaultAssistant,
                     onClick = ::requestAssistantRole,
@@ -255,11 +461,146 @@ fun DefaultAssistantScreenV9(onBack: () -> Unit, vm: DefaultAssistantViewModelV9
                     "Without Accessibility, BADSHAH AI can still open other apps for you and still float over your screen — only working INSIDE other apps is lost: typing, tapping and reading their screens. " +
                         "Android never grants silent screen capture: every screen-watch session still asks you once with the system dialog.",
                 )
+                // Android 13+ restricted-settings note (gap in v8.0 AND
+                // v9.0 — port-list item 4): a sideloaded app's
+                // Accessibility switch is greyed out until the user
+                // allows restricted settings in App info.
+                V9NoteCard(
+                    "Android 13 or newer, sideloaded install: if the Accessibility switch is greyed out, first open App info → ⋮ menu → Allow restricted settings, then come back here and turn it on.",
+                    gold = true,
+                )
                 V9OutlineButton("Open Accessibility Settings") {
                     ctx.startActivity(
                         Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)
                             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
                     )
+                }
+                // v9.0.1 (§9.9): the permission and the feature sit next
+                // to each other — Accessibility on, then what it unlocks.
+                V9Row(
+                    Icons.Default.AutoAwesome, "Automation",
+                    "Tasks in WhatsApp, Facebook, YouTube, Chrome and every app — open the Automation screen",
+                ) { V9OutlineButton("Open") { onNavigate(V9Routes.AUTOMATION) } }
+                V9OutlineButton("Open App info (restricted settings)") {
+                    ctx.startActivity(
+                        Intent(
+                            Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                            Uri.parse("package:" + ctx.packageName),
+                        ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                    )
+                }
+            }
+        }
+        item {
+            // Accessibility port — LAST ACTIONS audit log.
+            // Read-only, append-only, on-device: the service keeps the
+            // last 50 mutating actions in memory; nothing is uploaded
+            // and there is no clear/delete here on purpose.
+            V9SectionLabel("ACCESSIBILITY — LAST ACTIONS")
+            V9Card {
+                V9Row(
+                    Icons.Default.History, "Last actions",
+                    if (status.accessibilityOn) "What Accessibility did on this phone" else "Turn Accessibility on to see actions here",
+                ) { V9OutlineButton("Refresh") { vm.refreshA11yAudit() } }
+                if (a11yAudit.isEmpty()) {
+                    Text(
+                        "No actions yet — form fills, submits and sends will appear here, newest first. The log lives only in memory on this phone and is never uploaded.",
+                        color = V9Mut, fontSize = 13.sp,
+                    )
+                } else {
+                    a11yAudit.forEach { a ->
+                        Column(Modifier.fillMaxWidth()) {
+                            Text(a.verb, color = V9Ink, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
+                            Text(
+                                "${formatA11yTime(a.atMs)} — ${a.result}${if (a.detail.isNotBlank()) " — ${a.detail}" else ""}",
+                                color = V9Mut, fontSize = 13.sp,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+        item {
+            // Accessibility port — SKILLS (App Seekhna).
+            // Record a task once by demonstration, replay it later.
+            // Steps stay on-device; replay asks for a Confirm tap every
+            // time (first replay included — the stored "approved" flag
+            // never skips the sheet).
+            V9SectionLabel("ACCESSIBILITY — SKILLS (APP SEEKHNA)")
+            V9Card {
+                if (recordingSkill != null) {
+                    V9Row(
+                        Icons.Default.History, "Recording \"${recordingSkill}\"",
+                        "Demonstrate the task once in the other app, then tap Stop & save",
+                    )
+                    V9BlueButton("Stop & save skill") { vm.stopSkillRecording() }
+                } else {
+                    OutlinedTextField(
+                        value = skillName,
+                        onValueChange = { skillName = it },
+                        label = { Text("Skill name, e.g. open_jazzcash_balance") },
+                        modifier = Modifier.fillMaxWidth(),
+                        singleLine = true,
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = V9Blue,
+                            unfocusedBorderColor = V9Line2,
+                            focusedLabelColor = V9Mut,
+                            unfocusedLabelColor = V9Mut,
+                            cursorColor = V9Blue,
+                            focusedTextColor = V9Ink,
+                            unfocusedTextColor = V9Ink,
+                        ),
+                    )
+                    OutlinedTextField(
+                        value = skillApp,
+                        onValueChange = { skillApp = it },
+                        label = { Text("App, e.g. JazzCash (optional)") },
+                        modifier = Modifier.fillMaxWidth(),
+                        singleLine = true,
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = V9Blue,
+                            unfocusedBorderColor = V9Line2,
+                            focusedLabelColor = V9Mut,
+                            unfocusedLabelColor = V9Mut,
+                            cursorColor = V9Blue,
+                            focusedTextColor = V9Ink,
+                            unfocusedTextColor = V9Ink,
+                        ),
+                    )
+                    V9BlueButton(
+                        "Start recording",
+                        enabled = skillName.isNotBlank() && status.accessibilityOn,
+                        onClick = { vm.startSkillRecording(skillName, skillApp) },
+                    )
+                    if (!status.accessibilityOn) {
+                        Text(
+                            "Turn Accessibility on above before recording — the demonstration is watched through the Accessibility service.",
+                            color = V9Mut, fontSize = 13.sp,
+                        )
+                    }
+                }
+                if (a11ySkills.isEmpty()) {
+                    Text(
+                        "No skills saved yet. A skill records taps, typing and scrolling — never passwords — and stays on this phone only.",
+                        color = V9Mut, fontSize = 13.sp,
+                    )
+                } else {
+                    a11ySkills.forEach { s ->
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text(s.id, color = V9Ink, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
+                                Text(
+                                    "${s.steps} step${if (s.steps == 1) "" else "s"}${if (s.approved) " — approved before" else ""}",
+                                    color = V9Mut, fontSize = 13.sp,
+                                )
+                            }
+                            V9OutlineButton("Replay") { vm.replaySkill(s.id) }
+                            V9OutlineButton("Delete") { vm.deleteSkill(s.id) }
+                        }
+                    }
+                }
+                msg?.let {
+                    Text(it.second, color = if (it.first) V9Green else V9Amber, fontSize = 13.sp)
                 }
             }
         }

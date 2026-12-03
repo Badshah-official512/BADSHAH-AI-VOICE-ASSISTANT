@@ -291,7 +291,12 @@ object ScreenTextRedaction {
         return low.contains("password") || low.contains("passcode") ||
             low.contains("otp") || low.contains("one-time") ||
             low.contains("card number") || low.contains("cvv") ||
-            low.contains("card pin") || low.contains("account number")
+            low.contains("card pin") || low.contains("account number") ||
+            // F6 (QA fix — the ONE shared-code change in this pass): a
+            // bare "PIN" label is sensitive too. Word-boundary match, so
+            // "shipping" / "shopping" / "mapping" do NOT match — only a
+            // standalone PIN word ("PIN", "Enter PIN", "PIN code").
+            Regex("\\bpin\\b").containsMatchIn(low)
     }
 
     /** Replaces secret shapes with "[hidden]" — never the real value. */

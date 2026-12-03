@@ -135,13 +135,15 @@ class LiveProtocolTest {
     }
 
     @Test
-    fun setupDeclaresEighteenTools() {
+    fun setupDeclaresTwentySevenTools() {
         val setup = obj(map(LiveProtocol.buildSetup("Charon", "x", null))["setup"])
         val tools = list(setup["tools"])
         assertEquals(1, tools.size)
         val decls = list(obj(tools[0])["functionDeclarations"])
         // Team F (v9.0): 17 v8.0 tools + change_voice (18th).
-        assertEquals(18, decls.size)
+        // Accessibility port: + 8 port tools = 26.
+        // Automation System (v9.0.1): + automate = 27.
+        assertEquals(27, decls.size)
         val names = decls.map { str(obj(it)["name"]) }
         assertEquals(LiveTools.NAMES, names)
     }
@@ -348,8 +350,15 @@ class LiveProtocolTest {
     @Test
     fun toolsAreExactlyTheV8SetPlusChangeVoice() {
         // Team F (v9.0): 17 v8.0 tools + change_voice (18th, client-handled).
-        assertEquals(18, LiveTools.NAMES.size)
+        // Accessibility port: + 8 port tools (host-handled) = 26.
+        // Automation System (v9.0.1): + automate (host-handled) = 27.
+        assertEquals(27, LiveTools.NAMES.size)
         assertEquals(17, LiveTools.V8_NAMES.size)
+        assertEquals(8, LiveTools.V9_A11Y_NAMES.size)
+        assertEquals(1, LiveTools.V9_AUTOMATION_NAMES.size)
+        assertEquals("automate", LiveTools.AUTOMATE)
+        assertTrue(LiveTools.isKnown("automate"))
+        assertFalse(LiveTools.isClientHandled("automate"))
         assertTrue(LiveTools.isKnown("whatsapp_by_name"))
         assertTrue(LiveTools.isKnown("end_call"))
         assertTrue(LiveTools.isKnown("agent_task"))
@@ -358,6 +367,11 @@ class LiveProtocolTest {
         assertTrue(LiveTools.isChangeVoice("change_voice"))
         assertTrue(LiveTools.isClientHandled("change_voice"))
         assertFalse(LiveTools.isClientHandled("end_call"))
+        // Accessibility-port tools are known, host-handled (never client-handled).
+        for (a11y in LiveTools.V9_A11Y_NAMES) {
+            assertTrue("port tool not known: $a11y", LiveTools.isKnown(a11y))
+            assertFalse("port tool must be host-handled: $a11y", LiveTools.isClientHandled(a11y))
+        }
         assertTrue(LiveTools.isEndCall("end_call"))
         assertFalse(LiveTools.isEndCall("open_app"))
         // RANI-only tools must NOT be declared for BADSHAH.
@@ -375,13 +389,32 @@ class LiveProtocolTest {
         val decls = LiveTools.declarations()
         assertEquals(1, decls.size)
         val fns = list(obj(decls[0])["functionDeclarations"])
-        assertEquals(18, fns.size)
+        assertEquals(27, fns.size)
         for (fn in fns) {
             val d = obj(fn)
             assertTrue(str(d["name"]).isNotEmpty())
             assertTrue(str(d["description"]).isNotEmpty())
             assertEquals("OBJECT", str(obj(d["parameters"])["type"]))
+            // No tool may declare a `confirmed` parameter: the Confirm
+            // tap is the only source of "yes" (gate contract).
+            val props = obj(obj(d["parameters"])["properties"])
+            assertFalse("tool declares a confirmed parameter: ${str(d["name"])}", props.containsKey("confirmed"))
         }
+        // The automate declaration: app + action required, all params
+        // present, no `confirmed` parameter.
+        val auto = obj(fns.first { str(obj(it)["name"]) == "automate" })
+        val autoProps = obj(obj(auto["parameters"])["properties"])
+        for (param in listOf("app", "action", "contact", "message", "text", "query", "skill_name")) {
+            assertTrue("automate is missing param: $param", autoProps.containsKey(param))
+        }
+        assertFalse(autoProps.containsKey("confirmed"))
+        val autoRequired = list(obj(auto["parameters"])["required"]).map { it.toString() }
+        assertEquals(listOf("app", "action"), autoRequired)
+        val appEnum = list(obj(autoProps["app"])["enum"]).map { it.toString() }
+        assertEquals(
+            listOf("whatsapp", "whatsapp_business", "facebook", "youtube", "instagram", "tiktok", "messenger", "telegram", "chrome"),
+            appEnum,
+        )
         assertEquals("ok", LiveTools.resultOk()["result"])
         assertEquals("hello", LiveTools.resultText("hello")["result"])
     }

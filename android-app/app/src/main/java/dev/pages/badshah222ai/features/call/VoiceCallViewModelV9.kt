@@ -21,6 +21,7 @@ import dev.pages.badshah222ai.data.voice.live.LiveCallbacks
 import dev.pages.badshah222ai.data.voice.live.LiveState
 import dev.pages.badshah222ai.data.voice.live.LiveTools
 import dev.pages.badshah222ai.data.voice.live.NativeLiveClient
+import dev.pages.badshah222ai.domain.Feeling
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -101,6 +102,17 @@ class VoiceCallViewModelV9(app: Application) : AndroidViewModel(app) {
     val callSeconds = MutableStateFlow(0L)
     val inCall = MutableStateFlow(false)
     val micLevel = MutableStateFlow(0f)
+
+    /** Live 100-feeling feed (QA-FIX F10): the client's [NativeLiveClient.currentFeeling],
+     * picked per turn end; the call screen reads it for the orb's colour +
+     * pulse. Warm (Feelings.DEFAULT) before the first turn. */
+    val currentFeeling: StateFlow<Feeling> = client.currentFeeling
+
+    /** Real low-power source (QA-FIX F13, spec §3.4): the same
+     * SecureStore.lowPower the floating orb reads. Plain getter, like
+     * HomeViewModel.lowPower — a Settings change is picked up on the next
+     * composition; it does not push a recomposition by itself. */
+    val lowPower: Boolean get() = container.store.lowPower
 
     /** In-call Awareness camera (APK-DESIGN §5.1): default OFF, front/rear switch. */
     val cameraOn = MutableStateFlow(false)
@@ -284,6 +296,12 @@ class VoiceCallViewModelV9(app: Application) : AndroidViewModel(app) {
             // takes the instruction as given and does not append these.
             "\n\n" + BadshahLivePrompt.voiceChangeSection() +
             "\n\n" + BadshahLivePrompt.feelingsSection() +
+            // Accessibility port: form-fill / submit / send +
+            // audit log + skill tools, and the Confirm-sheet rule.
+            "\n\n" + BadshahLivePrompt.a11yConfirmSection() +
+            // Automation System (v9.0.1): tasks in other apps via the
+            // `automate` tool, gated by the same Confirm sheet.
+            "\n\n" + BadshahLivePrompt.automateSection() +
             if (recall.isNotBlank()) "\n\n[Memory — what you know about the Boss]\n$recall" else ""
         client.start(key, container.store.liveVoiceName, instruction, callbacks)
         maybeBossCheck()

@@ -69,16 +69,20 @@ import androidx.core.content.ContextCompat
 import dev.pages.badshah222ai.R
 import dev.pages.badshah222ai.core.EnginePrefs
 import dev.pages.badshah222ai.domain.ChatMessage
+import dev.pages.badshah222ai.domain.Feelings
 import dev.pages.badshah222ai.features.home.HomeViewModel
 import dev.pages.badshah222ai.features.settings.V9Prefs
 import dev.pages.badshah222ai.features.v9.AskBadshahPill
 import dev.pages.badshah222ai.features.v9.V9
 import dev.pages.badshah222ai.features.v9.V9BottomNav
 import dev.pages.badshah222ai.features.v9.V9ErrorCard
-import dev.pages.badshah222ai.features.v9.V9OrbState
-import dev.pages.badshah222ai.features.v9.V9RedOrb
+import dev.pages.badshah222ai.ui.motion.agFloat
+import dev.pages.badshah222ai.ui.motion.agLift
+import dev.pages.badshah222ai.ui.motion.agOrbFloat
 import dev.pages.badshah222ai.features.v9.V9Routes
 import dev.pages.badshah222ai.ui.character.CharState
+import dev.pages.badshah222ai.ui.orb.VoiceOrb
+import dev.pages.badshah222ai.ui.overlay.OrbEmotions
 
 /**
  * A1 — AI Chat (app home). APK-DESIGN §3 A1.
@@ -111,6 +115,13 @@ fun ChatScreenV9(home: HomeViewModel, onNavigate: (String) -> Unit, onVoice: () 
     val clipboard = LocalClipboardManager.current
     val state by home.charState.collectAsState()
     val level by home.micLevel.collectAsState()
+    // QA-FIX F10: the orb takes the live chat emotion (HomeViewModel.emotion
+    // — updated on every send and every live turn). Emotion ids map onto
+    // the 100-feeling table by id; an id with no 100-feeling entry falls
+    // back to warm via Feelings.fromId (never invented). styleFor gives
+    // colour + energy + pulseMs together.
+    val emotion by home.emotion.collectAsState()
+    val chatOrbStyle = OrbEmotions.styleFor(Feelings.fromId(emotion.id))
     val messages by home.messages.collectAsState()
     val error by home.error.collectAsState()
     val partial by home.partial.collectAsState()
@@ -128,7 +139,7 @@ fun ChatScreenV9(home: HomeViewModel, onNavigate: (String) -> Unit, onVoice: () 
     }
 
     Column(
-        Modifier.fillMaxSize().background(V9.Bg0).statusBarsPadding().navigationBarsPadding().imePadding(),
+        Modifier.fillMaxSize().background(V9.BgGradient).statusBarsPadding().navigationBarsPadding().imePadding(),
     ) {
         // Top bar: ribbon-B avatar (Face Lock — BADSHAH's portrait), name, online dot, call button.
         Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -147,7 +158,7 @@ fun ChatScreenV9(home: HomeViewModel, onNavigate: (String) -> Unit, onVoice: () 
                 }
             }
             IconButton({ home.newChat() }) { Icon(Icons.Default.Add, "New chat", tint = V9.Ink) }
-            IconButton(onVoice) { Icon(Icons.Default.Call, "Voice call", tint = V9.Red2) }
+            IconButton(onVoice) { Icon(Icons.Default.Call, "Voice call", tint = V9.Blue) }
         }
 
         error?.let { e ->
@@ -166,14 +177,20 @@ fun ChatScreenV9(home: HomeViewModel, onNavigate: (String) -> Unit, onVoice: () 
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
-                        V9RedOrb(
-                            when (state) {
-                                CharState.Listening -> V9OrbState.Listening
-                                CharState.Speaking -> V9OrbState.Speaking
-                                CharState.Thinking, CharState.Working -> V9OrbState.Thinking
-                                else -> V9OrbState.Idle
-                            },
-                            level, Modifier.size(120.dp),
+                        // Wave 2 (2026-12-03): Earth globe. V9RedOrb (the
+                        // second red sphere) is deleted; the state here is
+                        // already a CharState, so no mapping is needed.
+                        // Float lives on the orb (agOrbFloat ±4dp, 3.0s),
+                        // as V9RedOrb did internally. lowPower from the
+                        // HomeViewModel, as the old ChatScreen did.
+                        // QA-FIX F10: feeling style from the live chat
+                        // emotion (chatOrbStyle above — colour + energy +
+                        // pulseMs), not the ember defaults.
+                        VoiceOrb(
+                            state, level, home.lowPower, Modifier.size(120.dp).agOrbFloat(),
+                            pulseMs = chatOrbStyle.pulseMs,
+                            feelingColor = chatOrbStyle.color,
+                            energy = chatOrbStyle.energy,
                         )
                         // Greeting bubble with crown.
                         Row(
@@ -204,7 +221,7 @@ fun ChatScreenV9(home: HomeViewModel, onNavigate: (String) -> Unit, onVoice: () 
             items(messages.takeLast(60)) { m -> V9MessageBubble(m, home, clipboard, fontScale) }
             if (partial.isNotBlank()) {
                 item {
-                    Text("You: $partial", color = V9.Red2, style = MaterialTheme.typography.bodyMedium, fontSize = (16 * fontScale).sp, modifier = Modifier.padding(start = 4.dp))
+                    Text("You: $partial", color = V9.Blue, style = MaterialTheme.typography.bodyMedium, fontSize = (16 * fontScale).sp, modifier = Modifier.padding(start = 4.dp))
                 }
             }
             if (state == CharState.Thinking || state == CharState.Working) {
@@ -225,7 +242,7 @@ fun ChatScreenV9(home: HomeViewModel, onNavigate: (String) -> Unit, onVoice: () 
                     .padding(horizontal = 12.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(Icons.Default.Visibility, null, tint = V9.Red2, modifier = Modifier.size(16.dp))
+                Icon(Icons.Default.Visibility, null, tint = V9.Blue, modifier = Modifier.size(16.dp))
                 Text(
                     " Let me look at your screen", color = V9.Mut,
                     style = MaterialTheme.typography.bodySmall,
@@ -234,8 +251,16 @@ fun ChatScreenV9(home: HomeViewModel, onNavigate: (String) -> Unit, onVoice: () 
             }
         }
 
-        // "Ask BADSHAH AI" pill — kept exactly as approved.
-        Box(Modifier.fillMaxWidth().padding(vertical = 6.dp), contentAlignment = Alignment.Center) {
+        // "Ask BADSHAH AI" pill — Boss order 2026-12-03: pill recoloured
+        // red → blue (see V9Theme.AskBadshahPill); layout/size/text untouched.
+        // Antigravity (AG-A2/P4): slow bob ±4dp, 3.0s on first
+        // open only; lift-on-touch −4dp always.
+        Box(
+            Modifier.fillMaxWidth().padding(vertical = 6.dp)
+                .agFloat(if (messages.isEmpty()) 4f else 0f)
+                .agLift(),
+            contentAlignment = Alignment.Center,
+        ) {
             AskBadshahPill(
                 level = level,
                 onMic = { if (state == CharState.Listening) home.stopListening() else mic() },
@@ -262,18 +287,18 @@ fun ChatScreenV9(home: HomeViewModel, onNavigate: (String) -> Unit, onVoice: () 
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedContainerColor = V9.Panel, unfocusedContainerColor = V9.Panel,
                     focusedBorderColor = V9.Line2, unfocusedBorderColor = V9.Line,
-                    focusedTextColor = V9.Ink, unfocusedTextColor = V9.Ink, cursorColor = V9.Red2,
+                    focusedTextColor = V9.Ink, unfocusedTextColor = V9.Ink, cursorColor = V9.Blue,
                 ),
             )
             IconButton({ if (state == CharState.Listening) home.stopListening() else mic() }) {
                 Icon(
                     if (state == CharState.Listening) Icons.Default.Stop else Icons.Default.Mic,
-                    "Voice input", tint = if (state == CharState.Listening) V9.Green else V9.Red2,
+                    "Voice input", tint = if (state == CharState.Listening) V9.Green else V9.Blue,
                 )
             }
             FilledIconButton(
                 { if (text.isNotBlank()) { home.send(text); text = "" } },
-                colors = IconButtonDefaults.filledIconButtonColors(containerColor = V9.Red, contentColor = Color.White),
+                colors = IconButtonDefaults.filledIconButtonColors(containerColor = V9.Blue, contentColor = Color.White),
             ) { Icon(Icons.Default.Send, "Send") }
         }
         if (composerFocused) {
@@ -300,12 +325,17 @@ private fun V9MessageBubble(m: ChatMessage, vm: HomeViewModel, clipboard: androi
                 contentScale = ContentScale.Crop,
             )
         }
-        Column(horizontalAlignment = if (mine) Alignment.End else Alignment.Start) {
+        // Wave 2 (A5): the bubble Column is 85% of the row width, so on a
+        // <=340dp phone the AI bubble + 26dp avatar (32dp with its 6dp
+        // end padding) can no longer exceed the content width — the old
+        // widthIn(max = 300.dp) alone gave 300 + 32 = 332dp. The 300dp cap
+        // stays on the bubble itself so wide screens keep a readable line.
+        Column(Modifier.fillMaxWidth(0.85f), horizontalAlignment = if (mine) Alignment.End else Alignment.Start) {
             Box(
                 Modifier.widthIn(max = 300.dp)
                     .then(
                         if (mine) Modifier.background(
-                            Brush.horizontalGradient(listOf(V9.RedDeep, V9.Red)),
+                            Brush.horizontalGradient(listOf(V9.BlueDeep, V9.Blue)),
                             RoundedCornerShape(
                                 topStart = 18.dp, topEnd = 18.dp,
                                 bottomStart = if (mine) 18.dp else 4.dp, bottomEnd = if (mine) 4.dp else 18.dp,
@@ -322,7 +352,10 @@ private fun V9MessageBubble(m: ChatMessage, vm: HomeViewModel, clipboard: androi
             ) { Text(m.content, style = MaterialTheme.typography.bodyMedium, fontSize = (16 * fontScale).sp, color = Color.White) }
             if (!mine) {
                 Row {
-                    IconButton({ clipboard.setText(AnnotatedString(m.content)) }, Modifier.size(32.dp)) {
+                    // Wave 2 touch target: was 32dp, raised to the 44dp
+                    // minimum (icon stays 16dp; Material 3 already enforces
+                    // a 48dp hit area, this raises the visible button too).
+                    IconButton({ clipboard.setText(AnnotatedString(m.content)) }, Modifier.size(44.dp)) {
                         Icon(Icons.Default.ContentCopy, "Copy", Modifier.size(16.dp), tint = V9.Mut)
                     }
                 }

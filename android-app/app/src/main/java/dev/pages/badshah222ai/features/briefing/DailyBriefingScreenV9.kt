@@ -44,12 +44,14 @@ import dev.pages.badshah222ai.features.v9.V9
 import dev.pages.badshah222ai.features.v9.V9BottomNav
 import dev.pages.badshah222ai.features.v9.V9Card
 import dev.pages.badshah222ai.features.v9.V9EmptyState
-import dev.pages.badshah222ai.features.v9.V9OrbState
 import dev.pages.badshah222ai.features.v9.V9PrimaryButton
-import dev.pages.badshah222ai.features.v9.V9RedOrb
 import dev.pages.badshah222ai.features.v9.V9Routes
 import dev.pages.badshah222ai.features.v9.V9SectionTitle
 import dev.pages.badshah222ai.features.v9.V9TopBar
+import dev.pages.badshah222ai.ui.character.CharState
+import dev.pages.badshah222ai.ui.motion.agFloat
+import dev.pages.badshah222ai.ui.motion.agOrbFloat
+import dev.pages.badshah222ai.ui.orb.VoiceOrb
 
 /**
  * A11 — Daily Briefing. APK-DESIGN §3 A11.
@@ -71,7 +73,7 @@ fun DailyBriefingScreenV9(onNavigate: (String) -> Unit, onBack: () -> Unit) {
     val speaking by vm.speaking.collectAsState()
     var newItem by remember { mutableStateOf("") }
 
-    Column(Modifier.fillMaxSize().background(V9.Bg0).statusBarsPadding().navigationBarsPadding()) {
+    Column(Modifier.fillMaxSize().background(V9.BgGradient).statusBarsPadding().navigationBarsPadding()) {
         V9TopBar(greeting, onBack)
         LazyColumn(
             Modifier.weight(1f).padding(horizontal = 12.dp),
@@ -85,7 +87,18 @@ fun DailyBriefingScreenV9(onNavigate: (String) -> Unit, onBack: () -> Unit) {
                 // Date + weather card (orb glow).
                 V9Card {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        V9RedOrb(V9OrbState.Idle, 0.2f, Modifier.size(64.dp))
+                        // Wave 2 (2026-12-03): Earth globe replaces the red
+                        // V9RedOrb (deleted); lowPower=false as before — no
+                        // low-power source on this screen.
+                        // QA-FIX F10: no feeling source exists on this
+                        // screen — no emotion/feeling state in this screen
+                        // or its ViewModel (the briefing has no live
+                        // conversation to read a feeling from) — so the
+                        // orb keeps the default ember look (pulseMs
+                        // 2200 ms, energy 0.5). No feeling is invented
+                        // here; wire one if a feeling feed is ever added
+                        // to this flow.
+                        VoiceOrb(CharState.Idle, 0.2f, false, Modifier.size(64.dp).agOrbFloat())
                         Column(Modifier.weight(1f).padding(start = 12.dp)) {
                             Text("Swabi, Pakistan", color = V9.Ink, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
                             val tempC = weather.tempC
@@ -96,7 +109,9 @@ fun DailyBriefingScreenV9(onNavigate: (String) -> Unit, onBack: () -> Unit) {
                             }
                             weather.error?.let { Text(it, color = V9.Amber, style = MaterialTheme.typography.bodySmall) }
                         }
-                        Icon(Icons.Default.WbSunny, "Weather", tint = V9.Gold, modifier = Modifier.size(28.dp))
+                        // Antigravity (AG-A10): weather float standardised
+                        // to §5 — ±6dp, 3.0s (was an ad-hoc 3s float).
+                        Icon(Icons.Default.WbSunny, "Weather", tint = V9.Gold, modifier = Modifier.size(28.dp).agFloat(6f))
                     }
                 }
             }
@@ -107,7 +122,7 @@ fun DailyBriefingScreenV9(onNavigate: (String) -> Unit, onBack: () -> Unit) {
                 itemsIndexed(today) { index, itemText ->
                     V9Card {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Default.CheckCircle, null, tint = V9.Red2)
+                            Icon(Icons.Default.CheckCircle, null, tint = V9.Blue)
                             Text(itemText, Modifier.weight(1f).padding(start = 10.dp), color = V9.Ink, style = MaterialTheme.typography.bodyMedium)
                             IconButton({ vm.removeToday(index) }) { Icon(Icons.Default.Delete, "Remove", tint = V9.Red) }
                         }
@@ -123,11 +138,11 @@ fun DailyBriefingScreenV9(onNavigate: (String) -> Unit, onBack: () -> Unit) {
                         colors = OutlinedTextFieldDefaults.colors(
                             focusedContainerColor = V9.Panel, unfocusedContainerColor = V9.Panel,
                             focusedBorderColor = V9.Line2, unfocusedBorderColor = V9.Line,
-                            focusedTextColor = V9.Ink, unfocusedTextColor = V9.Ink, cursorColor = V9.Red2,
+                            focusedTextColor = V9.Ink, unfocusedTextColor = V9.Ink, cursorColor = V9.Blue,
                         ),
                     )
                     IconButton({ if (newItem.isNotBlank()) { vm.addToday(newItem); newItem = "" } }) {
-                        Icon(Icons.Default.Add, "Add", tint = V9.Red2)
+                        Icon(Icons.Default.Add, "Add", tint = V9.Blue)
                     }
                 }
             }
@@ -146,9 +161,10 @@ fun DailyBriefingScreenV9(onNavigate: (String) -> Unit, onBack: () -> Unit) {
             }
             item { V9SectionTitle("One good thought") }
             item {
-                // Gold quote card.
+                // Gold quote card — Antigravity (AG-A10): gentle bob ±4dp, 3.0s.
                 Column(
                     Modifier.fillMaxWidth()
+                        .agFloat(4f)
                         .clip(RoundedCornerShape(16.dp))
                         .background(V9.Gold.copy(alpha = 0.12f))
                         .padding(16.dp),
@@ -170,7 +186,7 @@ fun DailyBriefingScreenV9(onNavigate: (String) -> Unit, onBack: () -> Unit) {
                 ) {
                     Icon(
                         if (speaking) Icons.Default.Stop else Icons.Default.VolumeUp,
-                        null, tint = V9.Red2, modifier = Modifier.size(18.dp),
+                        null, tint = V9.Blue, modifier = Modifier.size(18.dp),
                     )
                     Text(
                         if (speaking) " Reading the briefing aloud…" else " Reads the whole briefing aloud",

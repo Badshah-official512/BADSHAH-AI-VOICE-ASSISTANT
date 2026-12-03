@@ -7,10 +7,13 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
@@ -57,16 +60,27 @@ fun V9LockScreen(method: String, onUnlocked: () -> Unit, onSignOut: () -> Unit) 
     var pin by remember { mutableStateOf("") }
     var error by remember { mutableStateOf<String?>(null) }
 
+    // Wave 2 (A3): verticalScroll + imePadding, same as AuthScreen
+    // (AuthScreen.kt:240-243). Without them the PIN field / Unlock button
+    // could sit under the keyboard on short phones. The scroll lives on an
+    // INNER Column so the outer Column keeps Arrangement.Center — putting
+    // verticalScroll on the outer Column would give it infinite height
+    // constraints and lose the vertical centring on tall phones.
     Column(
         Modifier
             .fillMaxSize()
-            .background(V9Bg0)
+            .background(V9BgGradient)
             .statusBarsPadding()
             .navigationBarsPadding()
-            .padding(horizontal = 24.dp),
+            .imePadding()
+            .padding(horizontal = 24.dp, vertical = 16.dp),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
+        Column(
+            Modifier.verticalScroll(rememberScrollState()),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
         Text("BADSHAH AI", color = V9Ink, fontFamily = V9DisplayFamily, fontWeight = FontWeight.ExtraBold, fontSize = 28.sp)
         Text(
             "Locked — unlock to continue",
@@ -87,17 +101,17 @@ fun V9LockScreen(method: String, onUnlocked: () -> Unit, onSignOut: () -> Unit) 
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedContainerColor = V9Panel, unfocusedContainerColor = V9Panel,
                         focusedBorderColor = V9Line2, unfocusedBorderColor = V9Line,
-                        focusedTextColor = V9Ink, unfocusedTextColor = V9Ink, cursorColor = V9Red2,
+                        focusedTextColor = V9Ink, unfocusedTextColor = V9Ink, cursorColor = V9Blue,
                     ),
                 )
                 Spacer(Modifier.height(12.dp))
-                V9RedButton("Unlock") {
+                V9BlueButton("Unlock") {
                     if (AppLock.verifyPin(store, pin)) onUnlocked()
                     else error = "Wrong PIN — try again."
                 }
             }
             "fingerprint" -> {
-                V9RedButton("Unlock with fingerprint") {
+                V9BlueButton("Unlock with fingerprint") {
                     val activity = ctx as? FragmentActivity
                     if (activity == null) {
                         error = "Fingerprint unlock needs the app activity — try the PIN instead."
@@ -120,5 +134,6 @@ fun V9LockScreen(method: String, onUnlocked: () -> Unit, onSignOut: () -> Unit) 
         }
         Spacer(Modifier.height(20.dp))
         V9OutlineButton("Sign out") { onSignOut() }
+        }
     }
 }

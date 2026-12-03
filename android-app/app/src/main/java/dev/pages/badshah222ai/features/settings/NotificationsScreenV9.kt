@@ -152,7 +152,7 @@ fun NotificationsScreenV9(onBack: () -> Unit, vm: NotificationsViewModelV9 = vie
             confirmButton = {
                 TextButton({
                     vm.setQuietStart(state.hour, state.minute); pickStart = false
-                }) { Text("Save", color = V9Red2, fontWeight = FontWeight.Bold) }
+                }) { Text("Save", color = V9Blue, fontWeight = FontWeight.Bold) }
             },
             dismissButton = { TextButton({ pickStart = false }) { Text("Cancel", color = V9Mut) } },
             containerColor = V9Panel,
@@ -168,7 +168,7 @@ fun NotificationsScreenV9(onBack: () -> Unit, vm: NotificationsViewModelV9 = vie
             confirmButton = {
                 TextButton({
                     vm.setQuietEnd(state.hour, state.minute); pickEnd = false
-                }) { Text("Save", color = V9Red2, fontWeight = FontWeight.Bold) }
+                }) { Text("Save", color = V9Blue, fontWeight = FontWeight.Bold) }
             },
             dismissButton = { TextButton({ pickEnd = false }) { Text("Cancel", color = V9Mut) } },
             containerColor = V9Panel,
@@ -207,7 +207,7 @@ fun NotificationsScreenV9(onBack: () -> Unit, vm: NotificationsViewModelV9 = vie
         }
         item {
             V9Card {
-                V9RedButton("Test notification") { vm.testNotification(ctx) }
+                V9BlueButton("Test notification") { vm.testNotification(ctx) }
                 msg?.let {
                     Text(it.second, color = if (it.first) V9Green else V9Amber, fontSize = 13.sp)
                     if (!it.first) {
@@ -218,7 +218,7 @@ fun NotificationsScreenV9(onBack: () -> Unit, vm: NotificationsViewModelV9 = vie
                                         .setData(Uri.parse("package:" + ctx.packageName))
                                         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
                                 )
-                            }) { Text("Open system Settings", color = V9Red2, fontWeight = FontWeight.Bold) }
+                            }) { Text("Open system Settings", color = V9Blue, fontWeight = FontWeight.Bold) }
                         }
                     }
                 }

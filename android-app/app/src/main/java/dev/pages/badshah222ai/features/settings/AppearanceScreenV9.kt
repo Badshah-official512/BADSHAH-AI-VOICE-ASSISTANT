@@ -13,12 +13,10 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Circle
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.Palette
+import androidx.compose.material.icons.filled.DarkMode
+import androidx.compose.material.icons.filled.LightMode
+import androidx.compose.material.icons.filled.Public
 import androidx.compose.material3.Icon
-import androidx.compose.material3.RadioButton
-import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
@@ -28,6 +26,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -35,11 +34,14 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.pages.badshah222ai.R
+import dev.pages.badshah222ai.ui.motion.agFloatSmall
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
-// A15 — Settings: Appearance & Theme (APK-DESIGN §3).
-// Dark Premium is the ONLY theme — no light mode, no invented themes.
+// A15 — Settings: Appearance & Theme (DESIGN-SYSTEM-V2 §8).
+// Light neomorphic is the DEFAULT theme; dark mode (§1.2) is the toggle
+// option — the pin's top-right crescent toggle, here as a switch. Dark values
+// are DERIVED, not pin-measured (O-1: Boss confirms against one dark mock).
 // Font size: NEW v9 mechanism (V9Prefs.fontScale, 0.85–1.30). The v8.0 code
 // on disk has NO font-size setting to reuse — this is the mechanism, and
 // chat/call screens apply V9Prefs.fontScale (wired in the integration pass
@@ -51,43 +53,43 @@ const val ROUTE_A15_APPEARANCE = "a15_appearance"
 class AppearanceViewModelV9(app: Application) : V9SettingsViewModel(app) {
     private val _fontScale = MutableStateFlow(prefs.fontScale)
     val fontScale: StateFlow<Float> = _fontScale
-    private val _chatBg = MutableStateFlow(prefs.chatBackground)
-    val chatBackground: StateFlow<String> = _chatBg
-    private val _orbStyle = MutableStateFlow(prefs.orbStyle)
-    val orbStyle: StateFlow<String> = _orbStyle
+    private val _darkMode = MutableStateFlow(prefs.darkMode)
+    val darkMode: StateFlow<Boolean> = _darkMode
+
+    fun setDarkMode(v: Boolean) {
+        prefs.darkMode = v
+        _darkMode.value = prefs.darkMode
+    }
 
     fun setFontScale(v: Float) {
         prefs.fontScale = v
         _fontScale.value = prefs.fontScale
     }
-
-    fun setChatBackground(v: String) {
-        prefs.chatBackground = v
-        _chatBg.value = v
-    }
-
-    fun setOrbStyle(v: String) {
-        prefs.orbStyle = v
-        _orbStyle.value = v
-    }
+    // Wave 2 (2026-12-03): NO chat-background / orb-style state here any
+    // more. Both pickers were dead controls — prefs.chatBackground and
+    // prefs.orbStyle were written here but read nowhere, so tapping an
+    // option changed nothing on screen. The stored prefs stay in
+    // V9SettingsPrefs (Data Controls exports them) until a build wires
+    // them for real; the sections below state the fixed v9.0 reality.
 }
 
 @Composable
 fun AppearanceScreenV9(onBack: () -> Unit, vm: AppearanceViewModelV9 = viewModel()) {
     val scale by vm.fontScale.collectAsState()
-    val chatBg by vm.chatBackground.collectAsState()
-    val orb by vm.orbStyle.collectAsState()
+    val darkMode by vm.darkMode.collectAsState()
 
     V9SettingsScaffold("Appearance & Theme", onBack) {
         item {
             V9SectionLabel("THEME")
-            V9Card {
-                // Theme preview card: mini chat in Royal Red.
+            // Antigravity (AG-A15): theme preview gentle bob ±3dp, 3.0s.
+            V9Card(modifier = Modifier.agFloatSmall()) {
+                // Theme preview card: mini chat in light neomorphic — white
+                // AI bubble, blue user bubble, pastel background.
                 Column(
                     Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(16.dp))
-                        .background(V9Bg1)
+                        .background(V9BgGradient)
                         .border(1.dp, V9Line2, RoundedCornerShape(16.dp))
                         .padding(14.dp),
                 ) {
@@ -110,6 +112,7 @@ fun AppearanceScreenV9(onBack: () -> Unit, vm: AppearanceViewModelV9 = viewModel
                             .padding(top = 10.dp)
                             .clip(RoundedCornerShape(12.dp))
                             .background(V9Panel)
+                            .border(1.dp, V9Line, RoundedCornerShape(12.dp))
                             .padding(10.dp),
                     ) {
                         Text("Hello Boss, how can I help today?", color = V9Ink, fontSize = 14.sp)
@@ -119,18 +122,21 @@ fun AppearanceScreenV9(onBack: () -> Unit, vm: AppearanceViewModelV9 = viewModel
                             .padding(top = 8.dp)
                             .align(Alignment.End)
                             .clip(RoundedCornerShape(12.dp))
-                            .background(V9Red)
+                            .background(Brush.horizontalGradient(listOf(V9BlueDeep, V9Blue)))
                             .padding(horizontal = 12.dp, vertical = 8.dp),
                     ) {
                         Text("Make me a poster", color = androidx.compose.ui.graphics.Color.White, fontSize = 14.sp)
                     }
                 }
-                V9Row(Icons.Default.Palette, "Dark Premium", "The BADSHAH AI look — red, black and gold") {
-                    Icon(Icons.Default.Check, "Selected", tint = V9Gold)
+                // Light neomorphic is the default; dark mode is the toggle.
+                V9Row(Icons.Default.LightMode, "Light Neomorphic", "White, black and blue — the BADSHAH AI look") {
+                    if (!darkMode) Icon(Icons.Default.Check, "Selected", tint = V9Blue)
                 }
-                V9Row(Icons.Default.Lock, "More themes", "Coming soon — Dark Premium is the only theme in v9.0") {
-                    Text("Locked", color = V9Mut2, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-                }
+                V9ToggleRow(
+                    Icons.Default.DarkMode, "Dark Mode",
+                    "Dark navy surfaces, same blue accents — the pin's crescent toggle",
+                    darkMode, vm::setDarkMode,
+                )
             }
         }
         item {
@@ -145,7 +151,7 @@ fun AppearanceScreenV9(onBack: () -> Unit, vm: AppearanceViewModelV9 = viewModel
                         steps = 8,
                         modifier = Modifier.weight(1f).padding(horizontal = 8.dp),
                         colors = SliderDefaults.colors(
-                            thumbColor = V9Red2, activeTrackColor = V9Red,
+                            thumbColor = V9Blue, activeTrackColor = V9Blue,
                             inactiveTrackColor = V9Panel2,
                         ),
                     )
@@ -166,7 +172,7 @@ fun AppearanceScreenV9(onBack: () -> Unit, vm: AppearanceViewModelV9 = viewModel
                     )
                 }
                 Text(
-                    "Saved: ${(scale * 100).toInt()}%. Chat and call screens use this size once they read the v9 setting.",
+                    "Saved: ${(scale * 100).toInt()}%. Chat and call screens use this size.",
                     color = V9Mut, fontSize = 13.sp,
                 )
             }
@@ -175,39 +181,28 @@ fun AppearanceScreenV9(onBack: () -> Unit, vm: AppearanceViewModelV9 = viewModel
             V9SectionLabel("CHAT BACKGROUND")
             V9Card {
                 Text("Full poster, no blur — the chat background is a solid full poster, never a blurred image.", color = V9Mut, fontSize = 13.sp)
-                listOf(
-                    "full_poster" to "Full poster (default)",
-                    "solid_dark" to "Solid dark",
-                ).forEach { (value, label) ->
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        RadioButton(
-                            selected = chatBg == value,
-                            onClick = { vm.setChatBackground(value) },
-                            colors = RadioButtonDefaults.colors(selectedColor = V9Gold, unselectedColor = V9Mut2),
-                        )
-                        Text(label, color = V9Ink, fontSize = 15.sp)
-                    }
+                // Wave 2 (2026-12-03): the background picker was a dead
+                // control — the choice was saved but read nowhere, so
+                // tapping "Solid dark" changed nothing. No second
+                // background exists in this build; the row below states
+                // the fixed v9.0 background honestly instead.
+                V9Row(Icons.Default.Check, "Full poster", "The chat background in v9.0 — fixed in this build") {
+                    Text("Current", color = V9Blue, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                 }
             }
         }
         item {
             V9SectionLabel("ORB STYLE")
             V9Card {
-                V9Row(Icons.Default.Palette, "Glass sphere", "Siri-style glass sphere — the v9 orb") {
-                    RadioButton(
-                        selected = orb == "glass_sphere",
-                        onClick = { vm.setOrbStyle("glass_sphere") },
-                        colors = RadioButtonDefaults.colors(selectedColor = V9Gold, unselectedColor = V9Mut2),
-                    )
+                // Wave 2 (2026-12-03): the orb-style picker was a dead
+                // control — the choice was saved but read nowhere — and
+                // its "Solid ember orb" option named the red sphere
+                // V9RedOrb, now deleted. The orb in v9.0 is the Earth
+                // globe on every screen; there is no style to choose.
+                V9Row(Icons.Default.Public, "Earth globe", "Dotted Earth, ember rim — the v9 orb on every screen") {
+                    Text("Current", color = V9Blue, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                 }
-                V9Row(Icons.Default.Circle, "Solid red orb", "Plain red orb, no glass look") {
-                    RadioButton(
-                        selected = orb == "solid_red",
-                        onClick = { vm.setOrbStyle("solid_red") },
-                        colors = RadioButtonDefaults.colors(selectedColor = V9Gold, unselectedColor = V9Mut2),
-                    )
-                }
-                V9NoteCard("The orb is a radial-gradient sphere with a glow — never blur. Its glass look is a gradient + highlight, not frosted glass.")
+                V9NoteCard("The orb is the Earth globe — a dotted Earth with an ember rim. Its glow is layered dots + alpha, never blur.")
             }
         }
     }

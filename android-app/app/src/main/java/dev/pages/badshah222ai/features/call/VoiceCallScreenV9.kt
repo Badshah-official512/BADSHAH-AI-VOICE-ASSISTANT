@@ -68,21 +68,24 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.pages.badshah222ai.R
+import dev.pages.badshah222ai.features.settings.A11yConfirmDialog
 import dev.pages.badshah222ai.features.settings.V9Prefs
 import dev.pages.badshah222ai.features.v9.V9
 import dev.pages.badshah222ai.features.v9.V9BottomNav
 import dev.pages.badshah222ai.features.v9.V9Card
 import dev.pages.badshah222ai.features.v9.V9ErrorCard
-import dev.pages.badshah222ai.features.v9.V9OrbState
-import dev.pages.badshah222ai.features.v9.V9RedOrb
 import dev.pages.badshah222ai.features.v9.V9Routes
 import dev.pages.badshah222ai.features.v9.V9Waveform
+import dev.pages.badshah222ai.ui.character.CharState
+import dev.pages.badshah222ai.ui.motion.agFloat
+import dev.pages.badshah222ai.ui.orb.VoiceOrb
+import dev.pages.badshah222ai.ui.overlay.OrbEmotions
 import dev.pages.badshah222ai.features.v9.formatDuration
 
 /**
  * A2 — Voice Call (signature screen). APK-DESIGN §3 A2 + §4 (orb states).
- * Big orb centre with voice ring + 5-bars-a-side waveform (solid red
- * #FF2E45 + glow), timer, live transcript, mic/speaker/end controls.
+ * Big orb centre with voice ring + 5-bars-a-side waveform (solid blue
+ * V9.Blue #1D5DDF + glow), timer, live transcript, mic/speaker/end controls.
  * Pinterest ref: F3 AI Call Assistant
  * https://www.pinterest.com/pin/930204498042474816/
  * + Voice app IDEA https://in.pinterest.com/ideas/voice-app/897795448932/
@@ -113,6 +116,11 @@ fun VoiceCallScreenV9(onNavigate: (String) -> Unit, onBack: () -> Unit) {
     val fontScale = remember { V9Prefs(ctx.applicationContext as Application).fontScale }
     val state by vm.liveState.collectAsState()
     val level by vm.micLevel.collectAsState()
+    // QA-FIX F10: the orb takes the live 100-feeling feed
+    // (vm.currentFeeling, picked per turn end by the Live client) —
+    // colour + energy + pulseMs together via OrbEmotions.styleFor.
+    val feeling by vm.currentFeeling.collectAsState()
+    val callOrbStyle = OrbEmotions.styleFor(feeling)
     val transcript by vm.transcript.collectAsState()
     val error by vm.error.collectAsState()
     val muted by vm.muted.collectAsState()
@@ -130,16 +138,21 @@ fun VoiceCallScreenV9(onNavigate: (String) -> Unit, onBack: () -> Unit) {
     val micPerm = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
         if (ok) vm.startCall()
     }
+    // Accessibility port: the native confirm sheet for
+    // form-fill / submit / send / skill replay, while the call screen
+    // is in the foreground. (Over other apps the overlay sheet renders
+    // the same pending item instead.)
+    A11yConfirmDialog()
     fun begin() {
         if (vm.hasMicPermission()) vm.startCall() else micPerm.launch(Manifest.permission.RECORD_AUDIO)
     }
 
     val orbState = when (state) {
-        V9LiveState.Listening -> V9OrbState.Listening
-        V9LiveState.Speaking -> V9OrbState.Speaking
-        V9LiveState.Thinking, V9LiveState.Connecting -> V9OrbState.Thinking
-        V9LiveState.Error -> V9OrbState.Error
-        else -> V9OrbState.Idle
+        V9LiveState.Listening -> CharState.Listening
+        V9LiveState.Speaking -> CharState.Speaking
+        V9LiveState.Thinking, V9LiveState.Connecting -> CharState.Thinking
+        V9LiveState.Error -> CharState.Error
+        else -> CharState.Idle
     }
     val statusText = when {
         !inCall && state == V9LiveState.Idle -> "Ready to call"
@@ -153,7 +166,7 @@ fun VoiceCallScreenV9(onNavigate: (String) -> Unit, onBack: () -> Unit) {
     }
 
     Column(
-        Modifier.fillMaxSize().background(V9.Bg0).statusBarsPadding().navigationBarsPadding(),
+        Modifier.fillMaxSize().background(V9.BgGradient).statusBarsPadding().navigationBarsPadding(),
     ) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(
@@ -166,8 +179,22 @@ fun VoiceCallScreenV9(onNavigate: (String) -> Unit, onBack: () -> Unit) {
         error?.let { e -> V9ErrorCard(e, vm::dismissError) }
 
         Spacer(Modifier.weight(0.6f))
-        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-            V9RedOrb(orbState, level, Modifier.size(240.dp))
+        // Antigravity (AG-A3/P1): orb + locked portrait float together
+        // ±4dp, 3.0s — the float is on the Box (agFloat above), so the
+        // orb itself gets no second float (one float only).
+        // Wave 2 (2026-12-03): Earth globe — V9RedOrb deleted.
+        Box(Modifier.fillMaxWidth().agFloat(4f), contentAlignment = Alignment.Center) {
+            // QA-FIX F10/F13: the orb takes the live feeling style
+            // (callOrbStyle above) and the REAL low-power source
+            // (vm.lowPower = SecureStore.lowPower, the same store the
+            // floating orb reads — spec §3.4 freeze). The old
+            // lowPower=false hardcode never took the freeze.
+            VoiceOrb(
+                orbState, level, vm.lowPower, Modifier.size(240.dp),
+                pulseMs = callOrbStyle.pulseMs,
+                feelingColor = callOrbStyle.color,
+                energy = callOrbStyle.energy,
+            )
             // Locked call portrait (Face Lock) inside the orb.
             Image(
                 painterResource(R.drawable.badshah_portrait), "BADSHAH",
@@ -183,7 +210,10 @@ fun VoiceCallScreenV9(onNavigate: (String) -> Unit, onBack: () -> Unit) {
         if (inCall) {
             Text(statusText, Modifier.fillMaxWidth(), textAlign = TextAlign.Center, color = V9.Mut, style = MaterialTheme.typography.bodyMedium)
         }
-        // Call waves v2: 5 bars a side, solid red #FF2E45 + glow.
+        // Call waves v2: 5 bars a side, solid blue V9.Blue (#1D5DDF) + glow.
+        // (QA-FIX F11: the old comment said solid red #FF2E45 — the bars
+        // are V9Waveform, which draws V9.Blue; comment corrected, no
+        // behaviour change.)
         if (state == V9LiveState.Speaking || state == V9LiveState.Listening) {
             Box(Modifier.fillMaxWidth().padding(top = 14.dp), contentAlignment = Alignment.Center) {
                 V9Waveform(level, speaking = state == V9LiveState.Speaking)
@@ -212,7 +242,7 @@ fun VoiceCallScreenV9(onNavigate: (String) -> Unit, onBack: () -> Unit) {
                     Text(
                         (if (mine) "You: " else if (line.role == "system") "" else "BADSHAH: ") + line.text,
                         Modifier.clip(RoundedCornerShape(14.dp))
-                            .background(if (mine) V9.Red.copy(alpha = 0.25f) else V9.Panel)
+                            .background(if (mine) V9.Blue.copy(alpha = 0.12f) else V9.Panel)
                             .padding(horizontal = 12.dp, vertical = 8.dp),
                         color = V9.Ink, style = MaterialTheme.typography.bodyMedium,
                         fontSize = (16 * fontScale).sp,
@@ -225,14 +255,14 @@ fun VoiceCallScreenV9(onNavigate: (String) -> Unit, onBack: () -> Unit) {
         V9Card(Modifier.padding(horizontal = 12.dp)) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(if (cameraOn) Icons.Default.Videocam else Icons.Default.VideocamOff, null, tint = V9.Red2, modifier = Modifier.size(20.dp))
+                    Icon(if (cameraOn) Icons.Default.Videocam else Icons.Default.VideocamOff, null, tint = V9.Blue, modifier = Modifier.size(20.dp))
                     Text(
                         " Awareness camera — " + if (cameraOn) "Seeing · ${if (cameraFront) "front" else "rear"} camera" else "Off",
                         Modifier.weight(1f), color = V9.Ink, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold,
                     )
                     Switch(
                         cameraOn, { vm.toggleCamera() },
-                        colors = SwitchDefaults.colors(checkedThumbColor = Color.White, checkedTrackColor = V9.Red, uncheckedTrackColor = V9.Panel2),
+                        colors = SwitchDefaults.colors(checkedThumbColor = Color.White, checkedTrackColor = V9.Blue, uncheckedTrackColor = V9.Panel2),
                     )
                 }
                 if (cameraOn) {
@@ -282,12 +312,12 @@ fun VoiceCallScreenV9(onNavigate: (String) -> Unit, onBack: () -> Unit) {
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedContainerColor = V9.Panel, unfocusedContainerColor = V9.Panel,
                     focusedBorderColor = V9.Line2, unfocusedBorderColor = V9.Line,
-                    focusedTextColor = V9.Ink, unfocusedTextColor = V9.Ink, cursorColor = V9.Red2,
+                    focusedTextColor = V9.Ink, unfocusedTextColor = V9.Ink, cursorColor = V9.Blue,
                 ),
             )
             FilledIconButton(
                 { if (text.isNotBlank()) { vm.sendText(text); text = "" } },
-                colors = IconButtonDefaults.filledIconButtonColors(containerColor = V9.Red, contentColor = Color.White),
+                colors = IconButtonDefaults.filledIconButtonColors(containerColor = V9.Blue, contentColor = Color.White),
             ) { Icon(Icons.Default.Send, "Send") }
         }
         Row(
@@ -296,7 +326,7 @@ fun VoiceCallScreenV9(onNavigate: (String) -> Unit, onBack: () -> Unit) {
         ) {
             V9CallControl(if (muted) Icons.Default.MicOff else Icons.Default.Mic, if (muted) "Unmute" else "Mute", V9.Panel2) { vm.toggleMute() }
             if (!inCall) {
-                V9CallControl(Icons.Default.CallEnd, "Start call", V9.Red, big = true) { begin() }
+                V9CallControl(Icons.Default.CallEnd, "Start call", V9.Blue, big = true) { begin() }
             } else {
                 V9CallControl(Icons.Default.CallEnd, "End", V9.Red, big = true) { vm.endCall(); onBack() }
             }
