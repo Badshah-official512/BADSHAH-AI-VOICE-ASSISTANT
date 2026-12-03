@@ -30,6 +30,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.Send
@@ -302,11 +303,19 @@ private fun V9MessageBubble(m: ChatMessage, vm: HomeViewModel, clipboard: androi
         Column(horizontalAlignment = if (mine) Alignment.End else Alignment.Start) {
             Box(
                 Modifier.widthIn(max = 300.dp)
-                    .background(
-                        if (mine) Brush.horizontalGradient(listOf(V9.RedDeep, V9.Red)) else V9.Panel,
-                        RoundedCornerShape(
-                            topStart = 18.dp, topEnd = 18.dp,
-                            bottomStart = if (mine) 18.dp else 4.dp, bottomEnd = if (mine) 4.dp else 18.dp,
+                    .then(
+                        if (mine) Modifier.background(
+                            Brush.horizontalGradient(listOf(V9.RedDeep, V9.Red)),
+                            RoundedCornerShape(
+                                topStart = 18.dp, topEnd = 18.dp,
+                                bottomStart = if (mine) 18.dp else 4.dp, bottomEnd = if (mine) 4.dp else 18.dp,
+                            ),
+                        ) else Modifier.background(
+                            V9.Panel,
+                            RoundedCornerShape(
+                                topStart = 18.dp, topEnd = 18.dp,
+                                bottomStart = if (mine) 18.dp else 4.dp, bottomEnd = if (mine) 4.dp else 18.dp,
+                            ),
                         ),
                     )
                     .padding(horizontal = 12.dp, vertical = 9.dp),

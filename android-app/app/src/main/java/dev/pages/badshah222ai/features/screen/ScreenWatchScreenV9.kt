@@ -263,8 +263,8 @@ fun ScreenWatchScreenV9(onNavigate: (String) -> Unit, onBack: () -> Unit) {
                         if (sharing) {
                             V9PrimaryButton(
                                 if (busy) "Looking…" else "What do you see?",
-                                { vm.whatDoYouSee() },
                                 enabled = !busy,
+                                onClick = { vm.whatDoYouSee() },
                             )
                         }
                         if (!watchOn) {
@@ -304,7 +304,7 @@ fun ScreenWatchScreenV9(onNavigate: (String) -> Unit, onBack: () -> Unit) {
                                 focusedTextColor = V9.Ink, unfocusedTextColor = V9.Ink, cursorColor = V9.Red2,
                             ),
                         )
-                        V9PrimaryButton("Rasta dikhao — Open navigation", { vm.openNavigation() })
+                        V9PrimaryButton("Rasta dikhao — Open navigation") { vm.openNavigation() }
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(Icons.Default.Navigation, null, tint = V9.Red2, modifier = Modifier.size(18.dp))
                             Text(" Opens Google Maps navigation. The call keeps talking while Maps runs in front.", color = V9.Mut, style = MaterialTheme.typography.bodySmall)

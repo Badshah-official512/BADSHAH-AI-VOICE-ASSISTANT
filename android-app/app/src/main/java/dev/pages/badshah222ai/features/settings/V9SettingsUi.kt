@@ -234,9 +234,9 @@ fun V9ToggleRow(
 @Composable
 fun V9RedButton(
     text: String,
-    onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    onClick: () -> Unit,
 ) {
     // Gradient pill: a clipped Box, not a Material Button, so the 135deg red
     // gradient (APK-DESIGN §1) fills the whole pill edge-to-edge.
@@ -254,7 +254,7 @@ fun V9RedButton(
 }
 
 @Composable
-fun V9OutlineButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
+fun V9OutlineButton(text: String, modifier: Modifier = Modifier, enabled: Boolean = true, onClick: () -> Unit) {
     OutlinedButton(
         onClick = onClick,
         modifier = modifier,

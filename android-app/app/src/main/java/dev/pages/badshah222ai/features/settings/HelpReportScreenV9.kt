@@ -216,7 +216,7 @@ fun HelpReportScreenV9(onBack: () -> Unit, vm: HelpReportViewModelV9 = viewModel
                         focusedLabelColor = V9Mut, unfocusedLabelColor = V9Mut,
                     ),
                 )
-                V9RedButton("Send report", { vm.submitReport(topic, body) { topic = ""; body = "" } }, enabled = !busy)
+                V9RedButton("Send report", enabled = !busy, onClick = { vm.submitReport(topic, body) { topic = ""; body = "" } })
                 msg?.let {
                     Text(it.second, color = if (it.first) V9Green else V9Red2, fontSize = 13.sp)
                 }

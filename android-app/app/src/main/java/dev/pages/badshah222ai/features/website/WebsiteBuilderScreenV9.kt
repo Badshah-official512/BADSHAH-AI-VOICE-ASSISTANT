@@ -103,7 +103,7 @@ fun WebsiteBuilderScreenV9(onNavigate: (String) -> Unit, onBack: () -> Unit) {
                 }
             }
             item {
-                V9PrimaryButton(if (busy) "Building…" else "Build", { vm.build() }, enabled = !busy && prompt.isNotBlank())
+                V9PrimaryButton(if (busy) "Building…" else "Build", enabled = !busy && prompt.isNotBlank(), onClick = { vm.build() })
             }
             item {
                 if (busy) {

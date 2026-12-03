@@ -1,5 +1,6 @@
 package dev.pages.badshah222ai.features.history
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -141,7 +142,7 @@ fun CallHistoryScreenV9(onNavigate: (String) -> Unit, onBack: () -> Unit) {
                             focusedTextColor = V9.Ink, unfocusedTextColor = V9.Ink, cursorColor = V9.Red2,
                         ),
                     )
-                    V9PrimaryButton("Call again", { vm.close(); onNavigate(V9Routes.A2_CALL) })
+                    V9PrimaryButton("Call again") { vm.close(); onNavigate(V9Routes.A2_CALL) }
                 }
             },
             confirmButton = {

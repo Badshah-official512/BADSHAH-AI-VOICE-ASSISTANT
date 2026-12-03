@@ -127,7 +127,7 @@ fun VideoGenScreenV9(onNavigate: (String) -> Unit, onBack: () -> Unit) {
                 )
             }
             item {
-                V9PrimaryButton(if (busy) "Making video…" else "Generate", { vm.generate() }, enabled = !busy && prompt.isNotBlank())
+                V9PrimaryButton(if (busy) "Making video…" else "Generate", enabled = !busy && prompt.isNotBlank(), onClick = { vm.generate() })
             }
             item {
                 if (busy) {

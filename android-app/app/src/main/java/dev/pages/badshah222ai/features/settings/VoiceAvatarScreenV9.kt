@@ -305,7 +305,7 @@ fun VoiceAvatarScreenV9(onBack: () -> Unit, vm: VoiceAvatarViewModelV9 = viewMod
                     vpLock, vm::setVoicePrintLock,
                 )
                 V9Row(Icons.Default.Mic, "Voice-print status", vpStatus)
-                V9RedButton("Enrol my voice", vm::enrolVoice)
+                V9RedButton("Enrol my voice", onClick = vm::enrolVoice)
                 V9NoteCard("Voice-prints never leave this phone. Face Lock and voice-print are convenience locks, not biometric-grade.")
             }
         }

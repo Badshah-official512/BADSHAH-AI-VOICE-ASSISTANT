@@ -4,8 +4,8 @@ import android.app.Application
 import android.app.role.RoleManager
 import android.content.Context
 import android.content.Intent
-import android.content.pm.ShortcutInfo
-import android.graphics.drawable.Icon
+import androidx.core.content.pm.ShortcutInfoCompat
+import androidx.core.graphics.drawable.IconCompat
 import android.os.Build
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -172,10 +172,10 @@ fun DefaultAssistantScreenV9(onBack: () -> Unit, vm: DefaultAssistantViewModelV9
     }
 
     fun addToHomeScreen() {
-        val shortcut = ShortcutInfo.Builder(ctx, "badshah_ai_chat")
+        val shortcut = ShortcutInfoCompat.Builder(ctx, "badshah_ai_chat")
             .setShortLabel("BADSHAH AI")
             .setLongLabel("BADSHAH AI — Ask anything")
-            .setIcon(Icon.createWithResource(ctx, dev.pages.badshah222ai.R.drawable.ic_launcher_fg))
+            .setIcon(IconCompat.createWithResource(ctx, dev.pages.badshah222ai.R.drawable.ic_launcher_fg))
             .setIntent(
                 Intent(Intent.ACTION_MAIN).setPackage(ctx.packageName)
                     .addCategory(Intent.CATEGORY_LAUNCHER),
@@ -222,11 +222,11 @@ fun DefaultAssistantScreenV9(onBack: () -> Unit, vm: DefaultAssistantViewModelV9
                 ) { V9StatusChip(if (status.isDefaultAssistant) "Set" else "Not set", status.isDefaultAssistant) }
                 V9RedButton(
                     if (status.isDefaultAssistant) "Default assistant is set" else "Set as Default Assistant",
-                    ::requestAssistantRole,
                     enabled = !status.isDefaultAssistant,
+                    onClick = ::requestAssistantRole,
                 )
                 V9Row(Icons.Default.Home, "Add to Home Screen", "Pin a BADSHAH AI shortcut on your home screen") {
-                    V9OutlineButton("Add", ::addToHomeScreen)
+                    V9OutlineButton("Add", onClick = ::addToHomeScreen)
                 }
                 msg?.let {
                     Text(it.second, color = if (it.first) V9Green else V9Amber, fontSize = 13.sp)

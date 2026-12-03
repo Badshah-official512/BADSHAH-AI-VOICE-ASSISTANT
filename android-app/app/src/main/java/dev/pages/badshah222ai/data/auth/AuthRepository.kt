@@ -64,7 +64,7 @@ class AuthRepository(private val webClientId: String) {
      * The Worker verifies it with verifyFirebaseToken — it does NOT need the
      * Supabase role=authenticated claim, so no `setSupabaseClaims` call is
      * made here (unlike [supabaseToken]). Used by /api/referral and
-     * /api/agent/* . Null when signed out.
+     * /api/agent/... endpoints. Null when signed out.
      */
     suspend fun workerToken(): String? {
         val user = auth.currentUser ?: return null

@@ -34,6 +34,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.google.firebase.auth.FirebaseAuth
 import dev.pages.badshah222ai.BadshahApp
+import dev.pages.badshah222ai.data.auth.AuthRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
@@ -51,8 +52,9 @@ import kotlinx.coroutines.launch
 const val ROUTE_A20_REFERRAL = "a20_referral"
 
 class ReferralViewModelV9(app: Application) : V9SettingsViewModel(app) {
+    private val authRepository: AuthRepository = (app as BadshahApp).container.auth
     private val repo: ReferralRepository =
-        WorkerReferralRepository { (app as BadshahApp).container.auth.workerToken() }
+        WorkerReferralRepository(tokenProvider = { authRepository.workerToken() })
     private val auth = FirebaseAuth.getInstance()
 
     private val _signedIn = MutableStateFlow(auth.currentUser != null)
@@ -171,8 +173,8 @@ fun ReferralScreenV9(onBack: () -> Unit, vm: ReferralViewModelV9 = viewModel()) 
                     else -> Text("Share it — friends join with your code.", color = V9Mut, fontSize = 13.sp)
                 }
                 Row(Modifier.fillMaxWidth().padding(top = 14.dp)) {
-                    V9OutlineButton("Copy", { vm.copyCode(ctx) }, Modifier.weight(1f).padding(end = 6.dp), enabled = !code.isNullOrBlank())
-                    V9OutlineButton("Share", { vm.shareCode(ctx) }, Modifier.weight(1f).padding(start = 6.dp), enabled = !code.isNullOrBlank())
+                    V9OutlineButton("Copy", Modifier.weight(1f).padding(end = 6.dp), enabled = !code.isNullOrBlank(), onClick = { vm.copyCode(ctx) })
+                    V9OutlineButton("Share", Modifier.weight(1f).padding(start = 6.dp), enabled = !code.isNullOrBlank(), onClick = { vm.shareCode(ctx) })
                 }
                 // Copy/Share are disabled until a REAL code exists — they
                 // never copy or share a sample or a "—" placeholder.

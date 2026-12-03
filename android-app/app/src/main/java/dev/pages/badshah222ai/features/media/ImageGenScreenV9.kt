@@ -124,7 +124,7 @@ fun ImageGenScreenV9(onNavigate: (String) -> Unit, onBack: () -> Unit) {
                 }
             }
             item {
-                V9PrimaryButton(if (busy) "Making image…" else "Generate", { vm.generate() }, enabled = !busy && prompt.isNotBlank())
+                V9PrimaryButton(if (busy) "Making image…" else "Generate", enabled = !busy && prompt.isNotBlank(), onClick = { vm.generate() })
             }
             item {
                 if (busy) {

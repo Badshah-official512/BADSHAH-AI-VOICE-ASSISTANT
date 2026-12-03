@@ -168,7 +168,7 @@ fun ArtistScreenV9(onNavigate: (String) -> Unit, onBack: () -> Unit) {
                 )
             }
             item {
-                V9PrimaryButton(if (busy) "Making realistic image…" else "Create realistic image", { vm.generate() }, enabled = !busy && prompt.isNotBlank())
+                V9PrimaryButton(if (busy) "Making realistic image…" else "Create realistic image", enabled = !busy && prompt.isNotBlank(), onClick = { vm.generate() })
             }
             item {
                 if (busy) {

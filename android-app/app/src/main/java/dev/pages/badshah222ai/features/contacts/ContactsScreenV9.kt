@@ -4,6 +4,7 @@ import android.Manifest
 import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -170,8 +171,8 @@ fun ContactsScreenV9(onNavigate: (String) -> Unit, onBack: () -> Unit) {
                         colors = textFieldColors(),
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        V9PrimaryButton("Call", { vm.dial(person) }, Modifier.weight(1f))
-                        V9PrimaryButton("Message", { vm.message(person) }, Modifier.weight(1f))
+                        V9PrimaryButton("Call", Modifier.weight(1f), onClick = { vm.dial(person) })
+                        V9PrimaryButton("Message", Modifier.weight(1f), onClick = { vm.message(person) })
                     }
                 }
             },

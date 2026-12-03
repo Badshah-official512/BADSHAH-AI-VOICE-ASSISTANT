@@ -253,8 +253,8 @@ fun StorageOfflineScreenV9(onBack: () -> Unit, vm: StorageOfflineViewModelV9 = v
                 } else {
                     V9RedButton(
                         "Start recording",
-                        { recordLauncher.launch(mpm.createScreenCaptureIntent()) },
                         enabled = recordingOn,
+                        onClick = { recordLauncher.launch(mpm.createScreenCaptureIntent()) },
                     )
                     if (!recordingOn) {
                         Text("Turn screen recording on first.", color = V9Mut, fontSize = 13.sp)

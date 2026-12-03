@@ -197,7 +197,7 @@ fun V9Chip(selected: Boolean, label: String, onClick: () -> Unit) {
 }
 
 @Composable
-fun V9PrimaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
+fun V9PrimaryButton(text: String, modifier: Modifier = Modifier, enabled: Boolean = true, onClick: () -> Unit) {
     Button(
         onClick, modifier.height(52.dp),
         enabled = enabled, shape = RoundedCornerShape(26.dp),
@@ -206,7 +206,7 @@ fun V9PrimaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modi
     ) {
         Box(
             Modifier.fillMaxWidth().height(52.dp)
-                .background(if (enabled) V9.RedGradientHorizontal else V9.Panel2, RoundedCornerShape(26.dp)),
+                .then(if (enabled) Modifier.background(V9.RedGradientHorizontal, RoundedCornerShape(26.dp)) else Modifier.background(V9.Panel2, RoundedCornerShape(26.dp))),
             contentAlignment = Alignment.Center,
         ) { Text(text, fontWeight = FontWeight.Bold, fontSize = 16.sp) }
     }

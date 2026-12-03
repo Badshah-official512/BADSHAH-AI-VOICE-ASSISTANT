@@ -1,5 +1,6 @@
 package dev.pages.badshah222ai.features.briefing
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -35,6 +36,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -86,8 +88,9 @@ fun DailyBriefingScreenV9(onNavigate: (String) -> Unit, onBack: () -> Unit) {
                         V9RedOrb(V9OrbState.Idle, 0.2f, Modifier.size(64.dp))
                         Column(Modifier.weight(1f).padding(start = 12.dp)) {
                             Text("Swabi, Pakistan", color = V9.Ink, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
-                            if (weather.tempC != null) {
-                                Text("${weather.tempC.toInt()}°C · ${weather.condition}", color = V9.Ink, style = MaterialTheme.typography.bodyLarge)
+                            val tempC = weather.tempC
+                            if (tempC != null) {
+                                Text("${tempC.toInt()}°C · ${weather.condition}", color = V9.Ink, style = MaterialTheme.typography.bodyLarge)
                             } else {
                                 Text(weather.condition, color = V9.Mut, style = MaterialTheme.typography.bodyMedium)
                             }
@@ -158,7 +161,7 @@ fun DailyBriefingScreenV9(onNavigate: (String) -> Unit, onBack: () -> Unit) {
             item {
                 V9PrimaryButton(
                     if (speaking) "Stop" else "Listen",
-                    { if (speaking) vm.stopListening() else vm.listen() },
+                    onClick = { if (speaking) vm.stopListening() else vm.listen() },
                 )
                 Row(
                     Modifier.fillMaxWidth().padding(top = 8.dp),

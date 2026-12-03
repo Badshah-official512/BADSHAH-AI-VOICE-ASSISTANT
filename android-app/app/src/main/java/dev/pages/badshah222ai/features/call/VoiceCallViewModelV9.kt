@@ -211,11 +211,11 @@ class VoiceCallViewModelV9(app: Application) : AndroidViewModel(app) {
                 // Floating overlay orb state (same mapping as the call UI).
                 FloatingOrbService.setOrbState(
                     when (s) {
-                        LiveState.Idle, is LiveState.Error -> FloatingOrbService.OrbState.IDLE
-                        LiveState.Connecting, LiveState.Thinking -> FloatingOrbService.OrbState.THINKING
-                        LiveState.Connected -> FloatingOrbService.OrbState.IDLE
-                        LiveState.Listening -> FloatingOrbService.OrbState.LISTENING
-                        LiveState.Speaking -> FloatingOrbService.OrbState.SPEAKING
+                        LiveState.Idle, is LiveState.Error -> FloatingOrbService.Companion.OrbState.IDLE
+                        LiveState.Connecting, LiveState.Thinking -> FloatingOrbService.Companion.OrbState.THINKING
+                        LiveState.Connected -> FloatingOrbService.Companion.OrbState.IDLE
+                        LiveState.Listening -> FloatingOrbService.Companion.OrbState.LISTENING
+                        LiveState.Speaking -> FloatingOrbService.Companion.OrbState.SPEAKING
                     },
                 )
             }
@@ -294,7 +294,7 @@ class VoiceCallViewModelV9(app: Application) : AndroidViewModel(app) {
         client.stop()
         inCall.value = false
         FloatingOrbService.onEndCallRequested = null
-        FloatingOrbService.setOrbState(FloatingOrbService.OrbState.IDLE)
+        FloatingOrbService.setOrbState(FloatingOrbService.Companion.OrbState.IDLE)
         FloatingOrbService.setFeeling(null)
         ScreenShareService.liveCallActive = false
         ScreenShareService.onScreenFrameJpeg = null
@@ -444,7 +444,7 @@ class VoiceCallViewModelV9(app: Application) : AndroidViewModel(app) {
     override fun onCleared() {
         client.stop()
         FloatingOrbService.onEndCallRequested = null
-        FloatingOrbService.setOrbState(FloatingOrbService.OrbState.IDLE)
+        FloatingOrbService.setOrbState(FloatingOrbService.Companion.OrbState.IDLE)
         FloatingOrbService.setFeeling(null)
         try { CallService.stop(getApplication()) } catch (e: Exception) { }
         ScreenShareService.liveCallActive = false
