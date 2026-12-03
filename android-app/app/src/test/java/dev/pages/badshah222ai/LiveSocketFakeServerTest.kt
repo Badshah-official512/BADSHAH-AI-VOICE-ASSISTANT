@@ -153,6 +153,9 @@ class LiveSocketFakeServerTest {
 
         fun sendText(text: String) = writeFrame(text.toByteArray(Charsets.UTF_8))
 
+        /** Send a WebSocket close frame (opcode 8, empty payload). */
+        fun sendClose() = writeFrame(ByteArray(0), opcode = 8)
+
         private fun readExact(n: Int): ByteArray? {
             if (n == 0) return ByteArray(0)
             val buf = ByteArray(n)
@@ -192,7 +195,12 @@ class LiveSocketFakeServerTest {
                 val responseFrame = server.readTextFrame()
                     ?: throw IllegalStateException("no toolResponse frame from client")
                 server.receivedFrames.add(responseFrame)
-                // Keep the connection open briefly so the client can close cleanly.
+                // 4) Close the WebSocket cleanly (opcode 8) so the client
+                // gets onClosed, not onFailure: an abrupt TCP close is
+                // reported by OkHttp as a failure (EOF), which failed this
+                // test at :294 via clientFailure. Keep the connection open
+                // briefly so the client can process the close frame.
+                server.sendClose()
                 Thread.sleep(500)
             } catch (e: Throwable) {
                 server.failure.set(e)

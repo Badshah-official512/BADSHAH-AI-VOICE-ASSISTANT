@@ -478,7 +478,9 @@ class LiveProtocolTest {
         assertEquals("celebratory", Feelings.pickFeeling("sad", "I passed my exam!", "general").id)
         assertEquals("comforting", Feelings.pickFeeling("sad", "I feel so sad today", "general").id)
         // Mood alone, then situation, then the warm default.
-        assertEquals("calm", Feelings.pickFeeling("angry", "hello", "general").id)
+        // "ok" carries no keyword, so the mood alone decides (Rule 2).
+        // "hello" would be wrong here: it is a greeting keyword (Rule 1 -> warm).
+        assertEquals("calm", Feelings.pickFeeling("angry", "ok", "general").id)
         assertEquals("warm", Feelings.pickFeeling(null, "hello", "greeting").id)
         assertEquals("grateful", Feelings.pickFeeling(null, "thank you so much", "general").id)
         assertEquals("warm", Feelings.pickFeeling(null, "hello", "general").id)
