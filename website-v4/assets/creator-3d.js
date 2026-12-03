@@ -244,11 +244,15 @@
   }
 
   function buildStage() {
-    /* ground disc + red/gold ring (Royal Red stage, #060202) */
-    var disc = mesh(new THREE.CircleGeometry(1.7, 48), mat(0x0D0606, { roughness: 0.95 }), 0, 0.001, 0);
+    /* ground disc + blue/gold ring (white/blue stage, #E8EEFA — Wave 2
+       judgement call, 2026-12-03: the Royal Red stage is recoloured to the
+       white/black/blue palette; the thin gold ring stays as the one gold
+       accent, echoing the avatar's gold trim. Avatar clothing colours are
+       NOT touched — they come from Boss's reference sheet.) */
+    var disc = mesh(new THREE.CircleGeometry(1.7, 48), mat(0xEDF2FC, { roughness: 0.95 }), 0, 0.001, 0);
     disc.rotation.x = -Math.PI / 2;
     scene.add(disc);
-    var ring = mesh(new THREE.TorusGeometry(1.15, 0.022, 10, 72), mat(0xF3122E, { roughness: 0.4, emissive: 0xF3122E, emissiveIntensity: 0.55 }), 0, 0.02, 0);
+    var ring = mesh(new THREE.TorusGeometry(1.15, 0.022, 10, 72), mat(0x1D5DDF, { roughness: 0.4, emissive: 0x1D5DDF, emissiveIntensity: 0.55 }), 0, 0.02, 0);
     ring.rotation.x = Math.PI / 2;
     scene.add(ring);
     var ringGold = mesh(new THREE.TorusGeometry(1.02, 0.008, 8, 72), mat(0xF6C445, { roughness: 0.35, metalness: 0.5, emissive: 0xF6C445, emissiveIntensity: 0.25 }), 0, 0.02, 0);
@@ -280,27 +284,30 @@
     renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.setSize(w, h);
-    renderer.setClearColor(0x060202, 1);
+    renderer.setClearColor(0xE8EEFA, 1);
     renderer.domElement.setAttribute('role', 'img');
     renderer.domElement.setAttribute('aria-label', '3D avatar of BADSHAH, white shalwar kameez and topi');
     renderer.domElement.className = 'c3d-canvas';
     canvasWrap.appendChild(renderer.domElement);
 
     scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x060202);
+    scene.background = new THREE.Color(0xE8EEFA);
 
     camera = new THREE.PerspectiveCamera(38, w / h, 0.1, 100);
     camera.position.set(CAM_START.x, CAM_START.y, CAM_START.z);
 
-    /* lights: gold key + red rim (Royal Red) */
-    scene.add(new THREE.AmbientLight(0xFFF2E0, 0.65));
-    var key = new THREE.DirectionalLight(0xF6C445, 1.7);
+    /* lights: white key + blue rim (white/black/blue — Wave 2 judgement
+       call, 2026-12-03; was gold key + red rim, Royal Red). A gold key
+       would cast the whole model amber on a light stage; the gold stays
+       only in the thin stage ring + the avatar's own trim. */
+    scene.add(new THREE.AmbientLight(0xF4F7FE, 0.65));
+    var key = new THREE.DirectionalLight(0xFFFFFF, 1.7);
     key.position.set(2.5, 4.5, 3.5);
     scene.add(key);
-    var rim = new THREE.DirectionalLight(0xFF2E45, 1.8);
+    var rim = new THREE.DirectionalLight(0x1D5DDF, 1.8);
     rim.position.set(-3, 2.5, -3.5);
     scene.add(rim);
-    var fill = new THREE.PointLight(0xFBF5F1, 0.5, 12);
+    var fill = new THREE.PointLight(0xF4F7FE, 0.5, 12);
     fill.position.set(-2, 1.5, 3);
     scene.add(fill);
 

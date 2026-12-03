@@ -1,0 +1,306 @@
+/* ==========================================================================
+   BADSHAH AI v9.0 — Login page (#58, /login) — page-scoped styles.
+   Source: apk/design/LOGIN-DESIGN.md + DESIGN-SYSTEM-V2-WHITE-BLUE.md §1/§2/§10.
+   Pin: https://www.pinterest.com/pin/1145110643587411700/ ("Premium Neomorphic
+   Login Page" by ARFA DEV). Palette tokens are the V2 §1.1 values measured
+   from the pin image. Scoped to body.login-page so the shared v9.css
+   (Royal Red, owned by the theme agent) is NOT touched: this file loads
+   AFTER v9.css and overrides only inside the login page.
+   Rules: English-only UI. NO BLUR anywhere (no backdrop-filter/filter blur;
+   box-shadow blur RADIUS is a shadow and is allowed). Three responsive
+   modes only (V2 §10): mobile <768px, laptop 768-1599px, desktop >=1600px.
+   Card max-width 420px in ALL modes. No nav / footer on this page — the pin
+   has none; the login screen is the whole page.
+   ========================================================================== */
+
+/* ---------- 1. Tokens (V2 §1.1 light / §1.2 dark) ---------- */
+body.login-page {
+  --wb-bg-top: #E8EEFA;
+  --wb-bg-bottom: #DBE4F5;
+  --wb-surface: #FFFFFF;
+  --wb-surface-soft: #EDF2FC;
+  --wb-ink: #0A1128;
+  --wb-muted: #414C68;
+  --wb-placeholder: #55617A;
+  --wb-blue: #1D5DDF;
+  --wb-blue-bright: #3090FC;
+  --wb-blue-deep: #1343A7;
+  --wb-blue-grad: linear-gradient(135deg, #3090FC, #1D5DDF 55%, #1343A7);
+  --wb-link: #3162E3;
+  --wb-checkbox: #2B6CFD;
+  --wb-line: #D8E0F2;
+  --wb-shadow-dark: rgba(163, 177, 198, .55);
+  --wb-shadow-light: rgba(255, 255, 255, .95);
+  --wb-btn-glow: rgba(29, 93, 223, .45);
+  --wb-error: #F3122E;
+  --wb-success: #22C55E;
+  --wb-circle: #D8E4FA;
+  --wb-circle-2: #C9D6F2;
+  /* Overrides of the shared v9.css base (Royal Red) for this page only. */
+  background: linear-gradient(180deg, var(--wb-bg-top), var(--wb-bg-bottom));
+  color: var(--wb-ink);
+  min-height: 100dvh;
+}
+html[data-theme="dark"] body.login-page {
+  --wb-bg-top: #0A1128;
+  --wb-bg-bottom: #0A1128;
+  --wb-surface: #1B2745;
+  --wb-surface-soft: #141D33;
+  --wb-ink: #F4F7FE;
+  --wb-muted: #A6B2CC;
+  --wb-placeholder: #A6B2CC;
+  --wb-line: rgba(255, 255, 255, .10);
+  --wb-shadow-dark: rgba(0, 0, 0, .45);
+  --wb-shadow-light: rgba(255, 255, 255, .08);
+  --wb-circle: #141D33;
+  --wb-circle-2: #141D33;
+  background: #0A1128;
+}
+
+/* ---------- 2. Page frame ---------- */
+body.login-page .login-bg { position: fixed; inset: 0; overflow: hidden; pointer-events: none; }
+body.login-page .login-bg .circle {
+  position: absolute; border-radius: 50%;
+  background: var(--wb-circle);
+}
+body.login-page .login-bg .c1 { width: 420px; height: 420px; top: -180px; left: -160px; background: var(--wb-circle-2); }
+body.login-page .login-bg .c2 { width: 360px; height: 360px; bottom: -140px; right: -120px; }
+body.login-page .login-bg .c3 { width: 130px; height: 130px; top: 34%; right: -40px; display: none; }
+@media (min-width: 768px) {
+  body.login-page .login-bg .c3 { display: block; }
+}
+body.login-page .login-wrap {
+  position: relative; z-index: 1;
+  min-height: 100dvh;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  padding: 16px 24px 32px;
+}
+body.login-page .login-col {
+  position: relative;
+  width: 100%; max-width: 420px;
+  display: flex; flex-direction: column; align-items: center;
+  text-align: center;
+}
+
+/* ---------- 3. Dark-mode toggle (top-right of the CARD, V2 §10.3) ---------- */
+body.login-page .theme-toggle {
+  position: absolute; top: 0; right: 0;
+  width: 44px; height: 44px; border-radius: 14px;
+  background: var(--wb-surface); color: var(--wb-ink);
+  box-shadow: 4px 4px 8px var(--wb-shadow-dark), -4px -4px 8px var(--wb-shadow-light);
+  display: flex; align-items: center; justify-content: center;
+  border: none; cursor: pointer;
+}
+body.login-page .theme-toggle:active { transform: scale(.96); }
+body.login-page .theme-toggle svg { width: 20px; height: 20px; }
+body.login-page .theme-toggle .icon-sun { display: none; }
+html[data-theme="dark"] body.login-page .theme-toggle .icon-moon { display: none; }
+html[data-theme="dark"] body.login-page .theme-toggle .icon-sun { display: block; }
+
+/* ---------- 4. Logo tile + headings ---------- */
+body.login-page .logo-tile {
+  width: 96px; height: 96px; border-radius: 28px;
+  background: var(--wb-surface);
+  box-shadow: 8px 8px 16px var(--wb-shadow-dark), -8px -8px 16px var(--wb-shadow-light);
+  display: flex; align-items: center; justify-content: center;
+  overflow: hidden;
+}
+body.login-page .logo-tile img { width: 64px; height: 64px; border-radius: 16px; object-fit: cover; }
+@media (min-width: 768px) {
+  body.login-page .logo-tile { width: 112px; height: 112px; }
+  body.login-page .logo-tile img { width: 72px; height: 72px; }
+}
+body.login-page h1 {
+  font-family: 'Baloo 2', 'Inter', sans-serif; font-weight: 800;
+  font-size: 30px; line-height: 1.15; color: var(--wb-ink);
+  margin: 20px 0 0;
+}
+@media (min-width: 768px) {
+  body.login-page h1 { font-size: 36px; }
+}
+body.login-page .subtitle {
+  font-size: 14px; letter-spacing: .18em; color: var(--wb-muted);
+  margin: 6px 0 0; text-transform: none;
+}
+body.login-page .intro {
+  font-size: 14px; line-height: 1.55; color: var(--wb-muted);
+  margin: 10px 0 0; max-width: 360px;
+}
+
+/* ---------- 5. Pill inputs ---------- */
+body.login-page form { width: 100%; margin-top: 28px; }
+body.login-page .pill-field {
+  display: flex; align-items: center; gap: 12px;
+  width: 100%; height: 52px; padding: 0 8px 0 20px;
+  background: var(--wb-surface); border-radius: 999px;
+  border: 1px solid var(--wb-line);
+  box-shadow: inset 4px 4px 8px rgba(163, 177, 198, .35), inset -4px -4px 8px rgba(255, 255, 255, .9), 4px 4px 10px rgba(163, 177, 198, .25);
+}
+@media (min-width: 768px) {
+  body.login-page .pill-field { height: 56px; }
+}
+body.login-page .pill-field:focus-within {
+  border-color: var(--wb-blue);
+  box-shadow: 0 0 0 3px rgba(29, 93, 223, .18), inset 4px 4px 8px rgba(163, 177, 198, .35), inset -4px -4px 8px rgba(255, 255, 255, .9);
+}
+body.login-page .pill-field.field-error {
+  border-color: var(--wb-error);
+  box-shadow: 0 0 0 3px rgba(243, 18, 46, .15), inset 4px 4px 8px rgba(163, 177, 198, .35), inset -4px -4px 8px rgba(255, 255, 255, .9);
+}
+body.login-page .pill-field.field-error .field-icon { color: var(--wb-error); }
+body.login-page .pill-field[hidden] { display: none; }
+body.login-page #passFieldWrap { margin-top: 12px; }
+body.login-page #loginForm.signup #emailFieldWrap { margin-top: 12px; }
+body.login-page .pill-field .field-icon {
+  flex: 0 0 auto; width: 20px; height: 20px; color: var(--wb-ink);
+}
+body.login-page .pill-field input {
+  flex: 1 1 auto; min-width: 0; height: 100%;
+  border: none; outline: none; background: transparent;
+  font-size: 16px; color: var(--wb-ink); padding: 0;
+}
+body.login-page .pill-field input::placeholder { color: var(--wb-placeholder); }
+body.login-page .pill-field input:disabled { opacity: .6; }
+body.login-page .pill-field .eye-btn {
+  flex: 0 0 auto; width: 44px; height: 44px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  color: var(--wb-muted); border: none; background: transparent; cursor: pointer;
+}
+body.login-page .pill-field .eye-btn svg { width: 20px; height: 20px; }
+body.login-page .pill-field .eye-btn .icon-eye-open { display: none; }
+body.login-page .pill-field .eye-btn.showing .icon-eye-open { display: block; }
+body.login-page .pill-field .eye-btn.showing .icon-eye-off { display: none; }
+
+/* ---------- 6. Error / info line (reserved space, no layout jump) ---------- */
+body.login-page .msg {
+  min-height: 18px; margin-top: 8px;
+  display: flex; align-items: center; justify-content: flex-start; gap: 6px;
+  font-size: 13.5px; color: var(--wb-ink); text-align: left;
+}
+body.login-page .msg .msg-icon {
+  flex: 0 0 auto; width: 16px; height: 16px; border-radius: 50%;
+  display: none; align-items: center; justify-content: center;
+  font-size: 11px; font-weight: 700; line-height: 1; color: #fff;
+}
+body.login-page .msg.is-error .msg-icon { display: inline-flex; background: var(--wb-error); }
+body.login-page .msg.is-info .msg-icon { display: inline-flex; background: var(--wb-success); }
+
+/* ---------- 7. Remember Me + Forgot Password? ---------- */
+body.login-page .remember-row {
+  margin-top: 8px;
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+}
+body.login-page .remember {
+  display: flex; align-items: center; gap: 8px;
+  font-size: 15px; font-weight: 500; color: var(--wb-ink);
+  cursor: pointer; user-select: none;
+}
+body.login-page .remember input { position: absolute; opacity: 0; pointer-events: none; }
+body.login-page .remember .box {
+  width: 22px; height: 22px; border-radius: 6px; flex: 0 0 auto;
+  background: var(--wb-surface); border: 1px solid var(--wb-line);
+  box-shadow: inset 2px 2px 4px rgba(163, 177, 198, .35), inset -2px -2px 4px rgba(255, 255, 255, .9);
+  display: inline-flex; align-items: center; justify-content: center; color: #fff;
+}
+body.login-page .remember .box svg { width: 14px; height: 14px; opacity: 0; }
+body.login-page .remember input:checked + .box { background: var(--wb-checkbox); border-color: var(--wb-checkbox); box-shadow: none; }
+body.login-page .remember input:checked + .box svg { opacity: 1; }
+body.login-page .remember input:focus-visible + .box { box-shadow: 0 0 0 3px rgba(29, 93, 223, .18); }
+body.login-page .link {
+  background: none; border: none; padding: 4px 0; cursor: pointer;
+  color: var(--wb-link); font-size: 15px; font-weight: 600; text-decoration: none;
+}
+body.login-page .link:hover { text-decoration: underline; }
+
+/* ---------- 8. Login button ---------- */
+body.login-page .login-btn {
+  position: relative; width: 100%; height: 52px; margin-top: 20px;
+  border: none; border-radius: 999px; cursor: pointer;
+  background: var(--wb-blue-grad); color: #fff;
+  font-size: 17px; font-weight: 700;
+  display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 12px 32px var(--wb-btn-glow), inset 0 1px 0 rgba(255, 255, 255, .35);
+  transition: transform .15s ease, box-shadow .15s ease;
+}
+@media (min-width: 768px) {
+  body.login-page .login-btn { height: 56px; }
+}
+body.login-page .login-btn:hover:not(:disabled) {
+  /* Antigravity (Wave 2, AG-A22/AG-W17): lift-on-touch −4px, §5. */
+  transform: translateY(-4px);
+  box-shadow: 0 16px 40px rgba(29, 93, 223, .55), inset 0 1px 0 rgba(255, 255, 255, .35);
+}
+body.login-page .login-btn:active:not(:disabled) { transform: scale(.97); }
+body.login-page .login-btn:disabled {
+  background: var(--wb-surface-soft); color: var(--wb-placeholder);
+  box-shadow: none; cursor: not-allowed; transform: none;
+}
+body.login-page .login-btn .arrow-circle {
+  position: absolute; right: 8px; top: 50%; transform: translateY(-50%);
+  width: 36px; height: 36px; border-radius: 50%;
+  background: rgba(255, 255, 255, .22);
+  display: flex; align-items: center; justify-content: center;
+}
+body.login-page .login-btn .arrow-circle svg { width: 20px; height: 20px; }
+body.login-page .login-btn:disabled .arrow-circle { display: none; }
+body.login-page .login-btn .spinner {
+  position: absolute; right: 17px; top: 50%;
+  width: 18px; height: 18px; margin-top: -9px;
+  border-radius: 50%; border: 2px solid rgba(255, 255, 255, .35);
+  border-top-color: #fff; animation: login-spin 1s linear infinite;
+}
+@keyframes login-spin { to { transform: rotate(360deg); } }
+
+/* ---------- 9. Divider + Google tile + sign-up link ---------- */
+body.login-page .divider {
+  width: 100%; margin-top: 24px;
+  display: flex; align-items: center; gap: 12px;
+  color: var(--wb-muted); font-size: 12px; font-weight: 600; letter-spacing: .22em;
+}
+body.login-page .divider::before,
+body.login-page .divider::after { content: ""; flex: 1; height: 1px; background: var(--wb-line); }
+body.login-page .google-tile {
+  margin-top: 20px; width: 72px; height: 72px; border-radius: 24px;
+  background: var(--wb-surface); border: none; cursor: pointer;
+  box-shadow: 8px 8px 16px var(--wb-shadow-dark), -8px -8px 16px var(--wb-shadow-light);
+  display: flex; align-items: center; justify-content: center;
+  transition: transform .2s ease-out, box-shadow .15s ease;
+}
+@media (min-width: 768px) {
+  body.login-page .google-tile { width: 88px; height: 88px; }
+}
+/* Antigravity (Wave 2, AG-A22/AG-W17): social tile lift-on-touch −2px. */
+body.login-page .google-tile:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 12px 12px 24px var(--wb-shadow-dark), -8px -8px 16px var(--wb-shadow-light);
+}
+body.login-page .google-tile:active {
+  box-shadow: 4px 4px 8px var(--wb-shadow-dark), -4px -4px 8px var(--wb-shadow-light);
+}
+body.login-page .google-tile:disabled { opacity: .6; cursor: not-allowed; }
+body.login-page .google-tile svg { width: 28px; height: 28px; }
+@media (min-width: 768px) {
+  body.login-page .google-tile svg { width: 32px; height: 32px; }
+}
+body.login-page .signup-line { margin-top: 20px; font-size: 15px; color: var(--wb-muted); }
+
+/* ---------- 10. Footer ---------- */
+body.login-page .login-footer {
+  margin-top: 28px; font-size: 12px; letter-spacing: .18em; color: var(--wb-muted);
+}
+body.login-page .fair-use {
+  margin-top: 8px; font-size: 12px; line-height: 1.5; color: var(--wb-placeholder);
+  max-width: 360px;
+}
+body.login-page .config-note {
+  margin-top: 12px; font-size: 13px; line-height: 1.5; color: var(--wb-muted);
+  background: var(--wb-surface-soft); border: 1px solid var(--wb-line);
+  border-radius: 12px; padding: 10px 14px; max-width: 360px;
+}
+
+body.login-page .hidden { display: none !important; }
+@media (prefers-reduced-motion: reduce) {
+  body.login-page .login-btn,
+  body.login-page .google-tile { transition: none; }
+  body.login-page .login-btn .spinner { animation: none; }
+}
