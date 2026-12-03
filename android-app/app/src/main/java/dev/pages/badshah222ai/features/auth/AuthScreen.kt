@@ -407,7 +407,10 @@ fun AuthScreen(vm: SessionViewModel, activity: Activity) {
                     Modifier
                         .fillMaxWidth()
                         .height(52.dp)
-                        .background(if (canSubmit) p.blueGradient else p.surfaceSoft, RoundedCornerShape(50)),
+                        .then(
+                            if (canSubmit) Modifier.background(p.blueGradient, RoundedCornerShape(50))
+                            else Modifier.background(p.surfaceSoft, RoundedCornerShape(50))
+                        ),
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(

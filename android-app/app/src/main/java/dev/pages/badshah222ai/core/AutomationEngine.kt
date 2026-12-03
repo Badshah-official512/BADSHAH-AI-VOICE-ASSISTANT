@@ -103,7 +103,7 @@ class AutomationEngine(
     private fun activeDriver(): AutomationDriver? =
         driver ?: BadshahAccessibilityService.instance?.let { ServiceAutomationDriver(ctx, it) }
 
-    fun run(request: AutomationRequest, onProgress: (Int, Int) -> Unit = {}): AutomationResult {
+    fun run(request: AutomationRequest, onProgress: (Int, Int) -> Unit = { _, _ -> }): AutomationResult {
         // F1: a contact-only like/subscribe names its target via the query
         // too — the YouTube steps verify/tap {query}, so a blank query
         // would fail at a blank anchor. Normalise BEFORE validation.
