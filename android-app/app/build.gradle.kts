@@ -28,8 +28,8 @@ android {
         applicationId = "dev.pages.badshah222ai"   // must match Firebase (google-services.json)
         minSdk = 26
         targetSdk = 35
-        versionCode = 34
-        versionName = "8.0.0" // v8.0 mobile-memory round: bumped from 33/7.9.0 — Boss order 2026-11-30 "V8.0 APK bana ga"
+        versionCode = 35
+        versionName = "9.0.0" // v9.0 PROVISIONAL — Boss confirms the version at release (DEV-LOG-INTEGRATION.md). Bumped from 34/8.0.0.
         buildConfigField("String", "SUPABASE_URL", "\"${project.property("SUPABASE_URL")}\"")
         buildConfigField("String", "SUPABASE_PUBLISHABLE_KEY", "\"${project.property("SUPABASE_PUBLISHABLE_KEY")}\"")
         buildConfigField("String", "FUNCTIONS_REGION", "\"${project.property("FIREBASE_FUNCTIONS_REGION")}\"")
@@ -87,6 +87,21 @@ dependencies {
     implementation("androidx.work:work-runtime-ktx:2.9.0")
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
     implementation("androidx.security:security-crypto:1.1.0-alpha06")
+
+    // v9.0 Phase 3 Integration (Team A, 2026-12-03) — versions verified live:
+    // CameraX 1.3.4 (stable, Maven Central 2024-06-12; newer stable 1.7.0 exists
+    // but 1.3.4 is the briefed, known-stable train for the ported engine).
+    implementation("androidx.camera:camera-camera2:1.3.4")
+    implementation("androidx.camera:camera-lifecycle:1.3.4")
+    implementation("androidx.camera:camera-view:1.3.4")
+    // ML Kit face detection — brief said 16.1.6; verified latest is 16.1.7
+    // (Google ML Kit release notes, 2024-08-07), so 16.1.7 is used. Bundled
+    // model: works offline, no Play Services download. Presence check ONLY
+    // (see core/BossFaceCheck.kt) — ML Kit cannot do 1:1 face matching.
+    implementation("com.google.mlkit:face-detection:16.1.7")
+    // Biometric — 1.2.0-alpha05 exists (AndroidX releases, 2022-09-21);
+    // used for fingerprint enrolment on A18 (AppLock.kt).
+    implementation("androidx.biometric:biometric:1.2.0-alpha05")
 
     // Firebase (versions managed by the BoM)
     implementation(platform("com.google.firebase:firebase-bom:33.7.0"))

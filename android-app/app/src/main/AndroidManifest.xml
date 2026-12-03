@@ -18,6 +18,7 @@
     <uses-permission android:name="android.permission.WAKE_LOCK" />            <!-- screen-off par kaam -->
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />  <!-- dusri apps ke upar floating orb (user Settings se grant karta hai) -->
+    <uses-permission android:name="android.permission.USE_BIOMETRIC" /> <!-- v9.0 A18: fingerprint enrolment (BiometricPrompt) — normal permission, no runtime prompt -->
 
     <!-- v7.5.1 PLAY-PROTECT SAFE set (owner order 2026-11-22): users ke phones par Play Protect install block kar raha tha.
          Google ki restricted "SMS / Call Log" group wali permissions (READ_CALL_LOG), READ_PHONE_STATE aur
@@ -79,7 +80,26 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- v9.0 deep link: badshahai://assistant opens the Default Assistant
+                 screen (A21). AppNav resolves it to a21_default_assistant. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="badshahai" android:host="assistant" />
+            </intent-filter>
         </activity>
+
+        <!-- v9.0 Team C engines: on-device screen recording (MediaProjection,
+             foregroundServiceType mediaProjection; recordings never leave the
+             phone) + proactive reminder alarms (explicit broadcast receiver). -->
+        <service
+            android:name=".core.ScreenRecordService"
+            android:exported="false"
+            android:foregroundServiceType="mediaProjection" />
+        <receiver
+            android:name=".core.ReminderReceiver"
+            android:exported="false" />
 
         <service android:name=".data.BadshahMessagingService" android:exported="false">
             <intent-filter><action android:name="com.google.firebase.MESSAGING_EVENT" /></intent-filter>

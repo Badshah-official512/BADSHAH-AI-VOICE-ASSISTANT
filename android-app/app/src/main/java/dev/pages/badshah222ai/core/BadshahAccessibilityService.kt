@@ -87,6 +87,20 @@ class BadshahAccessibilityService : AccessibilityService() {
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
         // v7.9.0 Wave 3 Team D (#17): forward demo events to the skill recorder.
         val ev = event ?: return
+        // Integration (Team A): feed window changes to the AwarenessMonitor
+        // (§7.3) — it auto-pauses Awareness/Screen Watch when a
+        // never-watch app (banking/finance) comes to the front. Best
+        // effort: a missing label falls back to the package name.
+        if (ev.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
+            val pkg = ev.packageName?.toString()
+            if (!pkg.isNullOrBlank()) {
+                val label = try {
+                    packageManager.getApplicationInfo(pkg, 0)
+                        .let { packageManager.getApplicationLabel(it)?.toString() } ?: pkg
+                } catch (e: Exception) { pkg }
+                AwarenessMonitor.onWindow(pkg, label)
+            }
+        }
         SkillLearningRecorder.current?.let { rec ->
             when (ev.eventType) {
                 AccessibilityEvent.TYPE_VIEW_CLICKED -> {
@@ -291,7 +305,12 @@ class BadshahAccessibilityService : AccessibilityService() {
         val out = ArrayList<String>()
         try { collectTexts(r, out) } catch (e: Exception) { }
         val joined = out.distinct().joinToString(" | ")
-        return if (joined.length > 1500) joined.substring(0, 1500) else joined
+        val cut = if (joined.length > 1500) joined.substring(0, 1500) else joined
+        // Integration (Team A): redact secrets (OTP / card / email / phone
+        // patterns) before the text leaves this service — the Live tool
+        // result, the chat and the memory store only ever see the redacted
+        // text. Password fields never reach `out` at all (collectTexts).
+        return ScreenTextRedaction.redact(cut)
     }
 
     /* ----- v7.9.0 Wave 2 Team A (#11/#12/#13 + R1 ladder) -----
@@ -460,6 +479,9 @@ class BadshahAccessibilityService : AccessibilityService() {
 
     private fun collectTexts(n: AccessibilityNodeInfo?, out: ArrayList<String>) {
         if (n == null) return
+        // Integration (Team A): password fields are skipped entirely —
+        // neither their text nor their content description is ever read.
+        if (n.isPassword) return
         if (n.isVisibleToUser) {
             val t = n.text?.toString()?.trim()
             val d = n.contentDescription?.toString()?.trim()

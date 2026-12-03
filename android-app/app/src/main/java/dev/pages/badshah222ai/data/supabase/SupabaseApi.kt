@@ -98,6 +98,45 @@ class SupabaseApi(private val token: suspend () -> String?) {
     suspend fun ticketReplies(ticketId: String): List<TicketReply> = rows(call("GET", "support_messages?select=sender_type,message,created_at&ticket_id=eq.${enc(ticketId)}&order=created_at.asc")).let { a -> (0 until a.length()).map { a.getJSONObject(it).let { o -> TicketReply(o.getString("sender_type"), o.getString("message"), o.getString("created_at")) } } }
     suspend fun addTicketMessage(ticketId: String, message: String) { call("POST", "support_messages", JSONObject().put("ticket_id", ticketId).put("sender_type", "user").put("message", message.take(4000)).toString()) }
 
+    // ---- memory sync (v9.0 Integration, Team A) ----
+    // public.memories columns (migration 003 + 022, live backup CSV):
+    // id, user_id, kind, text, created_at, app, title, source, facts,
+    // media_ref, location_text. kind has NO CHECK and source has NO CHECK,
+    // so kind='visual' + source='awareness'/'screen' insert today — NO
+    // migration 034 needed (APK-DESIGN §9). Owner-only RLS: the signed-in
+    // user's Firebase UID is the row owner (user_id = uid, app = 'badshah').
+    // Returns false (never throws) when the row cannot be written —
+    // MemoryStore then keeps the note on-device and retries later.
+    suspend fun syncMemory(uid: String, kind: String, title: String, content: String, factsJson: JSONObject?, source: String, app: String = "badshah"): Boolean = runCatching {
+        val b = JSONObject()
+            .put("user_id", uid).put("kind", kind).put("text", content)
+            .put("title", title).put("source", source).put("app", app)
+            .put("facts", factsJson ?: JSONObject())
+        call("POST", "memories", b.toString(), "return=minimal")
+        true
+    }.getOrDefault(false)
+
+    /** Deletes ALL of the user's memory rows for this app (A19 "Forget everything"). */
+    suspend fun deleteMemories(uid: String) {
+        runCatching { call("DELETE", "memories?user_id=eq.${enc(uid)}&app=eq.badshah") }
+    }
+
+    /**
+     * Deletes the user's memory rows older than [beforeIso] (ISO-8601, e.g.
+     * 2026-09-04T00:00:00Z) — the remote half of 90-day retention (Fix
+     * pass, 2026-12-03). Best-effort: swallows errors, never throws.
+     */
+    suspend fun deleteOldMemories(uid: String, beforeIso: String) {
+        runCatching {
+            call("DELETE", "memories?user_id=eq.${enc(uid)}&app=eq.badshah&created_at=lt.${enc(beforeIso)}")
+        }
+    }
+
+    /** Latest memory rows as raw JSON (A19 export). Null when unavailable. */
+    suspend fun listMemoriesJson(): String? = runCatching {
+        call("GET", "memories?select=kind,title,text,source,created_at&app=eq.badshah&order=created_at.desc&limit=100")
+    }.getOrNull()
+
     // ---- remote app configuration (admin controlled) ----
     suspend fun maintenanceMessage(): String? = runCatching {
         val a = rows(call("GET", "app_config?select=config_value&config_key=eq.maintenance"))
@@ -109,4 +148,24 @@ class SupabaseApi(private val token: suspend () -> String?) {
     suspend fun voiceProfiles(): List<VoiceProfileRow> = runCatching {
         rows(call("GET", "voice_profiles?select=id,label,category,pitch,speed,language&order=sort_order.asc")).let { a -> (0 until a.length()).map { a.getJSONObject(it).let { o -> VoiceProfileRow(o.getString("id"), o.getString("label"), o.getString("category"), o.getDouble("pitch").toFloat(), o.getDouble("speed").toFloat(), o.getString("language")) } } }
     }.getOrDefault(emptyList())
+
+    // ---- secret chat password (v9.0, Migration 034) ----
+    // The Secret Chat password lives ONLY in Supabase
+    // (private.secret_chat_credentials, bcrypt hash) — NEVER as a const
+    // in code: the repo is PUBLIC and Fix-1 deleted the old hardcoded
+    // password const for exactly that reason. The app verifies
+    // the entered password by calling the verify_secret_chat_password
+    // RPC (granted to `authenticated`); the password itself is set /
+    // rotated ONLY via the service_role change_secret_chat_password RPC
+    // from the Supabase SQL Editor, never from the app. Returns false
+    // when the password is not set yet (migration unrun), the call
+    // fails, or the password is wrong — the Secret Chat stays locked,
+    // never fakes an unlock.
+    // NOTE: a scalar boolean RPC returns raw `true` / `false`, not an
+    // object — parsed as text, not JSONObject.
+    suspend fun verifySecretChatPassword(password: String): Boolean = runCatching {
+        if (password.isBlank()) return false
+        val b = JSONObject().put("p_password", password)
+        call("POST", "rpc/verify_secret_chat_password", b.toString()).trim() == "true"
+    }.getOrDefault(false)
 }

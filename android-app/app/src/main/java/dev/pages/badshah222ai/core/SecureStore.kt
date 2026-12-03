@@ -58,7 +58,7 @@ class SecureStore(context: Context) {
     var customWakeWord: String get() = prefs.getString("wake_custom", "") ?: ""; set(v) = prefs.edit().putString("wake_custom", v).apply()
 
     // ---- Gemini Live (real human voices) ----
-    /** Selected Gemini Live voice name, e.g. "Charon" (male) or "Aoede" (female). */
+    /** Selected Gemini Live voice name, e.g. "Charon" (BADSHAH's default). */
     var liveVoiceName: String get() = prefs.getString("live_voice", "Charon") ?: "Charon"; set(v) = prefs.edit().putString("live_voice", v).apply()
     /** Live-capable model found for the user's own Gemini key (auto-detected, never invented). */
     var liveModel: String? get() = prefs.getString("live_model", null); set(v) = prefs.edit().putString("live_model", v).apply()
@@ -71,8 +71,16 @@ class SecureStore(context: Context) {
     /** Which Live setup variant worked last time (0 = full, 1 = no language code, 2 = bare). Tried first next time. */
     var liveSetupLevel: Int get() = prefs.getInt("live_setup_level", 0); set(v) = prefs.edit().putInt("live_setup_level", v).apply()
     var liveVersion: String get() = prefs.getString("live_version", "v1beta") ?: "v1beta"; set(v) = prefs.edit().putString("live_version", v).apply()
-    /** Which assistant fronts the app: "badshah" (boy) or "rani" (girl) — BADSHAH-RANI AI. */
-    var assistantMode: String get() = prefs.getString("assistant_mode", "badshah") ?: "badshah"; set(v) = prefs.edit().putString("assistant_mode", v).apply()
+    /**
+     * RETIRED in v9.0 (Fix pass, 2026-12-03): BADSHAH AI is BADSHAH-only —
+     * there is no second assistant mode and no mode switcher in the v9
+     * screens. The property was removed together with the dead v8.0
+     * SettingsScreen.kt (the only reader) — new code must never read or
+     * write an assistant mode.
+     */
+    /** SHA-256 hex digest of the A18 App Lock PIN (v9.0, AppLock.kt). The
+     *  plain PIN is never stored. Null = no PIN enrolled. */
+    var lockPinHash: String? get() = secrets.getString("lock_pin_hash", null); set(v) = secrets.edit().apply { if (v.isNullOrBlank()) remove("lock_pin_hash") else putString("lock_pin_hash", v) }.apply()
     /** Why the last Live attempt could not run (shown in Settings + on the call screen). Cleared when Live connects. */
     var lastLiveError: String? get() = prefs.getString("live_last_error", null); set(v) = prefs.edit().putString("live_last_error", v).apply()
 
@@ -85,6 +93,10 @@ class SecureStore(context: Context) {
     var assistantName: String get() = prefs.getString("assistant_name", "BADSHAH")?.ifBlank { "BADSHAH" } ?: "BADSHAH"; set(v) = prefs.edit().putString("assistant_name", v).apply()
     /** balanced | short | detailed */
     var responseStyle: String get() = prefs.getString("response_style", "balanced") ?: "balanced"; set(v) = prefs.edit().putString("response_style", v).apply()
-    /** photo (his cutout) | girl (AISHA) | logo (crown logo) */
+    /** photo (his cutout) | logo (crown logo). Fix-2 (2026-12-03, N2): the
+     *  "girl (AISHA)" value is retired in v9.0 — the dead HomeScreen /
+     *  VoiceScreen face switch that read it is deleted (APK-DESIGN §5). No
+     *  v9 code writes "girl" and no live screen reads this pref; the
+     *  HomeViewModel accessor is kept for now (see src/FIX-LOG-2.md). */
     var avatarChoice: String get() = prefs.getString("avatar", "photo") ?: "photo"; set(v) = prefs.edit().putString("avatar", v).apply()
 }

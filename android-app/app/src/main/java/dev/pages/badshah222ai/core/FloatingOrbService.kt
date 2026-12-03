@@ -20,8 +20,23 @@ import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
 import android.view.WindowManager
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.platform.ComposeView
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.LifecycleRegistry
+import androidx.lifecycle.ViewTreeLifecycleOwner
 import dev.pages.badshah222ai.MainActivity
 import dev.pages.badshah222ai.R
+import dev.pages.badshah222ai.domain.Feeling
+import dev.pages.badshah222ai.ui.character.CharState
+import dev.pages.badshah222ai.ui.overlay.OverlayEmotion
+import dev.pages.badshah222ai.ui.overlay.OverlayHostContent
+import dev.pages.badshah222ai.ui.overlay.OverlayTranscriptLine
+import dev.pages.badshah222ai.ui.overlay.OverlayUiState
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import java.util.Arrays
 import java.util.Random
 import kotlin.math.cos
@@ -46,6 +61,15 @@ import kotlin.math.sin
  * micTakeover() (call start) par FloatingOrbService.start(), micRelease()
  * (call end) par FloatingOrbService.stop(). Call khud CallService /
  * WebView mein rehti hai, is service mein nahi.
+ *
+ * v9.0 Integration (Team A): the service ALSO hosts the Compose overlay
+ * (ui/overlay OverlayBubble collapsed / OverlayPanel expanded) in a
+ * WindowManager ComposeView — the primary floating UI over other apps
+ * while the app is in the background. The native orb/bar/dot stay as the
+ * fallback when the Compose host fails to attach (overlayHostActive).
+ * The A2 ViewModel feeds the overlay (orb state, mic level, final
+ * transcript lines, End-button hook); the guardian dot + one-tap stop
+ * work in both the native dot and the Compose panel's dot/pill.
  */
 class FloatingOrbService : Service() {
     companion object {
@@ -110,6 +134,10 @@ class FloatingOrbService : Service() {
             val v = level.coerceIn(0f, 1f)
             voiceLevel = if (v >= voiceLevel) v else voiceLevel * 0.85f + v * 0.15f
             lastVoiceReportAt = System.currentTimeMillis()
+            // Overlay waveform level (Integration, Team A): the A2
+            // ViewModel feeds this from the native Live client's level —
+            // the old WebView bridge feed is gone.
+            _overlayState.value = _overlayState.value.copy(level = voiceLevel)
         }
 
         /** Aakhri 1.5s mein koi live report aayi ho to true. */
@@ -140,12 +168,140 @@ class FloatingOrbService : Service() {
             voiceLevel = 0f
             lastVoiceReportAt = 0L
         }
+
+        // ---- v9.0 Team C: orb states + guardian dot (APK-DESIGN §4, §5.2) ----
+        // Orb states per §4: idle / listening / speaking / thinking / emotion.
+        // EMOTION carries a glow colour set from the Awareness emotion
+        // detection (sadness / anger / happiness / affection). Never a face,
+        // never text on the orb. The Live team / A2 screen drives this with
+        // setOrbState(); the orb view reads it on its 600ms loop.
+        enum class OrbState { IDLE, LISTENING, SPEAKING, THINKING, EMOTION }
+        @Volatile var orbState: OrbState = OrbState.IDLE
+        /** Emotion glow colour (ARGB) when orbState == EMOTION, else null. */
+        @Volatile var emotionColor: Int? = null
+
+        @JvmStatic
+        fun setOrbState(state: OrbState, emotionArgb: Int? = null) {
+            orbState = state
+            emotionColor = if (state == OrbState.EMOTION) emotionArgb else null
+            val svc = instance
+            if (svc != null) {
+                Handler(Looper.getMainLooper()).post {
+                    svc.orb?.apply {
+                        this.orbState = state
+                        this.emotionColor = emotionArgb
+                    }
+                }
+            }
+            // Overlay state feed (Integration, Team A): the Compose
+            // bubble/panel read the same state. EMOTION maps the ARGB
+            // onto the closest OverlayEmotion glow; any other state keeps
+            // the last emotion. `feeling` is NOT touched here — it is fed
+            // separately by setFeeling (Fix pass), so a state change never
+            // clears the current feeling.
+            val cur = _overlayState.value
+            val mappedEmotion = if (state == OrbState.EMOTION) {
+                OverlayEmotion.entries.firstOrNull { it.glow.toArgb() == emotionArgb }
+                    ?: OverlayEmotion.NONE
+            } else cur.emotion
+            _overlayState.value = cur.copy(
+                charState = when (state) {
+                    OrbState.IDLE -> CharState.Idle
+                    OrbState.LISTENING -> CharState.Listening
+                    OrbState.SPEAKING -> CharState.Speaking
+                    OrbState.THINKING -> CharState.Thinking
+                    OrbState.EMOTION -> cur.charState
+                },
+                emotion = mappedEmotion,
+                listening = state == OrbState.LISTENING,
+            )
+        }
+
+        // ---- v9.0 Integration (Team A): Compose overlay state ----
+        // The shared OverlayUiState the WindowManager ComposeView reads
+        // (ui/overlay OverlayBubble/OverlayPanel). Fed by the A2 ViewModel
+        // during a call (orb state, mic level, final transcript lines,
+        // feeling via setFeeling — Fix pass) and by applyVisibility
+        // (screenWatchOn). Without a feeling the glow falls back to the
+        // Awareness emotion / red default, as the composables handle.
+        private val _overlayState = MutableStateFlow(OverlayUiState())
+        val overlayState: StateFlow<OverlayUiState> = _overlayState
+
+        /** True when the Compose overlay host attached (see onCreate). */
+        @Volatile var overlayHostActive = false
+            private set
+
+        /** The Compose overlay is the primary floating UI in v9.0. */
+        private const val USE_COMPOSE_OVERLAY = true
+
+        /** End-button hook: set by the A2 ViewModel while a call is live
+         *  (→ VoiceCallViewModelV9.endCall()); null when no call is live,
+         *  in which case the panel's End button opens the app instead. */
+        @Volatile var onEndCallRequested: (() -> Unit)? = null
+
+        /** Appends one final transcript line to the overlay panel (max 20,
+         *  newest last in the flow; the panel sorts newest-first). Called
+         *  by the A2 ViewModel for final turns only. */
+        @JvmStatic
+        fun pushTranscript(role: String, text: String) {
+            val clean = text.trim()
+            if (clean.isEmpty()) return
+            val cur = _overlayState.value
+            val last = cur.transcript.lastOrNull()
+            if (last?.who == role && last.text == clean) return
+            _overlayState.value = cur.copy(
+                transcript = (cur.transcript + OverlayTranscriptLine(role, clean)).takeLast(20),
+            )
+        }
+
+        /** Collapse / expand the overlay panel (bubble tap / scrim / handle). */
+        @JvmStatic
+        fun setOverlayExpanded(expanded: Boolean) {
+            _overlayState.value = _overlayState.value.copy(expanded = expanded)
+        }
+
+        /**
+         * Team F feeling feed (Fix pass, 2026-12-03): the A2 ViewModel maps
+         * NativeLiveClient.currentFeeling here on every turn end; the
+         * bubble/panel glow follows the feeling (OrbEmotions) instead of
+         * falling back to the Awareness emotion / red default. Null clears
+         * it (call ended). Replaces the old "feeling stays null (Team F
+         * owns it)" note — the feed is now wired.
+         */
+        @JvmStatic
+        fun setFeeling(feeling: Feeling?) {
+            _overlayState.value = _overlayState.value.copy(feeling = feeling)
+        }
+
+        /**
+         * One-tap stop (§7.7): stops screen watch AND the Awareness camera
+         * instantly. Stopping never ends the Live call — the call runs in
+         * CallService / the Live client, not in these services. Called from
+         * the "Watching screen" pill, the orb guardian dot, and the
+         * screen-watch notification.
+         */
+        @JvmStatic
+        fun stopWatch(ctx: Context) {
+            runCatching { ScreenShareService.stop(ctx) }
+            runCatching { AwarenessCamera.stop() }
+            setOrbState(OrbState.IDLE)
+        }
     }
 
     private var wm: WindowManager? = null
     private var orb: AgenticOrbView? = null
     private var bar: PillBarView? = null
     private var glow: EdgeGlowView? = null
+    // v9.0 Integration (Team A): Compose overlay host (§4) — the
+    // ComposeView + its LifecycleOwner (a Service has none). See onCreate.
+    private var overlayView: ComposeView? = null
+    private var overlayLifecycle: LifecycleRegistry? = null
+    // v9.0 Team C (§5.2 / §7.7): guardian dot — a green dot on the orb means
+    // screen watch is ON. One of the three mandatory visible indicators
+    // (guardian dot + "Watching screen" pill + notification). Tap the dot =
+    // one-tap stop of the watch (call continues). BADSHAH keeps its red orb;
+    // the companion app's dot field is NOT ported.
+    private var guardianDot: View? = null
 
     // v7.8: do forms — circular ORB (red particle globe) aur horizontal
     // pill BAR (ref-2, minimized-call form). v7.9.0 native-round: minimize par
@@ -168,9 +324,39 @@ class FloatingOrbService : Service() {
         // preference dobara nahi parhta, taake pill-avatar tap clobber na ho.
         val fg = MainActivity.appInForeground
         wasForeground = fg
-        orb?.visibility = if (!fg && form == Form.ORB) View.VISIBLE else View.GONE
-        bar?.visibility = if (!fg && form == Form.BAR) View.VISIBLE else View.GONE
+        // v9.0 Integration (Team A): the Compose overlay is the primary
+        // floating UI when its host attached; the native orb/bar/dot show
+        // only as its fallback (overlayHostActive false). The edge glow
+        // stays in both cases — it has no Compose equivalent.
+        val showOverlay = !fg && overlayHostActive
+        overlayView?.visibility = if (showOverlay) View.VISIBLE else View.GONE
+        orb?.visibility = if (!fg && form == Form.ORB && !overlayHostActive) View.VISIBLE else View.GONE
+        bar?.visibility = if (!fg && form == Form.BAR && !overlayHostActive) View.VISIBLE else View.GONE
         glow?.visibility = if (fg) View.GONE else View.VISIBLE
+        // v9.0 Team C (§5.2): guardian dot visible only while screen watch
+        // is actually running and the app is not in front. It is driven by
+        // ScreenShareService.running (the service itself), never by a
+        // stored preference — a stuck ON is a fail. (Hidden when the
+        // Compose overlay is active — the bubble/panel carry their own
+        // guardian dots then.)
+        guardianDot?.visibility = if (!fg && ScreenShareService.running.value && !overlayHostActive) View.VISIBLE else View.GONE
+        // Overlay state feed: screen-watch flag (guardian dot + pill) and
+        // collapse the panel when the app comes back to the front.
+        _overlayState.value = _overlayState.value.copy(
+            screenWatchOn = ScreenShareService.running.value,
+            expanded = if (fg) false else _overlayState.value.expanded,
+        )
+        // v9.0 Team C (§4): push the current orb state into the view.
+        orb?.apply {
+            orbState = Companion.orbState
+            emotionColor = Companion.emotionColor
+        }
+        // v9.0 Team C (§7.3): never-watch pause — if the app in front is on
+        // the never-watch list, stop the watch and say so via the dot going
+        // away. The A12 screen shows the pause message.
+        if (ScreenShareService.running.value && AwarenessMonitor.shouldPauseNow() != null) {
+            stopWatch(this)
+        }
     }
 
     private fun switchForm(next: Form) {
@@ -311,6 +497,78 @@ class FloatingOrbService : Service() {
         )
         glow = gv
         runCatching { wm?.addView(gv, gParams) }
+        // v9.0 Team C (§5.2 / §7.7): guardian dot — green 14dp dot, top-right
+        // of the orb, shown only while screen watch runs. Tap = one-tap stop
+        // of the watch (the call keeps going). Green #22C55E per §1.
+        val gDot = View(this).apply {
+            background = android.graphics.drawable.GradientDrawable().apply {
+                shape = android.graphics.drawable.GradientDrawable.OVAL
+                setColor(Color.rgb(34, 197, 94))
+                setStroke((2 * density).toInt(), Color.WHITE)
+            }
+            contentDescription = "Screen watch is on — tap to stop watching"
+            visibility = View.GONE
+        }
+        guardianDot = gDot
+        val gdParams = WindowManager.LayoutParams(
+            (14 * density).toInt(), (14 * density).toInt(), type,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
+            PixelFormat.TRANSLUCENT,
+        ).apply { gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL; x = (34 * density).toInt(); y = (54 * density).toInt() }
+        gDot.setOnTouchListener { _, e ->
+            if (e.action == MotionEvent.ACTION_UP) {
+                stopWatch(this)
+                true
+            } else true
+        }
+        runCatching { wm?.addView(gDot, gdParams) }
+        // v9.0 Integration (Team A): Compose overlay host (§4) —
+        // OverlayBubble (collapsed) / OverlayPanel (expanded) in a
+        // WindowManager ComposeView, the primary floating UI over other
+        // apps. A Service is NOT a LifecycleOwner, so the view gets its
+        // own LifecycleRegistry (CREATED → RESUMED here, DESTROYED in
+        // onDestroy). Touches outside the bubble/panel are returned
+        // unconsumed by Compose and fall through to the app below. If
+        // anything here throws, overlayHostActive stays false and the
+        // native orb/bar/dot above keep working as the fallback.
+        if (USE_COMPOSE_OVERLAY) {
+            try {
+                val owner = object : LifecycleOwner {
+                    val registry = LifecycleRegistry(this)
+                    override val lifecycle: Lifecycle get() = registry
+                }
+                overlayLifecycle = owner.registry
+                val cv = ComposeView(this)
+                ViewTreeLifecycleOwner.set(cv, owner)
+                cv.setContent {
+                    val state by overlayState.collectAsState()
+                    OverlayHostContent(
+                        state = state,
+                        onExpand = { setOverlayExpanded(true) },
+                        onCollapse = { setOverlayExpanded(false) },
+                        onMicClick = { openApp() },
+                        onEndClick = { onEndCallRequested?.invoke() ?: openApp() },
+                        onStopWatch = { stopWatch(this@FloatingOrbService) },
+                        // Fix pass (2026-12-03): long-press dismisses the
+                        // Compose bubble, same as the native orb/bar —
+                        // stopSelf() removes the overlay only; a live call
+                        // keeps going (the native long-press rule).
+                        onDismiss = { stopSelf() },
+                    )
+                }
+                val oParams = WindowManager.LayoutParams(
+                    WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT, type,
+                    WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
+                    PixelFormat.TRANSLUCENT,
+                )
+                wm?.addView(cv, oParams)
+                overlayView = cv
+                overlayLifecycle?.currentState = Lifecycle.State.RESUMED
+                overlayHostActive = true
+            } catch (e: Exception) {
+                overlayHostActive = false
+            }
+        }
         running = true
         visHandler.post(visLoop)
     }
@@ -320,12 +578,18 @@ class FloatingOrbService : Service() {
         glow?.stopAnim()
         orb?.stopAnim()
         bar?.stopAnim()
+        overlayLifecycle?.currentState = Lifecycle.State.DESTROYED
+        overlayView?.let { runCatching { wm?.removeView(it) } }
+        overlayView = null
+        overlayLifecycle = null
+        overlayHostActive = false
         glow?.let { runCatching { wm?.removeView(it) } }
         orb?.let { runCatching { wm?.removeView(it) } }
         bar?.let { runCatching { wm?.removeView(it) } }
+        guardianDot?.let { runCatching { wm?.removeView(it) } }
         glow = null
         bar = null
-        orb = null; running = false
+        orb = null; guardianDot = null; running = false
         instance = null
         resetVoiceLevel()
         super.onDestroy()
@@ -496,6 +760,12 @@ class PillBarView(ctx: Context, private val sphereBmp: Bitmap?) : View(ctx) {
 class AgenticOrbView(ctx: Context) : View(ctx) {
     private val d = ctx.resources.displayMetrics.density
 
+    // v9.0 Team C (§4): orb state + emotion glow colour, driven by
+    // FloatingOrbService.setOrbState(). EMOTION tints the halo with the
+    // detected emotion's colour; THINKING draws a rotating gold arc.
+    @Volatile var orbState: FloatingOrbService.Companion.OrbState = FloatingOrbService.Companion.OrbState.IDLE
+    @Volatile var emotionColor: Int? = null
+
     // Palette — Royal Red theme. Sirf red + white-hot cores; koi purple,
     // blue, teal ya green nahi. Gold bhi nahi (arch wali wajah, upar dekho).
     private val discPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -506,6 +776,10 @@ class AgenticOrbView(ctx: Context) : View(ctx) {
     private val corePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
     private val ringPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE; strokeWidth = 1.5f * d; color = Color.argb(170, 255, 46, 69)
+    }
+    // v9.0 Team C (§4): rotating gold arc for the THINKING state.
+    private val thinkingPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE; strokeWidth = 2.5f * d; strokeCap = Paint.Cap.ROUND; color = Color.rgb(246, 196, 69)
     }
     private val rainPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND; strokeWidth = 1.6f * d
@@ -581,7 +855,14 @@ class AgenticOrbView(ctx: Context) : View(ctx) {
 
         // Dark disc (kisi bhi wallpaper par dots parhe jayein) + breathing red halo
         canvas.drawCircle(cx, cy, globeR + 4f * d, discPaint)
-        haloPaint.color = Color.argb((26 + (pulse * 20 + level * 55).toInt()).coerceIn(0, 255), 243, 18, 46)
+        // v9.0 Team C (§4 EMOTION): the halo takes the emotion colour when
+        // set; otherwise the usual red. Never a face, never text on the orb.
+        val emo = emotionColor
+        if (emo != null) {
+            haloPaint.color = Color.argb((26 + (pulse * 20 + level * 55).toInt()).coerceIn(0, 255), Color.red(emo), Color.green(emo), Color.blue(emo))
+        } else {
+            haloPaint.color = Color.argb((26 + (pulse * 20 + level * 55).toInt()).coerceIn(0, 255), 243, 18, 46)
+        }
         canvas.drawCircle(cx, cy, globeR * 1.12f, haloPaint)
 
         // Rotation: Y-axis, 10s per revolution; 0.42 rad X-tilt (reference jaisa)
@@ -629,6 +910,14 @@ class AgenticOrbView(ctx: Context) : View(ctx) {
 
         // Thin bright-red ring — globe ki edge busy wallpaper par bhi nazar aaye
         canvas.drawCircle(cx, cy, globeR + 1.5f * d, ringPaint)
+
+        // v9.0 Team C (§4 THINKING): slow 2.4s pulse is the breathing above;
+        // the rotating gold arc (3s linear) marks the thinking state.
+        if (orbState == FloatingOrbService.Companion.OrbState.THINKING) {
+            val rot = ((now - startAt) % 3000L) / 3000f * 360f
+            val arcRect = RectF(cx - globeR - 4f * d, cy - globeR - 4f * d, cx + globeR + 4f * d, cy + globeR + 4f * d)
+            canvas.drawArc(arcRect, rot, 120f, false, thinkingPaint)
+        }
 
         // Red rain: globe ke neeche girti chhoti droplets (reference ka ishara)
         val rainTop = cy + globeR + 2f * d

@@ -1,6 +1,16 @@
 package dev.pages.badshah222ai.domain
 
-/** A personality = the role BADSHAH speaks in. [prompt] is one layer of SystemPrompt.build (personality + brain + feeling). */
+/** A personality = the role BADSHAH speaks in. [prompt] is one layer of SystemPrompt.build (personality + brain + feeling).
+ *
+ * Fix-3 (2026-12-03, Boss order 15:49 "boyfriend girlfriend chahiya na
+ * zarori ha"): boyfriend/girlfriend mode is BACK in BADSHAH v9.0. The two
+ * entries below are RESTORED byte-for-byte from v8.0 (repo HEAD 0eb209c2,
+ * backup ZIP) — same ids, labels, taglines and prompts; NOT redesigned.
+ * The Fix-2 start-up reset in BadshahApp.onCreate is REMOVED, and the A14
+ * Voice & Avatar screen has a UI selector (Assistant / Boyfriend /
+ * Girlfriend) that persists the choice. NOTE: this is BADSHAH's OWN v8.0
+ * feature — NOT RANI's girlfriend persona (APK-DESIGN §5: RANI's persona,
+ * "Babu Jaan", girl-form and "feelings with teeth" stay NOT ported). */
 data class Personality(val id: String, val label: String, val tagline: String, val prompt: String)
 
 object Personalities {

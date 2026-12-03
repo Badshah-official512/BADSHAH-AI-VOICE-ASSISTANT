@@ -6,8 +6,8 @@ import org.json.JSONObject
 /**
  * v7.9.0 Wave 2 Team A — #3 Call Answer policy hook (NATIVE side only).
  *
- * - Voice: HAMMESHA assistant ki awaaz (Live engine ki female voice,
- *   Aoede default). Boss ki apni awaaz mein jawab (#2 voice clone) Wave 3
+ * - Voice: the assistant's Live voice (SecureStore.liveVoiceName,
+ *   Charon default). Boss ki apni awaaz mein jawab (#2 voice clone) Wave 3
  *   hai — clone provider abhi hai hi nahi, is liye yahan `voice` kabhi
  *   "clone" nahi hota. Koi bhi caller ko "tumhari awaaz" ka wada nahi.
  * - Policy decision pure function hai (decide): voiceprint enrolled hai?

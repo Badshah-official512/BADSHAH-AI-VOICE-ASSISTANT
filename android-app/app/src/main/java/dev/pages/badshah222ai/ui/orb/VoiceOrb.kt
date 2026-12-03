@@ -19,17 +19,21 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import dev.pages.badshah222ai.ui.character.CharState
 import dev.pages.badshah222ai.ui.theme.Bad
-import dev.pages.badshah222ai.ui.theme.CyanAcc
 import dev.pages.badshah222ai.ui.theme.OrbOrange
-import dev.pages.badshah222ai.ui.theme.Violet
 
 /**
  * The BADSHAH voice orb: a black-hole core with a glowing accretion ring,
  * drawn entirely on Canvas. It breathes when idle, pulses with the live mic
  * level while listening, and changes colour with the assistant's state.
+ *
+ * Fix pass (2026-12-03): [pulseMs] is the breathe period — the 100-feeling
+ * feed (OrbEmotions.styleFor(feeling).pulseMs, 1200–2600 ms) drives it from
+ * the overlay bubble/panel, so fast feelings pulse faster. Default 2200 ms
+ * keeps every existing call site unchanged. Colours are Royal Red per
+ * APK-DESIGN §4 (the old violet/cyan ring was the v8.0 scheme).
  */
 @Composable
-fun VoiceOrb(state: CharState, level: Float, lowPower: Boolean, modifier: Modifier = Modifier) {
+fun VoiceOrb(state: CharState, level: Float, lowPower: Boolean, modifier: Modifier = Modifier, pulseMs: Long = 2200L) {
     val transition = rememberInfiniteTransition(label = "orb")
     val spin by transition.animateFloat(
         0f, 360f,
@@ -38,16 +42,16 @@ fun VoiceOrb(state: CharState, level: Float, lowPower: Boolean, modifier: Modifi
     )
     val breathe by transition.animateFloat(
         0.97f, 1.03f,
-        infiniteRepeatable(tween(2200, easing = FastOutSlowInEasing), RepeatMode.Reverse),
+        infiniteRepeatable(tween(pulseMs.toInt().coerceIn(800, 4000), easing = FastOutSlowInEasing), RepeatMode.Reverse),
         label = "breathe",
     )
     val pulse = (if (lowPower) 1f else breathe) * (1f + level.coerceIn(0f, 1f) * 0.10f)
     val ringColor = when (state) {
         CharState.Error -> Bad
-        CharState.Speaking -> Violet
+        CharState.Speaking -> Color(0xFFFF2E45)
         CharState.Listening -> OrbOrange
-        CharState.Thinking, CharState.Working -> CyanAcc
-        CharState.Idle -> Violet
+        CharState.Thinking, CharState.Working -> Color(0xFFF6C445)
+        CharState.Idle -> Color(0xFFFF2E45)
     }
     Canvas(modifier) {
         val cx = size.width / 2f
@@ -73,7 +77,7 @@ fun VoiceOrb(state: CharState, level: Float, lowPower: Boolean, modifier: Modifi
         // Faint orbit ring
         rotate(-spin * 0.6f, pivot = Offset(cx, cy)) {
             drawOval(
-                color = Violet.copy(alpha = 0.30f),
+                color = Color(0xFFFF2E45).copy(alpha = 0.30f),
                 topLeft = Offset(cx - r * 0.9f, cy - r * 0.55f),
                 size = Size(r * 1.8f, r * 1.1f),
                 style = Stroke(width = r * 0.03f),

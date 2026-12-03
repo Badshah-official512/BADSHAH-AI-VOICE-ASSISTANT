@@ -58,4 +58,16 @@ class AuthRepository(private val webClientId: String) {
             if (r.claims["role"] == "authenticated") r.token else null
         }.getOrNull()
     }
+
+    /**
+     * Plain Firebase ID token for the Cloudflare Worker (Fix pass, 2026-12-03).
+     * The Worker verifies it with verifyFirebaseToken — it does NOT need the
+     * Supabase role=authenticated claim, so no `setSupabaseClaims` call is
+     * made here (unlike [supabaseToken]). Used by /api/referral and
+     * /api/agent/* . Null when signed out.
+     */
+    suspend fun workerToken(): String? {
+        val user = auth.currentUser ?: return null
+        return runCatching { user.getIdToken(false).await().token }.getOrNull()
+    }
 }

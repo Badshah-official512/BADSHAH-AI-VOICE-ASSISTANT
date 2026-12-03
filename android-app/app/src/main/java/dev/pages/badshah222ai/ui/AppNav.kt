@@ -1,54 +1,91 @@
 package dev.pages.badshah222ai.ui
 
 import android.app.Activity
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import android.content.Intent
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
-import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
-import dev.pages.badshah222ai.features.about.AboutScreen
-import dev.pages.badshah222ai.features.browser.BrowserScreen
-import dev.pages.badshah222ai.features.browser.BrowserViewModel
-import dev.pages.badshah222ai.features.screen.ScreenShareScreen
-import dev.pages.badshah222ai.features.screen.ScreenViewModel
+import dev.pages.badshah222ai.BadshahApp
+import dev.pages.badshah222ai.MainActivity
+import dev.pages.badshah222ai.core.AppLock
 import dev.pages.badshah222ai.features.auth.AuthScreen
 import dev.pages.badshah222ai.features.auth.SessionViewModel
-import dev.pages.badshah222ai.features.chat.ChatHistoryScreen
-import dev.pages.badshah222ai.features.chat.ChatScreen
-import dev.pages.badshah222ai.features.chat.HistoryViewModel
-import dev.pages.badshah222ai.features.chat.SecretChatScreen
-import dev.pages.badshah222ai.features.chat.SecretChatViewModel
-import dev.pages.badshah222ai.features.help.HelpScreen
-import dev.pages.badshah222ai.features.help.HelpViewModel
-import dev.pages.badshah222ai.features.home.HomeScreen
+import dev.pages.badshah222ai.features.briefing.DailyBriefingScreenV9
+import dev.pages.badshah222ai.features.call.VoiceCallScreenV9
+import dev.pages.badshah222ai.features.chat.ChatScreenV9
+import dev.pages.badshah222ai.features.contacts.ContactsScreenV9
+import dev.pages.badshah222ai.features.feed.FeedScreenV9
+import dev.pages.badshah222ai.features.history.CallHistoryScreenV9
 import dev.pages.badshah222ai.features.home.HomeViewModel
-import dev.pages.badshah222ai.features.home.QuickActionsScreen
-import dev.pages.badshah222ai.features.home.VoiceScreen
-import dev.pages.badshah222ai.features.permissions.PermissionsScreen
-import dev.pages.badshah222ai.features.settings.SettingsScreen
-import dev.pages.badshah222ai.features.settings.SettingsViewModel
-import dev.pages.badshah222ai.ui.character.CharState
-import dev.pages.badshah222ai.ui.orb.VoiceOrb
-import dev.pages.badshah222ai.ui.theme.*
+import dev.pages.badshah222ai.features.media.ArtistScreenV9
+import dev.pages.badshah222ai.features.media.ImageGenScreenV9
+import dev.pages.badshah222ai.features.media.VideoGenScreenV9
+import dev.pages.badshah222ai.features.memory.MemoryScreenV9
+import dev.pages.badshah222ai.features.screen.ScreenWatchScreenV9
+import dev.pages.badshah222ai.features.settings.AboutScreenV9
+import dev.pages.badshah222ai.features.settings.AppLockScreenV9
+import dev.pages.badshah222ai.features.settings.AppearanceScreenV9
+import dev.pages.badshah222ai.features.settings.DataControlsScreenV9
+import dev.pages.badshah222ai.features.settings.DefaultAssistantScreenV9
+import dev.pages.badshah222ai.features.settings.HelpReportScreenV9
+import dev.pages.badshah222ai.features.settings.LanguageScreenV9
+import dev.pages.badshah222ai.features.settings.NotificationsScreenV9
+import dev.pages.badshah222ai.features.settings.ProfileScreenV9
+import dev.pages.badshah222ai.features.settings.ReferralScreenV9
+import dev.pages.badshah222ai.features.settings.ROUTE_A13_PROFILE
+import dev.pages.badshah222ai.features.settings.ROUTE_A14_VOICE_AVATAR
+import dev.pages.badshah222ai.features.settings.ROUTE_A15_APPEARANCE
+import dev.pages.badshah222ai.features.settings.ROUTE_A16_LANGUAGE
+import dev.pages.badshah222ai.features.settings.ROUTE_A17_NOTIFICATIONS
+import dev.pages.badshah222ai.features.settings.ROUTE_A18_APP_LOCK
+import dev.pages.badshah222ai.features.settings.ROUTE_A19_DATA_CONTROLS
+import dev.pages.badshah222ai.features.settings.ROUTE_A20_REFERRAL
+import dev.pages.badshah222ai.features.settings.ROUTE_A21_DEFAULT_ASSISTANT
+import dev.pages.badshah222ai.features.settings.ROUTE_A22_STORAGE_OFFLINE
+import dev.pages.badshah222ai.features.settings.ROUTE_A23_HELP_REPORT
+import dev.pages.badshah222ai.features.settings.ROUTE_A24_ABOUT
+import dev.pages.badshah222ai.features.settings.ROUTE_V9_MORE
+import dev.pages.badshah222ai.features.settings.StorageOfflineScreenV9
+import dev.pages.badshah222ai.features.settings.V9LockScreen
+import dev.pages.badshah222ai.features.settings.V9MoreScreen
+import dev.pages.badshah222ai.features.settings.V9Prefs
+import dev.pages.badshah222ai.features.settings.VoiceAvatarScreenV9
+import dev.pages.badshah222ai.features.tools.ToolsHubScreenV9
+import dev.pages.badshah222ai.features.v9.V9Routes
+import dev.pages.badshah222ai.features.website.WebsiteBuilderScreenV9
+import dev.pages.badshah222ai.ui.theme.Bad
+import dev.pages.badshah222ai.ui.theme.Mute
 
+/**
+ * v9.0 Integration (Team A) — the v9.0 nav graph: all 24 screens
+ * (A1–A12 Team D + A13–A24 Team E) + the "More" settings hub (v9_more).
+ *
+ * - The app opens directly into A1 AI Chat after first login (sign-in
+ *   persistence, no chats-list home, no loading screen — APK-DESIGN §1).
+ * - The v8.0 destinations (home / chat / voice / quick / browser /
+ *   screen / secret / settings / help / about / history / permissions)
+ *   are GONE from this graph. The v8.0 screen files are left in the tree
+ *   but UNREFERENCED — dead code for the Fix pass to remove
+ *   (DEV-LOG-INTEGRATION.md). The v8.0 HomeViewModel survives because
+ *   A1 ChatScreenV9 is built on it (chat/send/listen/replay).
+ * - Deep links: MainActivity.EXTRA_START_ROUTE ("v9_start_route") opens
+ *   any V9 route; `badshahai://assistant` opens A21 Default Assistant.
+ * - "Meri screen dekho" asked in chat/voice opens A12 Screen Watch.
+ *   The old chat "Browser kholo" request has NO v9 destination (there
+ *   is no v9 browser screen — A6 Website Builder is file-based, no
+ *   WebView), so its effect is dropped rather than faked.
+ * - App Lock gate (A18): when App Lock is ON with an enrolled method,
+ *   the lock screen shows first and the nav graph only appears after a
+ *   successful unlock (once per AppNav lifetime).
+ */
 @Composable
 fun AppNav(activity: Activity) {
     val session: SessionViewModel = viewModel()
@@ -61,81 +98,97 @@ fun AppNav(activity: Activity) {
                 Text("This account has been blocked by the BADSHAH AI team. If you think this is a mistake, contact support through the WhatsApp link on the About page.", textAlign = TextAlign.Center, color = Mute, modifier = Modifier.padding(16.dp))
                 Button({ session.signOut() }) { Text("Sign out") }
             }
-            else -> SignedInNav(session)
+            else -> SignedInNav(activity, session)
         }
     }
 }
 
-private val TABS = setOf("home", "chat", "history", "settings")
+/** Every route the v9.0 nav graph knows (24 screens + the More hub +
+ *  the Artist tool screen — Artist is a tool, not a 25th screen). */
+private val ALL_V9_ROUTES: Set<String> = setOf(
+    V9Routes.A1_CHAT, V9Routes.A2_CALL, V9Routes.A3_IMAGE, V9Routes.A4_VIDEO,
+    V9Routes.A5_TOOLS, V9Routes.A6_WEBSITE, V9Routes.A7_FEED, V9Routes.A8_HISTORY,
+    V9Routes.A9_MEMORY, V9Routes.A10_CONTACTS, V9Routes.A11_BRIEFING, V9Routes.A12_WATCH,
+    V9Routes.ARTIST,
+    ROUTE_A13_PROFILE, ROUTE_A14_VOICE_AVATAR, ROUTE_A15_APPEARANCE, ROUTE_A16_LANGUAGE,
+    ROUTE_A17_NOTIFICATIONS, ROUTE_A18_APP_LOCK, ROUTE_A19_DATA_CONTROLS, ROUTE_A20_REFERRAL,
+    ROUTE_A21_DEFAULT_ASSISTANT, ROUTE_A22_STORAGE_OFFLINE, ROUTE_A23_HELP_REPORT,
+    ROUTE_A24_ABOUT, ROUTE_V9_MORE,
+)
+
+/** Resolves the launch intent to a start destination (default A1 AI Chat). */
+private fun resolveStartRoute(activity: Activity): String {
+    val extra = activity.intent?.getStringExtra(MainActivity.EXTRA_START_ROUTE)
+    if (!extra.isNullOrBlank() && extra in ALL_V9_ROUTES) return extra
+    val intent = activity.intent
+    if (intent?.action == Intent.ACTION_VIEW && intent.data?.scheme == "badshahai") {
+        if (intent.data?.host == "assistant") return ROUTE_A21_DEFAULT_ASSISTANT
+    }
+    return V9Routes.A1_CHAT
+}
 
 @Composable
-private fun SignedInNav(session: SessionViewModel) {
+private fun SignedInNav(activity: Activity, session: SessionViewModel) {
     val nav = rememberNavController()
-    // ViewModels are created here (nav-graph scope) so Home state survives opening Settings/Help.
-    val home: HomeViewModel = viewModel(); val settings: SettingsViewModel = viewModel(); val help: HelpViewModel = viewModel(); val history: HistoryViewModel = viewModel(); val browser: BrowserViewModel = viewModel(); val screen: ScreenViewModel = viewModel(); val secret: SecretChatViewModel = viewModel()
-    val backStack by nav.currentBackStackEntryAsState()
-    val route = backStack?.destination?.route ?: "home"
-    fun tab(r: String) { nav.navigate(r) { popUpTo("home") { saveState = true }; launchSingleTop = true; restoreState = true } }
+    // ViewModels are created here (nav-graph scope) so chat state survives navigation.
+    val home: HomeViewModel = viewModel()
+    val startRoute = remember { resolveStartRoute(activity) }
 
-    // "Browser kholo…" asked in chat/voice: open the assistant's own browser.
-    val pendingBrowser by home.pendingBrowser.collectAsState()
-    LaunchedEffect(pendingBrowser) { if (pendingBrowser != null) nav.navigate("browser") }
-
-    // "Meri screen dekho" asked in chat/voice: open Screen Share.
-    val pendingScreen by home.pendingScreen.collectAsState()
-    LaunchedEffect(pendingScreen) { if (pendingScreen) { nav.navigate("screen"); home.pendingScreen.value = false } }
-
-    Scaffold(
-        bottomBar = { if (route in TABS) LiaBottomBar(route, { tab(it) }, { nav.navigate("voice") }) },
-        containerColor = Ink,
-    ) { pad ->
-        Box(Modifier.padding(pad)) {
-            NavHost(nav, startDestination = "home") {
-                composable("home") { HomeScreen(session, home) { nav.navigate(it) } }
-                composable("chat") { ChatScreen(home, { nav.popBackStack() }, { nav.navigate("voice") }) }
-                composable("voice") { VoiceScreen(home) { nav.popBackStack() } }
-                composable("quick") { QuickActionsScreen(home, { nav.popBackStack() }, { nav.navigate(it) }) }
-                composable("browser") { BrowserScreen(home, browser) { nav.popBackStack() } }
-                composable("screen") { ScreenShareScreen(screen) { nav.popBackStack() } }
-                composable("secret") { SecretChatScreen(secret, { nav.popBackStack() }, { nav.navigate(it) }) }
-                composable("settings") { SettingsScreen(session, settings, { nav.popBackStack() }, { nav.navigate("permissions") }) }
-                composable("help") { HelpScreen(help) { nav.popBackStack() } }
-                composable("about") { AboutScreen { nav.popBackStack() } }
-                composable("history") { ChatHistoryScreen(home, history) { nav.popBackStack() } }
-                composable("permissions") { PermissionsScreen { nav.popBackStack() } }
-            }
+    // ---- A18 App Lock gate ----
+    val app = activity.application as BadshahApp
+    val prefs = remember { V9Prefs(activity.application) }
+    val lockArmed = remember {
+        prefs.appLockEnabled && when (prefs.lockMethod) {
+            "pin" -> AppLock.hasPin(app.container.store)
+            "fingerprint" -> prefs.biometricEnrolled
+            else -> false
         }
     }
-}
-
-/** Floating pill bottom bar with the voice orb in the centre, modelled on the reference app. */
-@Composable
-private fun LiaBottomBar(current: String, onTab: (String) -> Unit, onVoice: () -> Unit) {
-    Box(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp)) {
-        Row(
-            Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(Panel2).padding(horizontal = 8.dp, vertical = 7.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            TabItem(Modifier.weight(1f), Icons.Default.Home, "Home", current == "home") { onTab("home") }
-            TabItem(Modifier.weight(1f), Icons.Default.Chat, "Chat", current == "chat") { onTab("chat") }
-            Spacer(Modifier.width(62.dp))
-            TabItem(Modifier.weight(1f), Icons.Default.History, "History", current == "history") { onTab("history") }
-            TabItem(Modifier.weight(1f), Icons.Default.Settings, "Settings", current == "settings") { onTab("settings") }
-        }
-        VoiceOrb(
-            CharState.Idle, 0f, false,
-            Modifier.align(Alignment.TopCenter).offset(y = (-16).dp).size(58.dp).clip(CircleShape).background(Ink).clickable { onVoice() },
+    var unlocked by remember { mutableStateOf(!lockArmed) }
+    if (!unlocked) {
+        V9LockScreen(
+            method = prefs.lockMethod,
+            onUnlocked = { unlocked = true },
+            onSignOut = { session.signOut() },
         )
+        return
     }
-}
 
-@Composable
-private fun TabItem(modifier: Modifier, icon: ImageVector, label: String, selected: Boolean, onClick: () -> Unit) {
-    Column(
-        modifier.clip(RoundedCornerShape(16.dp)).clickable { onClick() }.padding(vertical = 4.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Icon(icon, label, tint = if (selected) VioletSoft else Mute, modifier = Modifier.size(22.dp))
-        Text(label, style = MaterialTheme.typography.labelSmall, color = if (selected) VioletSoft else Mute, fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal)
+    // "Meri screen dekho" asked in chat/voice: open Screen Watch (A12).
+    val pendingScreen by home.pendingScreen.collectAsState()
+    LaunchedEffect(pendingScreen) { if (pendingScreen) { nav.navigate(V9Routes.A12_WATCH); home.pendingScreen.value = false } }
+
+    fun go(route: String) {
+        nav.navigate(route) { launchSingleTop = true }
+    }
+    fun back() { nav.popBackStack() }
+
+    NavHost(nav, startDestination = startRoute, modifier = Modifier.fillMaxSize()) {
+        composable(V9Routes.A1_CHAT) { ChatScreenV9(home, ::go) { go(V9Routes.A2_CALL) } }
+        composable(V9Routes.A2_CALL) { VoiceCallScreenV9(::go, ::back) }
+        composable(V9Routes.A3_IMAGE) { ImageGenScreenV9(::go, ::back) }
+        composable(V9Routes.ARTIST) { ArtistScreenV9(::go, ::back) }
+        composable(V9Routes.A4_VIDEO) { VideoGenScreenV9(::go, ::back) }
+        composable(V9Routes.A5_TOOLS) { ToolsHubScreenV9(::go, ::back) }
+        composable(V9Routes.A6_WEBSITE) { WebsiteBuilderScreenV9(::go, ::back) }
+        composable(V9Routes.A7_FEED) { FeedScreenV9(session, ::go, ::back) }
+        composable(V9Routes.A8_HISTORY) { CallHistoryScreenV9(::go, ::back) }
+        composable(V9Routes.A9_MEMORY) { MemoryScreenV9(::go, ::back) }
+        composable(V9Routes.A10_CONTACTS) { ContactsScreenV9(::go, ::back) }
+        composable(V9Routes.A11_BRIEFING) { DailyBriefingScreenV9(::go, ::back) }
+        composable(V9Routes.A12_WATCH) { ScreenWatchScreenV9(::go, ::back) }
+        composable(ROUTE_A13_PROFILE) { ProfileScreenV9(::back) }
+        composable(ROUTE_A14_VOICE_AVATAR) { VoiceAvatarScreenV9(::back) }
+        composable(ROUTE_A15_APPEARANCE) { AppearanceScreenV9(::back) }
+        composable(ROUTE_A16_LANGUAGE) { LanguageScreenV9(::back) }
+        composable(ROUTE_A17_NOTIFICATIONS) { NotificationsScreenV9(::back) }
+        composable(ROUTE_A18_APP_LOCK) { AppLockScreenV9(::back) }
+        composable(ROUTE_A19_DATA_CONTROLS) { DataControlsScreenV9(::back) }
+        composable(ROUTE_A20_REFERRAL) { ReferralScreenV9(::back) }
+        composable(ROUTE_A21_DEFAULT_ASSISTANT) { DefaultAssistantScreenV9(::back) }
+        composable(ROUTE_A22_STORAGE_OFFLINE) { StorageOfflineScreenV9(::back) }
+        composable(ROUTE_A23_HELP_REPORT) { HelpReportScreenV9(::back) }
+        composable(ROUTE_A24_ABOUT) { AboutScreenV9(::back) }
+        composable(ROUTE_V9_MORE) { V9MoreScreen(::go, ::back) }
     }
 }

@@ -12,9 +12,9 @@ data class LiveVoice(val name: String, val style: String, val female: Boolean) {
 }
 
 object LiveVoices {
-    // Owner's rule (2026-11-17): only Boyfriend-mode and Girlfriend-mode voices —
-    // the best few of Google's Gemini Live voices for each mode, MYRA-style.
-    // BF default = Charon, GF default = Aoede (MYRA's own pair).
+    // The 12 v8.0 voices (6 male + 6 female). Superseded in v9.0 by
+    // VoiceCatalog (30 Google-verified prebuilt voices, Charon default) —
+    // kept for compile-compat; A14 reads the catalog, not this list.
     val male = listOf(
         LiveVoice("Charon", "Informative, clear", false),
         LiveVoice("Fenrir", "Excitable, lively", false),

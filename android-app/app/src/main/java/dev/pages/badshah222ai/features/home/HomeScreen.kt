@@ -1,54 +1,24 @@
 package dev.pages.badshah222ai.features.home
 
-import android.Manifest
+// Fix-2 (2026-12-03, N2): the dead v8.0 HomeScreen composable + its helpers
+// (HeroPortrait, QuickCard, Banner, stateLabel) were deleted from this file —
+// zero callers; AppNav A1 uses ChatScreenV9. The LIVE HomeViewModel stays
+// here (ChatScreenV9 + ChatScreen use it), as does ActionDialogs. The v8.0
+// girl-face switch is gone with them (APK-DESIGN §5).
+
 import android.app.Application
-import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.core.content.ContextCompat
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import dev.pages.badshah222ai.BadshahApp
-import dev.pages.badshah222ai.R
 import dev.pages.badshah222ai.data.phone.PhoneResult
 import dev.pages.badshah222ai.data.ai.*
 import dev.pages.badshah222ai.domain.*
-import dev.pages.badshah222ai.features.auth.SessionViewModel
 import dev.pages.badshah222ai.ui.character.CharState
-import dev.pages.badshah222ai.ui.orb.VoiceOrb
-import dev.pages.badshah222ai.ui.theme.*
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 
@@ -67,8 +37,8 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
     val working = MutableStateFlow(false)
     val emotion = MutableStateFlow(Emotions.fromId("warm"))
     val lowPower get() = c.store.lowPower
-    /** The girl assistant (AISHA) is the face when the user picked the girl avatar, or the Girlfriend personality. */
-    val girlMode: Boolean get() = c.store.avatarChoice == "girl" || c.store.personalityId == "girlfriend"
+    // Fix-2 (2026-12-03, N2): the v8.0 girl-face switch lived here and is
+    // deleted with the dead HomeScreen/VoiceScreen composables (APK-DESIGN §5).
     val assistantName: String get() = c.store.assistantName
     val avatarChoice: String get() = c.store.avatarChoice
     val listening = c.speech.listening; val micLevel = c.speech.level; val speaking = c.tts.speaking
@@ -149,8 +119,11 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    /** Set when the user asks for the assistant's own browser; AppNav navigates, BrowserScreen consumes it. */
-    val pendingBrowser = MutableStateFlow<String?>(null)
+    // Fix pass (2026-12-03): v9.0 has NO in-app browser and no v9 browser
+    // screen — the dead BrowserScreen.kt (real WebView) was deleted with
+    // the other dead v8.0 files, and its pendingBrowser state went with
+    // it. A "browser kholo" request is answered honestly below instead of
+    // pretending a browser opened.
     /** Set when the user asks to share their screen; AppNav navigates to the Screen Share screen. */
     val pendingScreen = MutableStateFlow(false)
 
@@ -161,8 +134,10 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
             return
         }
         if (a is PhoneAction.OpenBrowser) {
-            pendingBrowser.value = a.query
-            reply(if (a.query.isBlank()) "Apna browser khol raha hoon, Boss." else "Browser mein '${a.query}' khol raha hoon, Boss.")
+            // Fix pass (2026-12-03): no in-app browser in v9.0 (the dead
+            // WebView BrowserScreen was deleted). Say so plainly instead
+            // of the old "khol raha hoon" reply, which opened nothing.
+            reply("Boss, is version mein app ke andar browser nahi hai. Main web search kar sakta hoon, ya Website Builder mein aap ke liye website bana sakta hoon.")
             return
         }
         if (a.needsConfirmation) { pending.value = a; status.value = "Please confirm."; return }
@@ -286,16 +261,6 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
     override fun onCleared() { c.speech.stop() }
 }
 
-/** Short human label for the assistant's current state, LIA-style. */
-fun stateLabel(state: CharState, status: String, partial: String): String = when {
-    partial.isNotEmpty() -> partial
-    state == CharState.Listening -> "I'm listening…"
-    state == CharState.Speaking -> "Speaking…"
-    state == CharState.Thinking -> "Thinking…"
-    state == CharState.Working -> "Working…"
-    else -> status
-}
-
 /**
  * Everything a phone action can pop up: the confirmation dialog for calls/messages,
  * the contacts-permission request and the contact picker. Include this once in any
@@ -320,101 +285,4 @@ fun ActionDialogs(vm: HomeViewModel) {
                 else -> "Continue?" }) },
             confirmButton = { TextButton(vm::confirm) { Text("Yes, continue") } }, dismissButton = { TextButton(vm::cancelPending) { Text("Cancel") } })
     }
-}
-
-@Composable
-fun HomeScreen(session: SessionViewModel, vm: HomeViewModel, onNav: (String) -> Unit) {
-    val state by vm.charState.collectAsState(); val level by vm.micLevel.collectAsState()
-    val status by vm.status.collectAsState(); val partial by vm.partial.collectAsState()
-    val emotion by vm.emotion.collectAsState()
-    val maintenance by session.maintenance.collectAsState(); val announcements by session.announcements.collectAsState(); val cloud by session.cloudReady.collectAsState()
-    var text by remember { mutableStateOf("") }
-
-    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Ink, Panel, Ink)))) {
-        AmbientLights(Modifier.fillMaxSize())
-        Column(Modifier.fillMaxSize().statusBarsPadding().verticalScroll(rememberScrollState())) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton({ onNav("about") }) { Icon(Icons.Default.Menu, "About") }
-            Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                Text("BADSHAH AI", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
-                Text("YOUR AI ASSISTANT", style = MaterialTheme.typography.labelSmall, color = Mute, letterSpacing = 3.sp)
-            }
-            IconButton({ onNav("settings") }) { Icon(Icons.Default.Settings, "Settings") }
-        }
-        maintenance?.let { Banner(it, Bad) }
-        announcements.firstOrNull()?.let { Banner("${it.first}: ${it.second}", Blue) }
-
-        HeroPortrait(vm.girlMode, vm.avatarChoice, vm.assistantName, emotion.composeColor, vm.lowPower)
-
-        Text(stateLabel(state, status, partial), Modifier.fillMaxWidth().padding(horizontal = 24.dp), textAlign = TextAlign.Center, style = MaterialTheme.typography.bodyMedium, color = if (state == CharState.Error) Bad else Mute, maxLines = 2)
-
-        Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.Center) {
-            Row(
-                Modifier.clip(RoundedCornerShape(50)).background(Panel.copy(alpha = 0.85f)).border(1.dp, emotion.composeColor.copy(alpha = 0.55f), RoundedCornerShape(50)).padding(horizontal = 10.dp, vertical = 4.dp),
-                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                Box(Modifier.size(8.dp).clip(CircleShape).background(emotion.composeColor))
-                Text("Emotion · ${emotion.label}", style = MaterialTheme.typography.labelMedium, color = emotion.composeColor)
-            }
-        }
-
-        Box(Modifier.fillMaxWidth().padding(vertical = 6.dp), contentAlignment = Alignment.Center) {
-            VoiceOrb(state, level, vm.lowPower, Modifier.size(118.dp).clip(CircleShape).clickable { onNav("voice") })
-        }
-        Text("Tap to Talk", Modifier.fillMaxWidth().padding(bottom = 2.dp), textAlign = TextAlign.Center, color = VioletSoft, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
-
-        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedTextField(text, { text = it }, Modifier.weight(1f), placeholder = { Text("Ask me anything…") }, maxLines = 3, shape = RoundedCornerShape(28.dp))
-            FilledIconButton({ if (text.isNotBlank()) { vm.send(text); text = ""; onNav("chat") } }, colors = IconButtonDefaults.filledIconButtonColors(containerColor = Violet, contentColor = Color.White)) {
-                Icon(Icons.Default.Send, "Send")
-            }
-        }
-
-        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            QuickCard(Modifier.weight(1f), Icons.Default.Chat, "Chat", "Get instant answers") { onNav("chat") }
-            QuickCard(Modifier.weight(1f), Icons.Default.Call, "Voice Call", "Talk to BADSHAH") { onNav("voice") }
-            QuickCard(Modifier.weight(1f), Icons.Default.Bolt, "Quick Actions", "Phone control") { onNav("quick") }
-        }
-        Spacer(Modifier.height(12.dp))
-        }
-    }
-    ActionDialogs(vm)
-}
-
-@Composable
-private fun HeroPortrait(girl: Boolean, avatarChoice: String, assistantName: String, accent: Color, lowPower: Boolean) {
-    val transition = rememberInfiniteTransition(label = "hero")
-    val floatY by transition.animateFloat(-6f, 6f, infiniteRepeatable(tween(2600, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "float")
-    val rgb = rememberRgbColor()
-    var burst by remember { mutableStateOf(0) }
-    val heroRes = when {
-        girl -> R.drawable.girl_assistant
-        avatarChoice == "logo" -> R.drawable.ic_launcher_fg
-        else -> R.drawable.badshah_cutout
-    }
-    Box(Modifier.fillMaxWidth().height(248.dp), contentAlignment = Alignment.Center) {
-        Box(Modifier.size(240.dp).clip(CircleShape).background(Brush.radialGradient(listOf(rgb.copy(alpha = 0.35f), Color.Transparent))))
-        Box(Modifier.size(230.dp).border(1.5.dp, rgb.copy(alpha = 0.65f), CircleShape))
-        Box(Modifier.size(254.dp).border(1.dp, accent.copy(alpha = 0.45f), CircleShape))
-        Image(painterResource(heroRes), assistantName, Modifier.size(214.dp).offset(y = if (lowPower) 0.dp else floatY.dp).clip(CircleShape).clickable { burst++ }, contentScale = ContentScale.Crop)
-        TapLightBurst(burst, rgb, Modifier.size(254.dp))
-        Text(if (girl) "Hi, I'm\nRANI" else "Hi, I'm\n$assistantName", Modifier.align(Alignment.CenterStart).padding(start = 10.dp), color = VioletSoft, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
-        Text("Always\nhere for you", Modifier.align(Alignment.CenterEnd).padding(end = 10.dp), color = VioletSoft, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, textAlign = TextAlign.End)
-    }
-}
-
-@Composable
-private fun QuickCard(modifier: Modifier, icon: androidx.compose.ui.graphics.vector.ImageVector, title: String, sub: String, onClick: () -> Unit) {
-    Card(modifier.clickable { onClick() }, colors = CardDefaults.cardColors(containerColor = Panel.copy(alpha = 0.88f)), shape = RoundedCornerShape(18.dp), border = BorderStroke(1.dp, Violet.copy(alpha = 0.28f))) {
-        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Icon(icon, title, tint = VioletSoft)
-            Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-            Text(sub, style = MaterialTheme.typography.bodySmall, color = Mute)
-        }
-    }
-}
-
-@Composable
-fun Banner(text: String, color: Color) {
-    Text(text, Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 2.dp).background(color.copy(alpha = 0.18f), RoundedCornerShape(10.dp)).padding(8.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onBackground)
 }
