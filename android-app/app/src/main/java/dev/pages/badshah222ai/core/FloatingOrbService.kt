@@ -23,11 +23,11 @@ import android.view.WindowManager
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.ComposeView
-import androidx.core.graphics.toArgb
+import androidx.compose.ui.graphics.toArgb
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.LifecycleRegistry
-import androidx.lifecycle.ViewTreeLifecycleOwner
+import androidx.lifecycle.setViewTreeLifecycleOwner
 import dev.pages.badshah222ai.MainActivity
 import dev.pages.badshah222ai.R
 import dev.pages.badshah222ai.domain.Feeling
@@ -540,7 +540,7 @@ class FloatingOrbService : Service() {
                 }
                 overlayLifecycle = owner.registry
                 val cv = ComposeView(this)
-                ViewTreeLifecycleOwner.set(cv, owner)
+                cv.setViewTreeLifecycleOwner(owner)
                 cv.setContent {
                     val state by overlayState.collectAsState()
                     OverlayHostContent(
