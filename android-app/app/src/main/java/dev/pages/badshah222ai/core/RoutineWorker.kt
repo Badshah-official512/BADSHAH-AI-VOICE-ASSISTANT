@@ -35,8 +35,8 @@ import java.util.concurrent.TimeUnit
  *   is se zyada frequent ka wada nahi).
  * - Execution: worker sirf phone-local steps kar sakta hai — notification +
  *   MainActivity kholna (routine payload ke saath). Screen par type/tap
- *   wale steps (accessibility) ke liye WebView zinda hona lazmi hai, is liye
- *   wo steps MainActivity ke intent se chalte hain, worker se nahi.
+ *   wale steps v8.1.1 mein band hain (un ka service hata diya gaya);
+ *   baaqi steps MainActivity ke intent se chalte hain, worker se nahi.
  *   Koi step khamoshi se send/submit nahi karta — har consequential step
  *   ke liye app khul kar user se "haan" mangta hai (R1).
  * - Battery: HiOS battery saver worker ko maar sakta hai; statusJson()

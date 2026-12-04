@@ -28,8 +28,8 @@ android {
         applicationId = "dev.pages.badshah222ai"   // must match Firebase (google-services.json)
         minSdk = 26
         targetSdk = 35
-        versionCode = 37
-        versionName = "8.1.0" // v8.1.0 update: bumped from 34/8.0.0 — v8.1.0 Dev Phase, Boss order 2026-12-04
+        versionCode = 38
+        versionName = "8.1.1" // v8.1.1 update: bumped from 37/8.1.0 — v8.1.1 Dev Phase, Boss order 2026-12-04
         buildConfigField("String", "SUPABASE_URL", "\"${project.property("SUPABASE_URL")}\"")
         buildConfigField("String", "SUPABASE_PUBLISHABLE_KEY", "\"${project.property("SUPABASE_PUBLISHABLE_KEY")}\"")
         buildConfigField("String", "FUNCTIONS_REGION", "\"${project.property("FIREBASE_FUNCTIONS_REGION")}\"")
@@ -92,7 +92,7 @@ dependencies {
     // v8.1.0 CI #230 fix (2026-12-04): RESTORED from the v9.0.1 build.gradle.kts
     // (commit 2a9739c, CI #228 GREEN). These deps were lost when the v8.0.0-based
     // gradle replaced the v9.0.1 one; the v9 native files (AppLock.kt,
-    // AwarenessCamera.kt, BossFaceCheck.kt, ScreenWatch*V9.kt) need them to
+    // AwarenessCamera.kt, BossFaceCheck.kt, ScreenWatch*.kt) need them to
     // compile — dead code still must compile. Versions are the v9.0.1 ones.
     // v9.0 Phase 3 Integration (Team A, 2026-12-03) — versions verified live:
     // CameraX 1.3.4 (stable, Maven Central 2024-06-12; newer stable 1.7.0 exists

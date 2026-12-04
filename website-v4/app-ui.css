@@ -230,7 +230,7 @@ main{flex:1;display:flex;flex-direction:column;min-height:0}
 #v-chat .topbar .who{position:static;transform:none;flex:0 1 auto!important;min-width:0;margin:0 0 0 2px!important}
 #v-chat .topbar .who b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:84px}
 #v-chat .topbar{gap:6px}
-#v-chat .model-chip{max-width:128px;min-width:0}
+#v-chat .model-chip{max-width:220px;min-width:0} /* v8.1.1 FIX-WEB (M5): was 128px — "Gemini 3.5 Flash Lite" truncated to "Gemini 3.5 Fl…"; 220px fits the longest label, "Groq GPT-OSS 120B (smart)" */
 #v-chat .model-chip span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #v-chat .top-actions{margin-left:auto!important;flex:none}
 #v-chat .call-fab{flex:none}
@@ -357,9 +357,9 @@ main{flex:1;display:flex;flex-direction:column;min-height:0}
 .orb-status{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--mut);margin-top:2px}
 .orb-status i{width:8px;height:8px;border-radius:50%;background:var(--green);display:inline-block}
 .stage-live{font-size:13px;color:var(--mut);text-align:center;max-width:420px;margin:4px auto 0}
-#chatPanel .stage h2{font-size:25px;color:var(--ink);text-align:center;margin-top:6px}
+#chatPanel .stage h2{font-size:calc(var(--fs,15.5px) + 9.5px);color:var(--ink);text-align:center;margin-top:6px} /* v8.1.1 FIX-WEB (m2): was fixed 25px, now scales with --fs */
 #chatPanel .stage h2 .grad{background:linear-gradient(90deg,var(--blue),var(--purple));-webkit-background-clip:text;background-clip:text;color:transparent}
-.stage-sub{color:var(--mut);font-size:14.5px;text-align:center;margin-top:3px}
+.stage-sub{color:var(--mut);font-size:calc(var(--fs,15.5px) - 1px);text-align:center;margin-top:3px} /* v8.1.1 FIX-WEB (m2): was fixed 14.5px, now scales with --fs */
 .stage-cards{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%;max-width:520px;margin:16px auto 4px}
 .stage-cards button{background:var(--bg2);border:1px solid var(--line);border-radius:26px;padding:13px;text-align:left;display:flex;gap:11px;align-items:flex-start;transition:.15s}
 .stage-cards button:hover{border-color:#3A2024;box-shadow:var(--sh)}
@@ -375,9 +375,8 @@ main{flex:1;display:flex;flex-direction:column;min-height:0}
 .msg{display:flex;gap:10px;margin:14px 0;align-items:flex-start}
 .msg.user{flex-direction:row-reverse}
 .msg .av{width:32px;height:32px;border-radius:50%;object-fit:cover;flex:none;border:1px solid var(--line)}
-.msg .body{max-width:82%;font-size:var(--fs,15.5px);line-height:1.55;color:var(--txt)}
-.msg.ai .body{background:linear-gradient(180deg,#2A1414,#1B0E0E);border:1px solid var(--line2);border-radius:18px;border-top-left-radius:7px;padding:10px 14px} /* BG v3 (Boss 08:41): text ke ird-gird zyada color, greeting card jaisa */
-.msg.user .body{background:#2A1214;border:1px solid #3A2024;border-radius:19px;border-top-right-radius:7px;padding:10px 14px}
+.msg .body{max-width:82%;font-size:var(--fs,15.5px);line-height:1.45;color:var(--txt)} /* v8.1.1 FIX-WEB (m1): was 1.55 — Design §12.1 says 1.45 */
+/* v8.1.1: maroon bubbles DELETED (Design §5.1) — the ONE bubble rule lives in the white/blue block below. */
 .msg .txt{white-space:pre-wrap;word-break:break-word}
 .msg .txt p{margin:5px 0}
 .msg .txt h1,.msg .txt h2,.msg .txt h3{font-size:17px;margin:9px 0 4px;color:var(--ink)}
@@ -610,7 +609,7 @@ details.acc p{padding:0 16px 14px;color:var(--mut);font-size:14px;line-height:1.
 .floatbub img{width:100%;height:100%;object-fit:cover}
 .floatcap{position:absolute;left:16px;bottom:16px;background:rgba(255,255,255,.92);border:1px solid var(--line);border-radius:12px;padding:8px 12px;font-size:12.5px;color:var(--txt);max-width:60%}
 
-/* ---------- accessibility / prefs ---------- */
+/* ---------- prefs ---------- */
 body.hc{--mut:#0A1128;--line:rgba(29,93,223,.55);--txt:#0A1128}
 body.rm *,body.rm *::before,body.rm *::after{animation-duration:.01s!important;transition-duration:.01s!important}
 body.noavatar .avatarhide{display:none!important}
@@ -852,7 +851,7 @@ body.rm #msgs img.av[class*="emo-"]{animation:none}
 .lk-fr .lk-av{background:none;padding:0}
 .looksec{font-size:13px;font-weight:800;letter-spacing:.6px;color:var(--mut);margin:18px 0 2px;text-transform:uppercase}
 /* ===== v7.6: Chat theme + frame ===== */
-body.chat-on .msg.user .body{background:linear-gradient(135deg,var(--ch-a,#1D5DDF),var(--ch-b,#3090FC));border-color:transparent;color:#fff}
+/* v8.1.1: DELETED (Design §5.1) — white text on a blue-gradient user bubble is gone; the ONE rule below governs. */
 body.chat-on .msg .av{box-shadow:0 0 0 2px var(--ch-a,#1D5DDF),0 0 14px var(--ch-a,#1D5DDF)}
 #msgs[data-chf="neon"]{box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--ch-a,#1D5DDF) 55%,transparent),inset 0 0 34px color-mix(in srgb,var(--ch-a,#1D5DDF) 16%,transparent)}
 #msgs[data-chf="glow"]{box-shadow:inset 0 0 54px color-mix(in srgb,var(--ch-a,#1D5DDF) 20%,transparent)}
@@ -905,11 +904,16 @@ img[data-avimg], #whoImg, .dp-head img, .stage.bust img, .floatbub img{animation
    rendered by the Orb team's JS. Shown when the chat has messages; hidden
    in the empty state and during a call (see the orb-slot IIFE in app.html).
    The canvas itself is 120px (96px on phones); Team C renders into it. */
-#chatPinAv{position:fixed;top:calc(176px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:200;display:none;flex-direction:column;align-items:center;pointer-events:none}
+#chatPinAv{position:fixed;top:calc(200px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:70;display:none;flex-direction:column;align-items:center;pointer-events:none}
+/* v8.1.1 FIX-WEB (B4): was top 176px / z-index 200 — sat on the model chip (y149–182),
+   the key card and the open drawer. Now below the header+chip band (chip bottom ~182px)
+   and UNDER the drawer (z 90), scrim (80) and sheets (120), so even before the JS
+   hide kicks in the drawer/sheets cover it. JS also hides it while the drawer, any
+   sheet/modal, the tab menu, the permission tour or the BYOK key card is open. */
 #chatPinAv .earth-orb-canvas{width:120px;height:120px;display:block}
 #chatPinAv .pinName{margin-top:5px;background:var(--wb-surface);color:var(--wb-ink);font-size:10.5px;font-weight:800;letter-spacing:1.4px;padding:3px 11px;border-radius:99px;box-shadow:0 4px 12px rgba(16,24,40,.12)}
 @media(max-width:480px){
-  #chatPinAv{top:calc(140px + env(safe-area-inset-top))}
+  #chatPinAv{top:calc(196px + env(safe-area-inset-top))} /* v8.1.1 FIX-WEB (B4): was 140px — sat on the chip + key card; 196px clears the chip band (bottom ~182px) and the orb bottom (~314px) stays above the first message (msgs padding-top 200px) */
   #chatPinAv .earth-orb-canvas{width:96px;height:96px}
 }
 #dq3ChatConv.orb-on #msgs{padding-top:250px}
@@ -1024,7 +1028,7 @@ body[data-theme="dark"] .conncard .ic,
 body[data-theme="dark"] .termslist .no,
 body[data-theme="dark"] .roomcard .ric{background:rgba(29,93,223,.18)}
 /* User chat bubble: #1B2745 bg + light --txt would be light-on-light */
-body[data-theme="dark"] .msg.user .body{background:#1B2745;border-color:#24365E;color:#F4F7FE} /* BG v4.2 (Boss 08:48): SOLID — the rgba .28 let the face bleed through the bubble (looked like blur) */
+/* v8.1.1: DELETED (Design §5.1) — dark-mode white-text bubble rule removed; the app force-lights until Boss's dark mock arrives. */
 /* Tags: pale pills with dark-blue / dark-amber text */
 body[data-theme="dark"] .tag{background:rgba(48,144,252,.14);color:#7FB3FF;border-color:rgba(48,144,252,.4)}
 body[data-theme="dark"] .tag.p7{background:rgba(245,197,66,.14);color:#F6C445;border-color:rgba(245,197,66,.4)}
@@ -1068,17 +1072,20 @@ body[data-theme="dark"] .floatcap{background:rgba(10,17,40,.92)}
    Scoped so other avatar presets keep their stage as before.
    ============================================================ */
 @keyframes eqB{0%,100%{transform:scaleY(.5)}50%{transform:scaleY(1.5)}}
-#callMiniBar{position:fixed;left:12px;right:12px;bottom:calc(76px + env(safe-area-inset-bottom));z-index:210;display:flex;align-items:center;gap:11px;padding:10px 13px;border-radius:99px;background:linear-gradient(90deg,rgba(27,16,16,.96),rgba(37,22,22,.96));border:1.5px solid rgba(255,64,64,.85);box-shadow:0 0 26px rgba(243,18,46,.55),0 14px 34px rgba(0,0,0,.5);color:#fff;cursor:pointer}
+#callMiniBar{position:fixed;left:12px;right:12px;bottom:calc(76px + env(safe-area-inset-bottom));z-index:210;display:flex;align-items:center;gap:9px;padding:10px 12px;border-radius:99px;background:#FFFFFF;border:1px solid #1D5DDF;box-shadow:0 10px 30px rgba(16,24,40,.14);color:#0A1128;cursor:pointer} /* v8.1.1: LIGHT pill (Design §5.2) — was dark navy/red; v8.1.1 FIX-WEB (M1/m4): gap 11→9px, padding 13→12px — a few px more room for the title (was 1px tight) */
 #callMiniBar.hidden{display:none!important}
-.cmb-face{width:44px;height:44px;border-radius:50%;object-fit:cover;border:2px solid rgba(48,144,252,.9);flex:none}
+/* v8.1.1 FIX-WEB (M1): while the permanent entry pill is showing, the message
+   list gets bottom room so the last message can scroll clear of the pill. */
+body.pill-entry #msgs{padding-bottom:84px}
+.cmb-face{width:44px;height:44px;border-radius:50%;object-fit:cover;border:2px solid #1D5DDF;flex:none} /* v8.1.1: chrome B, blue ring */
 .cmb-txt{flex:1;min-width:0}
-.cmb-txt b{display:block;font-size:14.5px;letter-spacing:.2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.cmb-txt span{display:block;font-size:12px;color:#FF8A8E;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cmb-txt b{display:block;font-size:14px;letter-spacing:.2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#0A1128}
+.cmb-txt span{display:block;font-size:11px;color:#414C68;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} /* v8.1.1: was light red on dark */
 .cmb-wave{display:inline-flex;gap:2.5px;align-items:center;flex:none}
-.cmb-wave i{width:3.5px;height:10px;border-radius:3px;background:#FF2E45;animation:eqB 0.9s ease-in-out infinite}
+.cmb-wave i{width:3.5px;height:10px;border-radius:3px;background:#1D5DDF;animation:eqB 0.9s ease-in-out infinite} /* v8.1.1: blue waveform */
 .cmb-wave i:nth-child(odd){animation-delay:.25s}
-.cmb-btn{width:40px;height:40px;border-radius:50%;background:rgba(243,18,46,.3);border:1px solid rgba(255,64,64,.7);color:#fff;font-size:16px;flex:none;display:flex;align-items:center;justify-content:center}
-.cmb-end{background:rgba(229,72,77,.85);border-color:rgba(255,120,120,.8)}
+.cmb-btn{width:38px;height:38px;border-radius:50%;background:#FFFFFF;border:1px solid #D8E0F2;color:#1D5DDF;font-size:16px;flex:none;display:flex;align-items:center;justify-content:center} /* v8.1.1: white raised circle, blue icon; v8.1.1 FIX-WEB (m4): 40→38px, more room for the pill title */
+.cmb-end{background:#FDECEC;border-color:#F3122E;color:#F3122E} /* v8.1.1: light red end button */
 /* top-corner Minimize (stage top-right, same row as the LIVE LINK chip) */
 #btnMinCallTop{position:absolute;top:10px;right:12px;z-index:7;display:flex;align-items:center;gap:6px;padding:8px 13px;border-radius:999px;background:rgba(6,2,2,.55);border:1px solid rgba(255,64,64,.45);color:#FBF5F1;font-family:inherit;font-size:12px;font-weight:700;letter-spacing:.4px;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.35)}
 #btnMinCallTop .min-ic{font-size:12px;line-height:1;color:#FF8A8E}
@@ -1414,9 +1421,8 @@ body.call-open #callView{padding-bottom:calc(100px + env(safe-area-inset-bottom)
 #dq3ChatAvatar{width:100px;height:100px;border-radius:50%;border:4px solid rgba(243,18,46,.9);box-shadow:0 0 26px rgba(243,18,46,.5);overflow:visible;padding:0;background:none;cursor:pointer;position:relative;flex:none}
 #dq3ChatAvatar img{width:100%;height:100%;border-radius:50%;object-fit:cover;object-position:50% 12%;display:block}
 #dq3ChatAvatar::after{content:'';position:absolute;right:2px;bottom:4px;width:13px;height:13px;border-radius:50%;background:#4ADE80;border:3px solid #060202}
-#dq3ChatName{font-size:20px;font-weight:800;color:#fff;text-align:center;margin-top:10px;text-shadow:0 2px 10px rgba(0,0,0,.95),0 0 3px rgba(0,0,0,.95)} /* BG v4.2: readable over the bright logo without covering the photo */
-#dq3ChatOnline{text-shadow:0 1px 2px #000,0 0 6px #000,0 0 14px rgba(0,0,0,.9)} /* BG v4.2b: stronger halo — green status over the red logo */
-#dq3ChatOnline{font-size:13px;color:#78C88C;text-align:center;margin-top:2px}
+#dq3ChatName{font-size:calc(var(--fs,15.5px) + 4.5px);font-weight:800;color:#0A1128;text-align:center;margin-top:10px} /* v8.1.1: was #fff on the light header — invisible; v8.1.1 FIX-WEB (m2): was fixed 20px, now scales with --fs (20px at default 15.5px) */
+#dq3ChatOnline{font-size:calc(var(--fs,15.5px) - 2.5px);color:#414C68;text-align:center;margin-top:2px} /* v8.1.1: was light green #78C88C on light — unreadable; v8.1.1 FIX-WEB (m2): was fixed 13px, now scales with --fs */
 /* WS4 FIX (2026-11-30, D1): offline only — the long "Offline — AI needs internet"
    status sat on the bright poster lettering. The short "Offline" text (UI_STR
    status_offline) now rides on a dark pill, so it can never collide with the
@@ -1425,10 +1431,10 @@ body.call-open #callView{padding-bottom:calc(100px + env(safe-area-inset-bottom)
 /* Greeting bubble (3.2-new): DOM-only, never stored */
 .dq3-greet-bubble{display:flex;gap:10px;align-items:flex-start;margin:10px 0 4px;padding:0 2px}
 .dq3-greet-bubble .av{width:34px;height:34px;border-radius:50%;object-fit:cover;flex:none;border:1px solid var(--line)}
-.dq3-greet-bubble .body{max-width:82%;font-size:15.5px;line-height:1.55;color:var(--txt);background:linear-gradient(180deg,#2A1414,#1B0E0E);border:1px solid var(--line2);border-radius:18px;border-top-left-radius:7px;padding:10px 14px}
-.dq3-greet-bubble .g1{font-family:"Baloo 2","Inter",sans-serif;font-weight:800;font-size:17px;color:#fff}
-.dq3-greet-bubble .g2{font-size:15px;color:#EAD9D2;margin-top:2px}
-.dq3-greet-bubble .g3{font-size:13px;color:var(--mut);margin-top:6px}
+.dq3-greet-bubble .body{max-width:82%;font-size:15.5px;line-height:1.45;color:#0A1128;background:#FFFFFF;border:1px solid #D8E0F2;border-radius:18px;border-top-left-radius:7px;padding:10px 14px} /* v8.1.1: maroon bubble → white (Design §5.1); v8.1.1 FIX-WEB (m1): was 1.55 — same bubble as .msg.body, same 1.45 per Design §12.1 */
+.dq3-greet-bubble .g1{font-family:"Baloo 2","Inter",sans-serif;font-weight:800;font-size:calc(var(--fs,15.5px) + 1.5px);color:#0A1128} /* v8.1.1: was #fff on a white bubble; v8.1.1 FIX-WEB (m2): was fixed 17px, now scales with --fs */
+.dq3-greet-bubble .g2{font-size:var(--fs,15.5px);color:#0A1128;margin-top:2px} /* v8.1.1: was pale pink #EAD9D2 on white; v8.1.1 FIX-WEB (m2): was fixed 15px, now scales with --fs */
+.dq3-greet-bubble .g3{font-size:calc(var(--fs,15.5px) - 2.5px);color:var(--mut);margin-top:6px} /* v8.1.1 FIX-WEB (m2): was fixed 13px, now scales with --fs */
 /* Chat menu sheet (3.3-revised): dropdown under the dots button, not bottom-anchored */
 #dq3ChatMenu{left:auto;right:12px;top:calc(104px + env(safe-area-inset-top));bottom:auto;width:300px;max-width:calc(100vw - 24px);margin:0;border-radius:24px;padding:12px 10px 14px;background:rgba(16,3,3,.98);border:2px solid rgba(243,18,46,1);box-shadow:0 18px 44px rgba(0,0,0,.55);transform:translateY(-8px);opacity:0;visibility:hidden;pointer-events:none;transition:opacity .18s ease,transform .18s ease,visibility .18s;max-height:calc(100dvh - 24px);overflow-y:auto;overscroll-behavior:contain} /* top tracks the header: menu is viewport-positioned (sheet-wrap is the containing block) and must stay the same distance below the lowered dots/avatar */
 #dq3ChatMenu.open{transform:translateY(0);opacity:1;visibility:visible;pointer-events:auto}
@@ -1517,10 +1523,15 @@ body.call-open #callView{padding-bottom:calc(100px + env(safe-area-inset-bottom)
 
 /* Chat header fix (Boss 2026-11-30): hamburger + call on top of the live header */
 #dq3ChatBurger{position:absolute;top:calc(14px + env(safe-area-inset-top));left:14px;width:44px;height:44px;border-radius:50%;background:#160404;border:2px solid rgba(243,18,46,1);color:#fff;font-size:20px;line-height:1;display:flex;align-items:center;justify-content:center;cursor:pointer;flex:none} /* top tracks the header padding (absolute against the header padding-box) — same reason as #dq3ChatDots */
+/* v8.1.1 (F4): header "+" — same corner-button pattern as the burger, one slot
+   to its right (left:66px mirrors the call button's right:66px). Absolute, so
+   the centred-column header does not reflow; white/blue per the v8.1.1 restyle. */
+#dq3ChatPlus{position:absolute;top:calc(14px + env(safe-area-inset-top));left:66px;width:44px;height:44px;border-radius:50%;background:#FFFFFF;border:2px solid var(--wb-blue);color:var(--wb-ink);font-size:22px;line-height:1;display:flex;align-items:center;justify-content:center;cursor:pointer;flex:none}
 #dq3ChatCall{position:absolute;top:calc(14px + env(safe-area-inset-top));right:66px;width:44px;height:44px;border-radius:50%;background:linear-gradient(135deg,#FF2E45,#F3122E);border:2px solid rgba(255,255,255,.28);color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;flex:none;box-shadow:0 0 18px rgba(243,18,46,.55)} /* top tracks the header padding — same reason as #dq3ChatDots */
 #dq3ChatCall svg{width:20px;height:20px}
 @media (max-width:480px){
   #dq3ChatBurger{width:44px;height:44px;top:calc(10px + env(safe-area-inset-top));left:10px;font-size:20px}
+  #dq3ChatPlus{width:44px;height:44px;top:calc(10px + env(safe-area-inset-top));left:62px;font-size:22px}
   #dq3ChatCall{width:44px;height:44px;top:calc(10px + env(safe-area-inset-top));right:62px}
   #dq3ChatCall svg{width:20px;height:20px}
 }
@@ -1580,6 +1591,19 @@ body.call-open #callView{padding-bottom:calc(100px + env(safe-area-inset-bottom)
 .msg.user .body{background:rgba(29,93,223,.12);border:1px solid var(--wb-blue);border-radius:19px;border-top-right-radius:7px;color:var(--wb-ink)}
 .msg .body{color:var(--wb-ink)}
 .msg .txt{color:var(--wb-ink)}
+/* v8.1.1 (Design §5.1): THE ONE text-colour rule — literal #0A1128, no var(),
+   no body-class dependence, so no theme/class toggle can ever flip it back
+   to white. Placed last in this block so it wins on equal specificity. */
+.msg.ai .body,.msg.user .body,.msg .body,.msg .txt,#dq3Greet,.composer input,.composer textarea,.msg .time{color:#0A1128}
+.msg.user .body{background:rgba(29,93,223,.12);border:1px solid #1D5DDF;color:#0A1128}
+.msg.ai .body{background:#FFFFFF;border:1px solid #D8E0F2;color:#0A1128}
+.composer input::placeholder,.composer textarea::placeholder{color:#55617A}
+/* v8.1.1: provider + model label under AI replies, send-failure Retry, build stamp, header model chip */
+.msg-prov{font-size:11px;color:#414C68;margin-top:6px}
+.send-err .body{border:1px solid #1D5DDF}
+.send-err .send-err-retry{background:#1D5DDF;color:#fff;border:0;border-radius:999px;padding:7px 16px;font-size:13px;font-weight:700;cursor:pointer}
+#bhBuildStamp{text-align:center;font-size:10.5px;color:#414C68;padding:2px 8px 6px;line-height:1.5}
+#dq3ChatHead #btnModel{margin-top:8px}
 .msg .txt h1,.msg .txt h2,.msg .txt h3{color:var(--wb-ink)}
 .msg .txt blockquote{color:var(--wb-muted)}
 .msg .txt code{background:var(--wb-surface-soft)}
@@ -1662,7 +1686,7 @@ body.chat-on .msg.user .body{background:rgba(29,93,223,.12);border-color:var(--w
 .ctlhint{color:var(--wb-placeholder)}
 .tag{background:rgba(29,93,223,.08);color:var(--wb-blue);border:1px solid rgba(29,93,223,.25)}
 
-/* --- About hero: BADSHAH logo banner (Boss 2026-12-04, logo-about.png — wide, light) --- */
+/* --- About hero: chrome B (v8.1.1; was the old wide banner) --- */
 .dq3-poster-hero{aspect-ratio:auto;background:#FFFFFF;border:1px solid var(--wb-line);box-shadow:0 0 24px rgba(29,93,223,.15);display:grid;place-items:center;padding:20px 16px}
 .dq3-poster-hero img{width:min(520px,92%);height:auto}
 
@@ -1689,11 +1713,11 @@ body.chat-on .msg.user .body{background:rgba(29,93,223,.12);border-color:var(--w
 .ccb .cpbtn{border:1px solid rgba(29,93,223,.4);color:#C6D2E8}
 #btnMinCallTop{border:1px solid rgba(29,93,223,.45)}
 #btnMinCallTop .min-ic{color:#7FB3FF}
-#callMiniBar{background:linear-gradient(90deg,rgba(27,39,69,.96),rgba(20,29,51,.96));border:1.5px solid rgba(29,93,223,.85);box-shadow:0 0 26px rgba(29,93,223,.55),0 14px 34px rgba(0,0,0,.5)}
-.cmb-face{border:2px solid rgba(96,165,250,.9)}
-.cmb-txt span{color:#7FB3FF}
-.cmb-wave i{background:#3090FC}
-.cmb-btn{background:rgba(29,93,223,.3);border:1px solid rgba(29,93,223,.7)}
+#callMiniBar{background:#FFFFFF;border:1px solid #1D5DDF;box-shadow:0 10px 30px rgba(16,24,40,.14)} /* v8.1.1: light pill (was dark navy) */
+.cmb-face{border:2px solid #1D5DDF}
+.cmb-txt span{color:#414C68}
+.cmb-wave i{background:#1D5DDF}
+.cmb-btn{background:#FFFFFF;border:1px solid #D8E0F2;color:#1D5DDF}
 .mic-meter i{background:linear-gradient(90deg,#F6C445,#1D5DDF)}
 #callView .cm-face{border:2px solid rgba(29,93,223,.85);box-shadow:0 0 0 5px #0A1128,0 0 0 7px rgba(29,93,223,.45),0 0 34px rgba(29,93,223,.6),0 0 90px rgba(29,93,223,.30)}
 #callView .cm-face::after{border:3px solid rgba(29,93,223,.9);box-shadow:0 0 22px rgba(29,93,223,.55),inset 0 0 22px rgba(29,93,223,.35)}
@@ -1764,3 +1788,57 @@ body.av-hero #callStage{background-image:linear-gradient(180deg,rgba(10,17,40,.1
 .ccp-x{border:1px solid rgba(48,144,252,.35)}
 .cbtn{border:1px solid rgba(48,144,252,.3)}
 #callView .cm-ctl-item .cbtn{border:1px solid rgba(48,144,252,.30)}
+
+/* --- v8.1.1 Team Features (F1–F7) --- */
+/* F2/F6 drawer profile + logout blocks (chrome B logo, never a photo) */
+.v811-drawer-profile{display:flex;gap:12px;align-items:center;padding:6px 4px 14px;border-bottom:1px solid var(--wb-line);cursor:pointer;flex-shrink:0}
+.v811-drawer-profile img{width:40px;height:40px;border-radius:50%;object-fit:cover;flex:none;border:1px solid var(--wb-line)}
+.v811-drawer-profile .nm{font-size:14px;font-weight:700;color:var(--wb-ink);line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.v811-drawer-profile .em{font-size:12px;color:var(--wb-muted);line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.v811-drawer-profile .st{font-size:11.5px;color:var(--wb-success);line-height:1.3}
+.v811-tabs-head{font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--wb-muted);margin:14px 4px 6px;flex-shrink:0}
+#sidebar .v811-newtab{width:100%;margin-top:8px;flex-shrink:0}
+.v811-drawer-logout{display:flex;gap:12px;align-items:center;padding:12px 4px 2px;border-top:1px solid var(--wb-line);margin-top:12px;flex-shrink:0}
+.v811-drawer-logout img{width:40px;height:40px;border-radius:50%;object-fit:cover;flex:none;border:1px solid var(--wb-line)}
+.v811-drawer-logout .nm{font-size:14px;font-weight:700;color:#0A1128;line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.v811-drawer-logout .em{font-size:12px;color:#414C68;line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.v811-drawer-logout .lo{margin-left:auto;flex:none;border:0;background:none;color:#F3122E;font-size:14px;font-weight:700;cursor:pointer;padding:8px 4px}
+/* F6 settings-page logout row (same layout as the drawer block) */
+.v811-set-logout{display:flex;gap:12px;align-items:center;background:var(--wb-surface);border:1px solid var(--wb-line);border-radius:16px;padding:12px 14px;margin-top:12px}
+.v811-set-logout img{width:40px;height:40px;border-radius:50%;object-fit:cover;flex:none;border:1px solid var(--wb-line)}
+.v811-set-logout .nm{font-size:14px;font-weight:700;color:#0A1128;line-height:1.3}
+.v811-set-logout .em{font-size:12px;color:#414C68;line-height:1.3}
+.v811-set-logout .lo{margin-left:auto;flex:none;border:0;background:none;color:#F3122E;font-size:14px;font-weight:700;cursor:pointer;padding:8px 4px}
+/* F4 plus menu — exactly 6 rows, white surface, blue line-icons */
+#plusSheet.v811-plus{border-top:1px solid var(--wb-line);border-radius:24px 24px 0 0;background:#FFFFFF}
+.v811-plus-row{display:flex;gap:14px;align-items:center;width:100%;text-align:left;background:#FFFFFF;border:0;border-bottom:1px solid var(--wb-line);padding:13px 4px;cursor:pointer}
+.v811-plus-row:last-child{border-bottom:0}
+.v811-plus-row .pi{width:40px;height:40px;flex:none;border-radius:12px;background:rgba(29,93,223,.10);color:#1D5DDF;display:flex;align-items:center;justify-content:center}
+.v811-plus-row .pi svg{width:21px;height:21px}
+.v811-plus-row b{display:block;font-size:15px;color:#0A1128;font-weight:700}
+.v811-plus-row small{display:block;font-size:12.5px;color:#414C68;margin-top:1px}
+.v811-plus-row .why{margin-left:auto;flex:none;font-size:12px;color:#F59E0B;font-weight:600;text-align:right;max-width:120px}
+.v811-plus-row[disabled]{opacity:.55;cursor:not-allowed}
+/* F1 permission flow — back / later / key row inside the existing #permTour card */
+#permTour .v811-perm-foot{display:flex;gap:10px;margin-top:10px}
+#permTour .v811-perm-foot .btn{flex:1;margin:0}
+#permTour .v811-perm-later{display:block;width:100%;text-align:center;margin-top:10px;border:0;background:none;color:var(--wb-blue);font-size:13.5px;font-weight:600;cursor:pointer}
+#permTour .v811-perm-keyrow{margin-top:12px}
+#permTour .v811-perm-keyrow input{width:100%}
+#permTour .v811-perm-keyrow .row{display:flex;gap:8px;margin-top:8px}
+#permTour .v811-perm-keyrow .row .btn{flex:1;margin:0}
+/* F5 font size pills + live preview (settings modal) */
+.v811-font-pills{display:flex;gap:8px;margin:6px 0 4px}
+.v811-font-pills button{flex:1;padding:9px 4px;border-radius:999px;border:1px solid var(--wb-line);background:#FFFFFF;color:#0A1128;font-size:13.5px;font-weight:600;cursor:pointer}
+.v811-font-pills button.on{background:linear-gradient(135deg,#3090FC,#1D5DDF 55%,#1343A7);color:#fff;border-color:transparent}
+.v811-font-preview{margin-top:12px;border:1px solid var(--wb-line);border-radius:14px;padding:12px;background:var(--wb-surface-soft)}
+.v811-font-preview .pv-h{font-weight:700;color:#0A1128;margin-bottom:6px}
+.v811-font-preview .pv-b{background:#FFFFFF;border:1px solid var(--wb-line);border-radius:12px;padding:9px 12px;color:#0A1128;line-height:1.45}
+/* F3 tab list scales with the font setting; tab rows keep title + last message + time */
+#chatList .chat-tt{font-size:calc(var(--fs,15px) - .5px)}
+#chatList .chat-snip{font-size:calc(var(--fs,15px) - 2px)}
+#chatList .chat-time{font-size:calc(var(--fs,15px) - 3px)}
+/* F2 undo toast (10 s) for a deleted tab */
+#v811UndoToast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);z-index:300;background:#0A1128;color:#fff;padding:11px 12px 11px 18px;border-radius:999px;font-size:14px;display:flex;gap:14px;align-items:center;box-shadow:0 10px 30px rgba(0,0,0,.35);max-width:88vw}
+#v811UndoToast button{border:0;background:none;color:#7FB3FF;font-size:14px;font-weight:700;cursor:pointer;padding:4px 6px}
+#v811UndoToast.hidden{display:none}

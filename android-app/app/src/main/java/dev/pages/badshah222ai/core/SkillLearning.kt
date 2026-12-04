@@ -16,8 +16,8 @@ import org.json.JSONObject
  * HARD RULES (standing user orders — do not weaken them):
  *  1. ANCHORS, NOT COORDINATES. A step is "tap the thing labelled X",
  *     "type T into the field labelled Y", "scroll down" — never tapXY.
- *     tapXY exists in the a11y service but this file NEVER calls it:
- *     app updates move pixels, labels survive longer.
+ *     Coordinate taps existed in the removed automation service; this
+ *     file NEVER uses them: app updates move pixels, labels survive longer.
  *  2. STEPS NEVER LEAVE THE DEVICE. Steps (anchors + typed text) live
  *     only in SharedPreferences ("ba_skills") on this phone. The server
  *     gets skill METADATA only (name/app/step-count) — see
@@ -27,17 +27,18 @@ import org.json.JSONObject
  *     Mismatch -> STOP at once and report where + why. Never replay
  *     blindly: an app update that moves a button must not cause taps
  *     on the wrong thing.
- *  4. FIRST REPLAY NEEDS THE BOSS'S "HAAN" per app/skill. The bridge
- *     method w3dSkillReplay() refuses unless the caller passes
- *     approved="yes" (which the web layer only sends after the server
- *     /api/skills/replay gate opened — skill status 'done'). The local
- *     approved flag is stored per skill after the first approved replay.
- *  5. NO new permission. Recording observes AccessibilityEvents the
- *     user already granted by turning the service ON by hand in
- *     Settings. If the service is OFF, every method returns "off".
+ *  4. FIRST REPLAY NEEDS THE BOSS'S "HAAN" per app/skill. replay()
+ *     refuses unless the caller passes approved="yes" (which the web
+ *     layer only sends after the server /api/skills/replay gate opened
+ *     — skill status 'done'). The local approved flag is stored per
+ *     skill after the first approved replay.
+ *  5. NO new permission. Recording used to observe UI events the user
+ *     enabled by turning the automation service ON by hand in Settings.
+ *     v8.1.1: that service is removed, so recording has no live source;
+ *     stored skills (SkillStore) and replay() remain for a future driver.
  *
- * How recording works: while recording, BadshahAccessibilityService
- * forwards VIEW_CLICKED / VIEW_TEXT_CHANGED / VIEW_SCROLLED events to
+ * How recording worked: while recording, the on-device automation
+ * service forwarded UI events (click / text change / scroll) to
  * SkillRecorder.onEvent() (one-line hook — see BRIDGE-PATCH.md). The
  * recorder keeps only the LAST meaningful action per UI change burst
  * (debounce: same anchor within 800 ms is one step, not five).
@@ -48,9 +49,9 @@ import org.json.JSONObject
  * This file is intentionally free of Android framework calls except
  * Context/SharedPreferences: SkillDriver is an interface so the replay
  * logic can be reasoned about (and unit-tested) without a device.
- * The production adapter (SkillServiceDriver) delegates to the real
- * BadshahAccessibilityService methods tapText/typeText/scroll/
- * readScreen/goBack/goHome — all of which already exist.
+ * v8.1.1: the production driver that talked to the automation service
+ * is REMOVED with that service. replay() still takes any SkillDriver;
+ * a new driver can be supplied if a replacement source ever exists.
  */
 object SkillLearning {
 
@@ -83,7 +84,7 @@ object SkillLearning {
         }
     }
 
-    /** Minimal driver: everything replay needs from the a11y service. */
+    /** Minimal driver: everything replay needs from the automation source. */
     interface SkillDriver {
         fun readScreen(): String
         fun tapText(anchor: String): String
@@ -91,16 +92,6 @@ object SkillLearning {
         fun scroll(dir: String): String
         fun goBack(): String
         fun goHome(): String
-    }
-
-    /** Production adapter — delegates to the existing service methods. */
-    class SkillServiceDriver(private val service: BadshahAccessibilityService) : SkillDriver {
-        override fun readScreen(): String = service.readScreen()
-        override fun tapText(anchor: String): String = service.tapText(anchor)
-        override fun typeText(text: String): String = service.typeText(text)
-        override fun scroll(dir: String): String = service.scroll(dir)
-        override fun goBack(): String = service.goBack()
-        override fun goHome(): String = service.goHome()
     }
 
     /** Recorder: collects steps while the Boss demonstrates. One instance per record session. */
@@ -111,7 +102,7 @@ object SkillLearning {
         val stepCount: Int get() = steps.size
 
         /**
-         * Called from the service's onAccessibilityEvent while recording.
+         * Called by the recorder hook while recording.
          * eventType: "click" | "text" | "scroll" | "back" | "home".
          * anchor: visible text of the tapped/focused node (null for scroll/back/home).
          * inputText: final text for a "type" step (null otherwise).
@@ -174,18 +165,6 @@ object SkillLearning {
 
         fun save(serverId: String, recorder: SkillRecorder) {
             prefs.edit().putString("skill:$serverId", recorder.toJson().toString()).apply()
-        }
-
-        /**
-         * v9.0 Accessibility port (§9 item 3): save a recorder's JSON
-         * verbatim. [SkillLearningRecorder.stop] returns the recorded
-         * steps as a JSON string (the recorder itself is gone by then),
-         * so the native record-stop path stores that string under the
-         * same "skill:<id>" key [save] uses — [load] reads both shapes
-         * identically. Steps stay on-device in SharedPreferences.
-         */
-        fun saveJson(serverId: String, json: String) {
-            prefs.edit().putString("skill:$serverId", json).apply()
         }
 
         fun load(serverId: String): List<SkillStep> {
@@ -278,7 +257,7 @@ object SkillLearning {
 
 /* v7.9.0 Wave 3 Team D (#17) — session holder (BRIDGE-PATCH.md §2).
    Added at merge: SkillLearning.kt as shipped defines no recorder session
-   holder, and MainActivity's w3dSkillRecordStart/Stop call it. Steps stay
+   holder. The bridge record start/stop entry points that called it are removed in v8.1.1. Steps stay
    on-device; the server only ever receives skill metadata via /api/skills. */
 object SkillLearningRecorder {
     @Volatile var current: SkillLearning.SkillRecorder? = null

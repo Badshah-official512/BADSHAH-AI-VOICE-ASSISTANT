@@ -5,7 +5,7 @@
 'use strict';
 const detect=BadshahOrb.detectMood;
 const inp=$('input');
-const AV={get badshah(){ return window.__avImg||'assets/logo-app-icon.png'; }};
+const AV={get badshah(){ return window.__avImg||'assets/icon-chrome-b.png?v=811'; }};
 const T=(n,m)=>{ try{ if(window.BHTrack) BHTrack.event(n,m); }catch(e){} };
 const escH=s=>String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
 /* WS1 M1: line-icon helper — svgIcon() lives in app.html's inline script and is
@@ -14,7 +14,7 @@ const ic=n=>(window.svgIcon?window.svgIcon(n):'');
 const PLAY_SVG='<svg viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M8 5v14l11-7z"/></svg>';
 const PAUSE_SVG='<svg viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>';
 const orb=new BadshahOrb($('orbHost'),{portrait:AV[state.mode]||AV.badshah,varTarget:$('chatPanel')});
-let authOrb=null; try{ authOrb=new BadshahOrb($('authOrb'),{portrait:'assets/logo-app-icon.png'}); }catch(e){}
+let authOrb=null; try{ authOrb=new BadshahOrb($('authOrb'),{portrait:'assets/icon-chrome-b.png?v=811'}); }catch(e){}
 let callOrb=null,callT=null;
 
 /* ---------------- settings ---------------- */
@@ -64,8 +64,15 @@ window.md=mdx;
 /* ---------------- storage ---------------- */
 window.saveChats=function(){
   if(tempChat) return;
-  try{ localStorage.setItem((window.bhChatsKey?window.bhChatsKey():'ba_chats'),JSON.stringify(state.chats.slice(0,40).map(c=>({...c,msgs:c.msgs.map(m=>(m.img&&String(m.img).startsWith('data:'))?{...m,img:null}:m)})))); }catch(e){} /* WS2: per-uid key */
+  /* v8.1.1 (F3): every saved message carries its tab_id, and each tab's saved
+     history is capped at 200 messages (oldest first) — localStorage is only a
+     per-device cache; Supabase / /api/chat-history is the source of truth. */
+  try{ localStorage.setItem((window.bhChatsKey?window.bhChatsKey():'ba_chats'),JSON.stringify(state.chats.slice(0,40).map(c=>({...c,msgs:(c.msgs||[]).slice(-200).map(m=>(m.img&&String(m.img).startsWith('data:'))?{...m,img:null,tab_id:c.tabId}:{...m,tab_id:c.tabId})})))); }catch(e){} /* WS2: per-uid key */
 };
+/* v8.1.1 (F3): every tab carries a stable tab_id. New tabs get one at creation;
+   older cached chats without one get one on first render — never two tabs share an id. */
+function v811TabId(){ return 'tab_'+Date.now().toString(36)+Math.floor(Math.random()*1e6).toString(36); }
+function v811EnsureTabIds(){ (state.chats||[]).forEach(c=>{ if(!c.tabId) c.tabId=v811TabId(); }); }
 
 /* ---------------- WS2 chat history sync (migration 033, staged) ----------------
    Fire-and-forget POST after each completed turn (logged-in users only;
@@ -91,14 +98,14 @@ function bhSyncChatTurns(turns){
       if(!c.sid){
         for(const m of (c.msgs||[])){
           const t=String(m.content||'').trim(); if(!t) continue;
-          const d=await window.bhChatHistApi('POST','',{session_id:c.sid||undefined,title:c.title||'New chat',role:m.role==='ai'?'assistant':'user',content:t.slice(0,8000)});
+          const d=await window.bhChatHistApi('POST','',{session_id:c.sid||undefined,tab_id:c.tabId||undefined,title:c.title||'New chat',role:m.role==='ai'?'assistant':'user',content:t.slice(0,8000)});
           if(d&&d.session_id) c.sid=d.session_id;
         }
         saveChats(); return true;
       }
       for(const t of turns){
         const txt=String(t.content||'').trim(); if(!txt) continue;
-        await window.bhChatHistApi('POST','',{session_id:c.sid,title:c.title||'New chat',role:t.role,content:txt.slice(0,8000)});
+        await window.bhChatHistApi('POST','',{session_id:c.sid,tab_id:c.tabId||undefined,title:c.title||'New chat',role:t.role,content:txt.slice(0,8000)});
       }
       return true;
     }catch(e){ return false; }
@@ -130,10 +137,15 @@ async function bhLoadChatHistory(){
           local.msgs=(local.msgs||[]).length>mapped.length?mapped.concat(local.msgs.slice(mapped.length)):mapped;
           local.title=s.title||local.title; local.updatedAt=Date.parse(s.updated_at)||local.updatedAt;
         }
-        else { state.chats.push({title:s.title||'New chat',msgs:mapped,sid:s.id,updatedAt:Date.parse(s.updated_at)||Date.now()}); }
+        else { const nc={title:s.title||'New chat',msgs:mapped,sid:s.id,updatedAt:Date.parse(s.updated_at)||Date.now()}; nc.tabId=v811TabId(); state.chats.push(nc); }
         changed=true;
       }catch(e){}
     }
+    /* v8.1.1 (F3): every message carries its owning tab's tab_id — older cached
+       chats and freshly merged server sessions get one here, then messages are
+       stamped per-chat (never another tab's id). */
+    v811EnsureTabIds();
+    (state.chats||[]).forEach(c=>{ (c.msgs||[]).forEach(m=>{ if(!m.tab_id) m.tab_id=c.tabId; }); });
     if(changed){ saveChats(); renderChats(); renderMsgs(); }
     bhSyncLocalChats();
   }catch(e){ /* 033 not run / offline: local cache stays — nothing to merge */ }
@@ -152,7 +164,7 @@ async function bhSyncLocalChats(){
       try{
         for(const m of (c.msgs||[]).slice(0,200)){
           const t=String(m.content||'').trim(); if(!t) continue;
-          const d=await window.bhChatHistApi('POST','',{session_id:c.sid||undefined,title:c.title||'New chat',role:m.role==='ai'?'assistant':'user',content:t.slice(0,8000)});
+          const d=await window.bhChatHistApi('POST','',{session_id:c.sid||undefined,tab_id:c.tabId||undefined,title:c.title||'New chat',role:m.role==='ai'?'assistant':'user',content:t.slice(0,8000)});
           if(d&&d.session_id) c.sid=d.session_id;
         }
         saveChats();
@@ -244,6 +256,9 @@ window.addMsgEl=function(role,content,img,idx){
     pb.onclick=()=>{ if(speakingBtn===pb){ stopSpeak(); return; } stopSpeak(); const pr=window.speak(content); speakingBtn=pb; pb.innerHTML=PAUSE_SVG; Promise.resolve(pr).then(()=>{ if(speakingBtn===pb){ speakingBtn=null; pb.innerHTML=PLAY_SVG; } }); };
     body.appendChild(pb);
   }
+  /* v8.1.1 (W2): provider + model under EVERY AI reply (same pattern as the
+     image-provider label, extended to chat). Only when the message carries one. */
+  if(role==='ai'&&idx!=null){ try{ const _mm=chat()&&chat().msgs?chat().msgs[idx]:null; if(_mm&&_mm.prov){ const pv=document.createElement('div'); pv.className='msg-prov'; pv.textContent=_mm.prov; d.querySelector('.body').appendChild(pv); } }catch(e){} }
   w.appendChild(d); markLast(); scrollDown(false); syncToBottom(wasUp); return d;
 };
 $('msgWrap').addEventListener('click',e=>{ const b=e.target.closest('[data-copy]'); if(!b) return; const code=b.closest('.codebox').querySelector('code').textContent; navigator.clipboard.writeText(code).then(()=>{ b.textContent='✓ Copied'; setTimeout(()=>b.innerHTML=ic('copy')+' Copy',1500); }); });
@@ -261,6 +276,7 @@ function fmtChatTime(ts){ if(!ts) return ''; const d=new Date(ts); const now=new
   if(d.toDateString()===now.toDateString()) return d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
   return d.toLocaleDateString([],{day:'numeric',month:'short'}); }
 window.renderChats=function(){
+  v811EnsureTabIds(); /* F3: older cached chats get a tab_id on first render */
   const L=$('chatList'); L.innerHTML='';
   const idx=state.chats.map((c,i)=>i).filter(i=>!chatQ||(state.chats[i].title||'').toLowerCase().includes(chatQ));
   idx.sort((a,b)=>(state.chats[b].pinned?1:0)-(state.chats[a].pinned?1:0));
@@ -269,8 +285,8 @@ window.renderChats=function(){
     const snip=last&&last.content?String(last.content).replace(/\s+/g,' ').trim().slice(0,60):'';
     const when=last&&last.ts?fmtChatTime(last.ts):(c.updatedAt?fmtChatTime(c.updatedAt):'');
     const b=document.createElement('button'); b.className='chat-item'; b.type='button';
-    b.innerHTML='<img class="chat-av" src="assets/logo-app-icon.png" alt="" onerror="this.style.display=\'none\'"><span class="chat-tx"><span class="chat-ti"><span class="chat-tt">'+(c.pinned?'<span class="pin-ic">'+ic('pin')+'</span> ':'')+escH(c.title||'New chat')+'</span>'+(when?'<span class="chat-time">'+escH(when)+'</span>':'')+'</span>'+(snip?'<span class="chat-snip">'+escH(snip)+'</span>':'')+'</span>';
-    b.onclick=()=>{ state.current=i; renderChats(); renderMsgs(); openPanel('chat'); closeDrawer(); flushOutbox(); /* WS4: a chat opened with queued messages flushes them */ };
+    b.innerHTML='<img class="chat-av" src="assets/icon-chrome-b.png?v=811" alt="" onerror="this.style.display=\'none\'"><span class="chat-tx"><span class="chat-ti"><span class="chat-tt">'+(c.pinned?'<span class="pin-ic">'+ic('pin')+'</span> ':'')+escH(c.title||'New chat')+'</span>'+(when?'<span class="chat-time">'+escH(when)+'</span>':'')+'</span>'+(snip?'<span class="chat-snip">'+escH(snip)+'</span>':'')+'</span>';
+    b.onclick=()=>{ state.current=i; renderChats(); renderMsgs(); openPanel('chat'); closeDrawer(); flushOutbox(); /* WS4: a chat opened with queued messages flushes them */ if(typeof setFlag==='function'&&!setFlag('memOn',true)) toast('Memory is off — tabs don\'t share memories'); /* F3: explicit, never silent */ };
     const d=document.createElement('button'); d.className='chat-dots'; d.type='button'; d.setAttribute('aria-label','Chat options'); d.textContent='⋯'; d.onclick=e=>{ e.stopPropagation(); chatMenu(i,d); };
     /* WS4 FIX (D3): queued-count badge — a non-current chat with queued messages
        shows ⏳ n on its row, so the queue is visible before that chat is opened. */
@@ -280,16 +296,17 @@ window.renderChats=function(){
       r.append(b,q,d); } else r.append(b,d);
     L.appendChild(r); });
   if(!idx.length) L.innerHTML='<div style="color:var(--mut);font-size:13px;padding:10px 12px">No chat found</div>';
+  if(typeof v811SyncDrawerRows==='function') v811SyncDrawerRows(); /* F2/F6: drawer + settings logout rows follow the signed-in account */
 };
 function chatMenu(i,anchor){
   document.querySelectorAll('.pop').forEach(p=>p.remove());
   const c=state.chats[i]; const p=document.createElement('div'); p.className='pop';
   const r=anchor.getBoundingClientRect(); p.style.cssText='position:fixed;z-index:2800;left:'+Math.min(r.left,innerWidth-210)+'px;top:'+(r.bottom+4)+'px;width:200px;background:#160404;border:1px solid var(--line);border-radius:14px;padding:6px;box-shadow:0 18px 40px rgba(0,0,0,.55);display:grid;gap:2px';
-  const it=(icn,t,f)=>{ const b=document.createElement('button'); b.type='button'; b.innerHTML=ic(icn)+'<span>'+escH(t)+'</span>'; b.style.cssText='display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:13px 14px;min-height:44px;border:0;background:none;border-radius:9px;font-size:14px;color:'+(t==='Delete'?'#FF8A8E':'inherit')+';cursor:pointer'; b.onmouseenter=()=>b.style.background='rgba(243,18,46,.12)'; b.onmouseleave=()=>b.style.background='none'; b.onclick=()=>{ p.remove(); f(); }; p.appendChild(b); };
+  const it=(icn,t,f)=>{ const b=document.createElement('button'); b.type='button'; b.innerHTML=ic(icn)+'<span>'+escH(t)+'</span>'; b.style.cssText='display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:13px 14px;min-height:44px;border:0;background:none;border-radius:9px;font-size:14px;color:'+(t==='Delete'?'#FF8A8E':'#F4F7FE')+';cursor:pointer'; /* v8.1.1 FIX-WEB (M2): was color:inherit → #0A1128 on the #160404 menu, nearly invisible */ b.onmouseenter=()=>b.style.background='rgba(243,18,46,.12)'; b.onmouseleave=()=>b.style.background='none'; b.onclick=()=>{ p.remove(); f(); }; p.appendChild(b); };
   it('pen','Rename',()=>{ const n=prompt('Chat name:',c.title||''); if(n){ c.title=n.slice(0,60); saveChats(); renderChats(); } });
   it('pin',c.pinned?'Unpin':'Pin',()=>{ c.pinned=!c.pinned; saveChats(); renderChats(); });
   it('download','Export',()=>exportChat(c));
-  it('trash','Delete',()=>{ if(!confirm('Delete this chat?')) return; state.chats.splice(i,1); if(!state.chats.length) state.chats=[{title:'New chat',msgs:[]}]; state.current=Math.min(state.current>i?state.current-1:state.current,state.chats.length-1); saveChats(); pruneOutbox(); /* WS4: a deleted chat's queued messages must not send later */ renderChats(); renderMsgs(); });
+  it('trash','Delete',()=>{ if(!confirm('Delete this tab and its chats?')) return; const removed=state.chats[i]; const at=i; state.chats.splice(i,1); if(!state.chats.length) state.chats=[{title:'New chat',msgs:[],tabId:v811TabId()}]; state.current=Math.min(state.current>i?state.current-1:state.current,state.chats.length-1); saveChats(); pruneOutbox(); /* WS4: a deleted chat's queued messages must not send later */ renderChats(); renderMsgs(); if(typeof v811ShowUndoToast==='function') v811ShowUndoToast(removed,at); });
   document.body.appendChild(p); setTimeout(()=>document.addEventListener('click',()=>p.remove(),{once:true}),0);
 }
 $('chatSearch').addEventListener('input',e=>{ chatQ=e.target.value.trim().toLowerCase(); renderChats(); });
@@ -298,7 +315,7 @@ function exportChat(c){
   const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([t],{type:'text/markdown'})); a.download=(c.title||'chat').replace(/[^\w\u0600-\u06FF-]+/g,'_').slice(0,40)+'.md'; a.click();
 }
 window.clearCurrentChat=function(){ if(!confirm('Clear this chat?')) return; chat().msgs=[]; saveChats(); pruneOutbox(); /* WS4 */ renderMsgs(); toast('Chat cleared'); };
-$('btnNewChat').onclick=()=>{ state.chats.unshift({title:'New chat',msgs:[]}); state.current=0; saveChats(); renderChats(); renderMsgs(); openPanel('chat'); closeDrawer(); setComposeMode('chat'); inp.focus(); };
+$('btnNewChat').onclick=()=>{ state.chats.unshift({title:'New chat',msgs:[],tabId:v811TabId()}); state.current=0; saveChats(); renderChats(); renderMsgs(); openPanel('chat'); closeDrawer(); setComposeMode('chat'); inp.focus(); };
 
 /* ---------------- attachments (v7.8.2 Feature-3: + button se gallery/file) ----------------
    Images -> asal EDIT route (/api/image ko image + instruction; Gemini image model
@@ -311,7 +328,7 @@ function attKind(f){ const t=(f.type||'').toLowerCase(), n=(f.name||'').toLowerC
   if(t.indexOf('image/')===0) return 'image';
   if(t.indexOf('video/')===0) return 'video';
   if(t==='application/zip'||t==='application/x-zip-compressed'||/\.zip$/.test(n)) return 'zip';
-  return null; }
+  return 'file'; /* v8.1.1 (F4): any other type attaches as a generic file chip (paperclip icon) */ }
 function attSize(n){ if(n<1024) return n+' B'; if(n<1048576) return Math.round(n/1024)+' KB'; return (n/1048576).toFixed(1)+' MB'; }
 function attIcon(k){ return ic(k==='image'?'image':k==='video'?'video':k==='zip'?'archive':'paperclip'); }
 function renderAtts(){ const row=$('attachRow'); if(!row) return; row.innerHTML=''; row.classList.toggle('hidden',!pendingAtts.length);
@@ -343,6 +360,26 @@ async function callImageEdit(instr, att){
 }
 
 /* ---------------- AI calls ---------------- */
+/* v8.1.1 (W1): LOUD send failure — a failed send is never silent. The error bubble
+   sits under the user's message with a Retry button (tap → re-send via the same
+   runAI path through flushOutbox). It is DOM-only (never saved in chat history)
+   and is cleared by renderMsgs, the next send, or a successful flush. The "⏳
+   Queued" line stays as a SECONDARY line under the error bubble, never the only trace. */
+function clearSendErr(){ try{ document.querySelectorAll('#msgWrap .send-err').forEach(function(el){ el.remove(); }); }catch(e){} }
+function showSendErr(qid,msg){
+  clearSendErr();
+  const w=$('msgWrap'); if(!w) return;
+  const d=document.createElement('div'); d.className='msg ai send-err';
+  d.innerHTML='<div class="body"><div class="txt">Couldn\'t reach BADSHAH AI — check your connection.</div><div style="margin-top:8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button type="button" class="send-err-retry">Retry</button><span style="font-size:11.5px;color:#414C68">Queued — will send when you\'re back online</span></div></div>';
+  if(msg){ const t=d.querySelector('.txt'); if(t) t.textContent=msg; } /* v8.1.1 FIX-WEB (m10): callers can surface their own honest error (video runner-pending) instead of the generic line */
+  d.querySelector('.send-err-retry').onclick=function(){
+    if(!navigator.onLine){ toast(window.uiStr?window.uiStr('queuedToast'):'Message queued — will send when you\'re back online.'); return; }
+    clearSendErr(); flushOutbox();
+  };
+  w.appendChild(d); scrollDown(true);
+}
+window.retryQueued=function(){ if(!navigator.onLine){ toast('Still offline — will send when you\'re back online.'); return; } clearSendErr(); flushOutbox(); };
+function setChatStatus(txt){ try{ const el=$('bhChatStatus'); if(el) el.textContent=txt; }catch(e){} }
 const isImageModel=v=>(CFG.imageModels||[]).includes(v);
 function niceErr(m){ m=String(m||''); if(/Failed to fetch|NetworkError|Load failed/i.test(m)) return 'It looks like an internet problem — check the connection and try again.'; return m; }
 /* §3.17 FEATURE CATALOGUE — every Home-page feature, what it does, and where it
@@ -404,11 +441,26 @@ async function callChat(text){
      truncated any name straddling the cut ("Long" of "Long Raw Test").
      The worker matches over the full text and caps only the saved
      value. */
-  const r=await fetch(CFG.apiUrl+q,{method:'POST',headers:{'Content-Type':'application/json',...(await authHeaders())},body:JSON.stringify({q:buildPrompt(text),raw:String(text||'')}),signal:ctrl.signal});
+  /* v8.1.1 (W2): provider + model + latency for the status probe line and the
+     per-reply label. The worker may fail over (Gemini → Groq → OpenRouter) —
+     the label shows the REQUESTED provider/model; a failover is visible in
+     the reply text only if the worker says so (honest, never invented). */
+  let prov='gemini', mdl='gemini-3.5-flash-lite';
+  if(model.startsWith('groq:')){ prov='groq'; mdl=model.slice(5); }
+  else if(model.startsWith('openrouter:')){ prov='openrouter'; mdl=model.slice(11); }
+  else if(model.startsWith('mistral:')){ prov='mistral'; mdl=model.slice(8); }
+  else if(model.startsWith('gemini:')){ prov='gemini'; mdl=model.slice(7); }
+  const t0=(typeof performance!=='undefined'&&performance.now)?performance.now():Date.now();
+  let r;
+  try{ r=await fetch(CFG.apiUrl+q,{method:'POST',headers:{'Content-Type':'application/json',...(await authHeaders())},body:JSON.stringify({q:buildPrompt(text),raw:String(text||'')}),signal:ctrl.signal}); }
+  catch(fe){ setChatStatus('Last call FAILED: '+niceErr(fe&&fe.message)); throw fe; }
   const d=await r.json().catch(()=>({}));
-  if(!r.ok) throw new Error(d.error||('Server '+r.status));
+  if(!r.ok){ setChatStatus('Last call FAILED: '+(d.error||('Server '+r.status))); throw new Error(d.error||('Server '+r.status)); }
   let reply=String(d.text||d.reply||d.response||d.answer||'').replace(/^\s*Assistant:\s*/i,'').trim();
-  if(!reply) throw new Error('Empty answer came back — try again.');
+  if(!reply){ setChatStatus('Last call FAILED: empty answer'); throw new Error('Empty answer came back — try again.'); }
+  const ms=Math.round(((typeof performance!=='undefined'&&performance.now)?performance.now():Date.now())-t0);
+  window.__bhLastCall={provider:prov,model:mdl,ms:ms};
+  setChatStatus('Last call: '+prov+' / '+mdl+' / '+(ms/1000).toFixed(1)+'s');
   return reply;
 }
 async function callImage(text){
@@ -421,19 +473,26 @@ async function callImage(text){
   if(window.bhImgHist) try{ window.bhImgHist(text, d.provider, d.model, img); }catch(e){}
   return {reply:(window.uiStr?window.uiStr('imgReady'):'Here is your image 🎨'),img,provider:d.provider||'',model:d.model||''};
 }
+/* v8.1.1 FIX-WEB (m10): the video confirm sheet promises "key ready, runner
+   pending" — so a dead video backend/runner must surface exactly that string,
+   never the generic "Couldn't reach BADSHAH AI" line. Runner-down (fetch fail,
+   HTTP error, no job) throws this; a runner that is UP but slow keeps its own
+   "taking a long time" message, and a user Stop stays an AbortError. */
+const VIDEO_RUNNER_MSG='Video needs the Agent Computer runner — key ready, runner pending';
 async function callVideo(text,waitEl){
   const model=(CFG.videoModels||[])[0]||'gemini-omni-1.1-flash';
-  const r=await fetch(CFG.videoUrl,{method:'POST',headers:{'Content-Type':'application/json',...(await authHeaders())},body:JSON.stringify({prompt:text,model}),signal:ctrl.signal});
-  const d=await r.json().catch(()=>({})); if(!r.ok) throw new Error(d.error||('Video did not start ('+r.status+')'));
-  if(!d.name) throw new Error('The video job was not created.');
+  let r; try{ r=await fetch(CFG.videoUrl,{method:'POST',headers:{'Content-Type':'application/json',...(await authHeaders())},body:JSON.stringify({prompt:text,model}),signal:ctrl.signal}); }catch(fe){ if(fe&&fe.name==='AbortError') throw fe; throw new Error(VIDEO_RUNNER_MSG); }
+  const d=await r.json().catch(()=>({})); if(!r.ok) throw new Error(VIDEO_RUNNER_MSG);
+  if(!d.name) throw new Error(VIDEO_RUNNER_MSG);
   const t0=Date.now();
   for(let k=0;k<45;k++){
     await new Promise(res=>setTimeout(res,8000)); if(ctrl.signal.aborted) throw Object.assign(new Error('abort'),{name:'AbortError'});
     waitEl.querySelector('.txt').innerHTML='🎬 Making the video… '+Math.round((Date.now()-t0)/1000)+'s <span class="typing"><i></i><i></i><i></i></span>';
-    const s=await fetch(CFG.videoUrl+'?name='+encodeURIComponent(d.name),{headers:await authHeaders(),signal:ctrl.signal});
+    let s; try{ s=await fetch(CFG.videoUrl+'?name='+encodeURIComponent(d.name),{headers:await authHeaders(),signal:ctrl.signal}); }catch(fe){ if(fe&&fe.name==='AbortError') throw fe; throw new Error(VIDEO_RUNNER_MSG); /* v8.1.1 FIX-WEB (m10): status poll failing = runner down */
+    }
     if((s.headers.get('content-type')||'').includes('video/')){ const blob=await s.blob(); const u=URL.createObjectURL(blob); return (window.uiStr?window.uiStr('videoReady'):'🎬 Video ready!')+'\n\n['+(window.uiStr?window.uiStr('videoWatch'):'Watch video')+']('+u+')'; }
     const sd=await s.json().catch(()=>({}));
-    if(!s.ok) throw new Error(sd.error||('Video status was not found ('+s.status+')'));
+    if(!s.ok) throw new Error(VIDEO_RUNNER_MSG); /* v8.1.1 FIX-WEB (m10): was the raw status error — runner down */
     if(sd.done){ const url=(JSON.stringify(sd).match(/https?:[^"\\]+/)||[])[0]; return url?(window.uiStr?window.uiStr('videoReady'):'🎬 Video ready!')+'\n\n['+(window.uiStr?window.uiStr('videoWatch'):'Watch video')+']('+url+')':(window.uiStr?window.uiStr('videoReadyNoLink'):'🎬 The video is ready, but no link was found.'); }
   }
   throw new Error('The video is taking a long time — try again later.');
@@ -448,29 +507,42 @@ async function runAI(text, attEdit, qid, forceChat){
   const wait=addMsgEl('ai','',null); wait.querySelector('.txt').innerHTML='<span class="typing"><i></i><i></i><i></i></span>';
   let ok=false;
   try{
-    let reply='',img=null;
+    let reply='',img=null,provInfo=null;
     if(attEdit) ({reply,img}=await callImageEdit(text, attEdit));
     else if(!forceChat&&composeMode==='video') reply=await callVideo(text,wait);
     else if(!forceChat&&(composeMode==='image'||isImageModel($('modelSel').value))) ({reply,img}=await callImage(text));
-    else reply=await callChat(text);
-    wait.remove(); chat().msgs.push({role:'ai',content:reply,img,ts:Date.now()}); if(typeof dqaTouchChat==='function') dqaTouchChat(chat()); else chat().updatedAt=Date.now(); const el=addMsgEl('ai',reply,img,chat().msgs.length-1); saveChats();
+    else { reply=await callChat(text); provInfo=window.__bhLastCall||null; }
+    wait.remove(); chat().msgs.push({role:'ai',content:reply,img,ts:Date.now(),prov:provInfo?(provInfo.provider+' / '+provInfo.model+' / '+(provInfo.ms/1000).toFixed(1)+'s'):null}); if(typeof dqaTouchChat==='function') dqaTouchChat(chat()); else chat().updatedAt=Date.now(); const el=addMsgEl('ai',reply,img,chat().msgs.length-1); saveChats();
     try{ const _ms=chat().msgs; const _um=_ms.length>=2?_ms[_ms.length-2]:null; const _turns=(_um&&_um.role==='user'?[{role:'user',content:_um.content}]:[]); _turns.push({role:'ai',content:reply}); bhSyncChatTurns(_turns); }catch(e){} /* WS2: server chat-history sync (033), fire-and-forget */
     T('reply',{mode:composeMode});
-    setBusy(false); BH.onReply(el,reply);
+    setBusy(false); try{ BH.onReply(el,reply); }catch(_e){} /* v8.1.1: an orb throw must never turn a good reply into an error */
     ok=true;
   }catch(e){
     wait.remove(); setBusy(false);
-    if(e&&e.name==='AbortError'){ BH.onStop(); }
+    if(e&&e.name==='AbortError'){ try{ BH.onStop(); }catch(_e){} }
+    else if(e&&String(e.message||'').indexOf('Agent Computer runner')>=0){
+      /* v8.1.1 FIX-WEB (m10): video runner down — the promised runner-pending
+         message, never the generic "Couldn't reach" line. Queued + Retry, same
+         as a network failure (offline video keeps the queued path, not this). */
+      const f=markQueued(qid||null);
+      if(f){ renderMsgs(); renderChats(); showSendErr(f.msg.qid, VIDEO_RUNNER_MSG); setOfflineUI(!navigator.onLine); try{ BH.onError(); }catch(_e){} }
+      else { addMsgEl('ai','⚠️ '+VIDEO_RUNNER_MSG); try{ BH.onError(); }catch(_e){} }
+    }
     else if(/Failed to fetch|NetworkError|Load failed/i.test(String(e&&e.message||''))||!navigator.onLine){
       /* WS4: network failure — queue the message instead of the old unsaved
          "⚠️ It looks like an internet problem…" bubble. The bubble was never
-         saved and nothing ever re-sent it; the queue does both. */
+         saved and nothing ever re-sent it; the queue does both.
+         v8.1.1 (W1): the queue stays, but the failure is now LOUD — a visible
+         error bubble + Retry under the user's message, and the header status
+         returns to "Online — listening" (or "Offline" if truly offline). */
       const f=markQueued(qid||null);
       if(f){ renderMsgs(); renderChats(); /* WS4 FIX (D3): the badge must appear at once, not on the next drawer open */
+        showSendErr(f.msg.qid); /* v8.1.1: after renderMsgs — it wipes #msgWrap */
+        setOfflineUI(!navigator.onLine); try{ BH.onError(); }catch(_e){}
         toast(f.dropped>0?(window.uiStr?window.uiStr('outboxDrop'):'Oldest queued message dropped — keeping only the latest 50.'):(window.uiStr?window.uiStr('queuedToast'):'Message queued — will send when you\'re back online.')); }
-      else { addMsgEl('ai','⚠️ '+niceErr(e&&e.message)); BH.onError(); }
+      else { addMsgEl('ai','⚠️ '+niceErr(e&&e.message)); try{ BH.onError(); }catch(_e){} }
     }
-    else { addMsgEl('ai','⚠️ '+niceErr(e&&e.message)); BH.onError(); }
+    else { addMsgEl('ai','⚠️ '+niceErr(e&&e.message)); try{ BH.onError(); }catch(_e){} }
   }
   ctrl=null;
   return ok;
@@ -478,6 +550,7 @@ async function runAI(text, attEdit, qid, forceChat){
 window.send=async function(){
   const text=inp.value.trim(); if(state.busy) return;
   if(!text && !pendingAtts.length) return;
+  clearSendErr(); /* v8.1.1: a new send clears any old failure bubble */
   /* v7.8.2 Feature-3: attachments ke saath bhi send hota hai (bina text ke bhi) */
   const atts=pendingAtts; pendingAtts=[]; renderAtts();
   inp.value=''; autosize(); syncComposer();
@@ -488,8 +561,8 @@ window.send=async function(){
   if(imgAtt) um.img=imgAtt.dataUrl;
   if(atts.length) um.atts=atts.map(a=>({name:a.name,size:a.size,kind:a.kind}));
   c.msgs.push(um); if(typeof dqaTouchChat==='function') dqaTouchChat(c); else c.updatedAt=Date.now(); if(c.msgs.length===1||c.title==='New chat') c.title=shownText.slice(0,34);
-  addMsgEl('user',shownText,um.img||null,c.msgs.length-1); renderChats(); saveChats(); BH.onSend(shownText);
-  if(window.bhAutoMem) bhAutoMem(shownText);
+  addMsgEl('user',shownText,um.img||null,c.msgs.length-1); renderChats(); saveChats(); try{ BH.onSend(shownText); }catch(e){} /* v8.1.1: an orb throw must never abort the send */
+  try{ if(window.bhAutoMem) bhAutoMem(shownText); }catch(e){} /* v8.1.1: a memory-save throw must never kill a send — it runs AFTER the send is dispatched */
   T('message',{mode:composeMode});
   /* WS4 offline: plain-text chat messages are queued (no runAI, no error bubble).
      Image/video/attachments are NOT queued in v1 — the bubble we just added is
@@ -505,6 +578,8 @@ window.send=async function(){
     um.queued=true; um.queuedTs=Date.now();
     const dropped=outboxPush({qid:um.qid,text:shownText,ts:um.queuedTs,mode:'chat',chatIdx:state.current});
     saveChats(); renderMsgs(); renderChats(); /* WS4 FIX (D3): badge refresh — renderChats ran before the push above */
+    showSendErr(um.qid); /* v8.1.1 (W1): LOUD — the queued message also gets a visible error bubble + Retry, never just the ⏳ marker */
+    setOfflineUI(true); try{ BH.onError(); }catch(e){} /* header status back from "Thinking…" to Offline */
     toast(dropped>0?(window.uiStr?window.uiStr('outboxDrop'):'Oldest queued message dropped — keeping only the latest 50.'):(window.uiStr?window.uiStr('queuedToast'):'Message queued — will send when you\'re back online.'));
     return;
   }
@@ -518,7 +593,7 @@ window.send=async function(){
 };
 window.regenerate=async function(){
   if(state.busy) return; const c=chat(); while(c.msgs.length&&c.msgs[c.msgs.length-1].role==='ai') c.msgs.pop();
-  const last=c.msgs[c.msgs.length-1]; if(!last) return; renderMsgs(); BH.onSend(last.content); await runAI(last.content);
+  const last=c.msgs[c.msgs.length-1]; if(!last) return; renderMsgs(); try{ BH.onSend(last.content); }catch(e){} await runAI(last.content);
 };
 $('btnStop').onclick=()=>{ if(ctrl) ctrl.abort(); cancelReveal=true; stopSpeak(); };
 
@@ -563,14 +638,15 @@ $('btnModel').onclick=()=>{
 const _bm=window.buildModels; window.buildModels=function(){ _bm(); const saved=localStorage.getItem('ba_model'); const cfgd=window.BH_CONFIG&&BH_CONFIG.app&&BH_CONFIG.app.defaultModel; const want=saved||cfgd; if(want&&[...$('modelSel').options].some(o=>o.value===want)) $('modelSel').value=want; $('modelSel').dispatchEvent(new Event('change')); lastChatModel=isImageModel($('modelSel').value)?null:$('modelSel').value; chipTxt(); };
 
 /* ---------------- sheets ---------------- */
-function openSheet(id){ $('sheetWrap').classList.remove('hidden'); document.querySelectorAll('.sheet').forEach(s=>s.classList.toggle('open',s.id===id)); }
-function closeSheets(){ $('sheetWrap').classList.add('hidden'); document.querySelectorAll('.sheet').forEach(s=>s.classList.remove('open')); }
+function openSheet(id){ $('sheetWrap').classList.remove('hidden'); document.querySelectorAll('.sheet').forEach(s=>s.classList.toggle('open',s.id===id)); if(window.__bhSyncOrb) window.__bhSyncOrb(); /* v8.1.1 FIX-WEB (B4): orb hides at once while a sheet is open */ if(window.__bhSyncPill) window.__bhSyncPill(); /* v8.1.1 FIX-WEB (M1): entry pill hides at once while a sheet is open */ }
+function closeSheets(){ $('sheetWrap').classList.add('hidden'); document.querySelectorAll('.sheet').forEach(s=>s.classList.remove('open')); if(window.__bhSyncOrb) window.__bhSyncOrb(); /* v8.1.1 FIX-WEB (B4) */ if(window.__bhSyncPill) window.__bhSyncPill(); /* v8.1.1 FIX-WEB (M1) */ }
 $('sheetWrap').addEventListener('click',e=>{ if(e.target===$('sheetWrap')||e.target.closest('[data-close]')) closeSheets(); });
 document.addEventListener('keydown',e=>{ if(e.key==='Escape'){ closeSheets(); closeDrawer(); } if(e.key==='/'&&document.activeElement===document.body&&!$('appView').classList.contains('hidden')){ e.preventDefault(); inp.focus(); } });
-function closeDrawer(){ $('sidebar').classList.remove('open'); $('scrim').classList.remove('on'); }
-$('menuBtn').onclick=()=>{ const o=$('sidebar').classList.toggle('open'); $('scrim').classList.toggle('on',o); };
+function closeDrawer(){ $('sidebar').classList.remove('open'); $('scrim').classList.remove('on'); if(window.__bhSyncOrb) window.__bhSyncOrb(); /* v8.1.1 FIX-WEB (B4): orb may show again once the drawer is shut */ if(window.__bhSyncPill) window.__bhSyncPill(); /* v8.1.1 FIX-WEB (M1): entry pill may show again once the drawer is shut */ }
+$('menuBtn').onclick=()=>{ const o=$('sidebar').classList.toggle('open'); $('scrim').classList.toggle('on',o); if(window.__bhSyncPill) window.__bhSyncPill(); /* v8.1.1 FIX-WEB (M1): entry pill hides at once while the drawer is open */ };
 $('scrim').onclick=closeDrawer;
 $('btnPlus').onclick=()=>openSheet('plusSheet');
+$('dq3ChatPlus').onclick=()=>openSheet('plusSheet'); /* v8.1.1 (F4): header "+" opens the same 6-row plus sheet */
 $('dq3ChatDots').onclick=()=>{ refreshChatMenu(); openSheet('dq3ChatMenu'); };
 $('dq3ChatMenu').addEventListener('click',e=>{ const b=e.target.closest('[data-dq3m]'); if(!b) return; const a=b.dataset.dq3m; closeSheets();
   if(a==='new'){ $('btnNewChat').click(); }
@@ -593,18 +669,22 @@ function refreshChatMenu(){
   document.querySelectorAll('#dq3ChatMenu [data-mode]').forEach(r=>{ r.classList.toggle('on',r.dataset.mode===scope); });
 }
 $('btnMore').onclick=()=>openSheet('moreSheet');
+/* v8.1.1 (F4): the plus menu has EXACTLY 6 rows (video / images / website /
+   zipfile / gallery / file). Each row closes the sheet and opens its flow in
+   place — every flow shows what will happen BEFORE it runs (confirm step for
+   anything that sends, generates, or costs quota). */
 $('plusSheet').addEventListener('click',e=>{ const b=e.target.closest('[data-act]'); if(!b) return; const a=b.dataset.act; closeSheets();
-  if(a==='attach'){ const fi=$('chatFile'); if(fi) fi.click(); return; }
-  else if(a==='camera'){ const fc=$('chatFileCam'); if(fc) fc.click(); return; }
-  if(a==='image') setComposeMode('image'); else if(a==='video') setComposeMode('video'); else if(a==='voice') toggleVoice(); else if(a==='call') openCallSmart();
-  else if(a==='code'){ setComposeMode('chat'); inp.value='Write this code for me: '; syncComposer(); } else if(a==='write'){ setComposeMode('chat'); inp.value='Write for me: '; syncComposer(); } else if(a==='translate'){ setComposeMode('chat'); inp.value='Is ko Urdu aur English dono mein translate karo: '; syncComposer(); }
-  else if(a==='temp'){ tempChat=!tempChat; toast(tempChat?'🕶️ Temporary chat ON — will not be saved':'Temporary chat off'); $('stageName').textContent=(state.mode==='rani'?'RANI':'BADSHAH')+(tempChat?' · temp':''); }
-  else if(a==='export') exportChat(chat());
+  if(a==='video'){ v811PlusFlow('video'); return; }
+  if(a==='images'){ v811PlusFlow('images'); return; }
+  if(a==='website'){ v811PlusFlow('website'); return; }
+  if(a==='zipfile'){ v811PlusZip(); return; }
+  if(a==='gallery'){ const fi=$('chatFile'); if(fi) fi.click(); return; }
+  if(a==='file'){ v811PlusFile(); return; }
   inp.focus(); });
 $('moreSheet').addEventListener('click',e=>{ const b=e.target.closest('[data-more]'); if(!b) return; const a=b.dataset.more; closeSheets();
   if(a==='new') $('btnNewChat').click(); else if(a==='mode') setMode(state.mode==='rani'?'badshah':'rani'); else if(a==='device') openPanel('pc'); else if(a==='settings') openSettings(); else if(a==='help') openPanel('help'); else if(a==='logout') $('btnLogout').click(); });
 $('btnSettings').onclick=()=>{ closeDrawer(); openSettings(); };
-function openSettings(){ $('setInstr').value=S.instr; $('setLang').value=S.lang; $('setSpeak').checked=!!S.speak; $('setVlang').value=S.vlang; $('setFs').value=S.fs; openSheet('settingsModal'); }
+function openSettings(){ $('setInstr').value=S.instr; $('setLang').value=S.lang; $('setSpeak').checked=!!S.speak; $('setVlang').value=S.vlang; $('setFs').value=S.fs; if(typeof v811SyncFontUI==='function') v811SyncFontUI(); /* F5: pills + live preview follow the saved size */ openSheet('settingsModal'); }
 $('setSave').onclick=()=>{ S={instr:$('setInstr').value.trim().slice(0,1200),lang:$('setLang').value,speak:$('setSpeak').checked,vlang:$('setVlang').value,fs:parseFloat($('setFs').value)||15.5}; localStorage.setItem('ba_settings',JSON.stringify(S)); applyS(); closeSheets(); toast('Settings saved ✓'); };
 $('setFs').oninput=e=>document.documentElement.style.setProperty('--fs',e.target.value+'px');
 $('setExport').onclick=()=>{ const t=state.chats.map(c=>'# '+(c.title||'chat')+'\n\n'+c.msgs.map(m=>'**'+(m.role==='user'?'You':'BADSHAH AI')+':** '+m.content).join('\n\n')).join('\n\n=====\n\n'); const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([t],{type:'text/markdown'})); a.download='badshah-ai-chats.md'; a.click(); };
@@ -713,7 +793,9 @@ function syncToBottom(fromNew){
   if(!show) b.classList.remove('has-new');
   else if(fromNew) b.classList.add('has-new');
   const comp=document.querySelector('#dq3ChatConv .composer');
-  if(comp) b.style.bottom=(comp.offsetHeight+12)+'px';
+  const pill=document.getElementById('callMiniBar');
+  const pillH=(pill&&!pill.classList.contains('hidden')&&document.body.classList.contains('pill-entry'))?pill.offsetHeight+10:0; /* v8.1.1 FIX-WEB (M1): the ↓ button must sit above the permanent entry pill, not under it */
+  if(comp) b.style.bottom=(comp.offsetHeight+12+pillH)+'px';
 }
 (function(){ const m=$('msgs'); if(m) m.addEventListener('scroll',()=>syncToBottom(),{passive:true}); window.addEventListener('resize',()=>syncToBottom()); })();
 $('dq3ToBottom').onclick=()=>{ const m=$('msgs'); if(!m) return; $('dq3ToBottom').classList.remove('has-new'); m.scrollTo({top:m.scrollHeight,behavior:'smooth'}); };
@@ -726,15 +808,17 @@ window.BH={
     if(state.busy) return; orb.setState('listening'); orb.pulse(.42); const m=detect(v); orb.setMood(m==='calm'?baseMood:m);
     idleT=setTimeout(()=>{ if(!state.busy&&!rec) orb.setState('idle'); },1600);
   },
-  onSend(text){ clearTimeout(idleT); stopSpeak(); cancelReveal=true; BH.sync(); const m=detect(text); orb.setMood(m==='calm'?baseMood:m); orb.setState('thinking'); },
+  onSend(text){ try{ clearTimeout(idleT); stopSpeak(); cancelReveal=true; BH.sync(); const m=detect(text); orb.setMood(m==='calm'?baseMood:m); orb.setState('thinking'); }catch(e){} }, /* v8.1.1: orb calls guarded — a throw here must never abort the send */
   onReply(el,reply){
+    try{
     const rm=detect(reply); if(rm!=='calm'&&rm!=='curious') orb.setMood(rm);
     const finish=()=>{ if(voice||S.speak){ speak(reply).then(()=>{ if(voice) setTimeout(()=>{ inp.value=''; listenOnce(true); },250); }); } else toIdle();
       setTimeout(()=>{ if(!speakingNow&&!state.busy&&!inp.value.trim()) orb.setMood(baseMood); },9000); };
     reveal(el,reply,finish);
+    }catch(e){}
   },
-  onError(){ orb.setMood('angry'); orb.setState('idle'); setTimeout(()=>orb.setMood(baseMood),2500); if(voice) setTimeout(()=>listenOnce(true),1200); },
-  onStop(){ orb.setState('idle'); },
+  onError(){ try{ orb.setMood('angry'); orb.setState('idle'); setTimeout(()=>orb.setMood(baseMood),2500); if(voice) setTimeout(()=>listenOnce(true),1200); }catch(e){} },
+  onStop(){ try{ orb.setState('idle'); }catch(e){} },
   callOpen(){
     if(!callOrb){ try{ callOrb=new BadshahOrb($('callOrbHost'),{portrait:AV[state.mode]||AV.badshah}); }catch(e){} }
     if(callOrb){ callOrb.setPortrait(AV[state.mode]||AV.badshah,state.mode==='badshah'); callOrb.setState('listening'); }
@@ -856,6 +940,175 @@ window.addEventListener('offline',()=>{ toast('Internet is off'); setOfflineUI(t
 window.__bhOnLogin=function(){ setOfflineUI(!navigator.onLine); if(navigator.onLine) flushOutbox(); };
 
 /* ---------------- init ---------------- */
+/* ===== v8.1.1 Team Features (F2/F3/F4/F5/F6) =====
+   Drawer/logout sync, tab-delete Undo, plus-menu flows (video/images/website/
+   zipfile/file), font pills, and the confirm-then-sign-out logout. All new
+   Team Features JS lives in this one block so the rest of the file is untouched. */
+
+/* --- F2/F6: drawer + settings logout rows follow the signed-in account --- */
+function v811SyncDrawerRows(){
+  const n=($('userName')||{}).textContent||'';
+  const e=($('userEmail')||{}).textContent||'';
+  ['v811DrawerLogoutName','v811SetLogoutName'].forEach(id=>{ const el=$(id); if(el) el.textContent=n; });
+  ['v811DrawerLogoutEmail','v811SetLogoutEmail'].forEach(id=>{ const el=$(id); if(el) el.textContent=e; });
+  const st=$('v811DrawerStatus'); if(st) st.textContent=(typeof isRealUser==='function'&&isRealUser())?'● online':'Guest';
+}
+
+/* --- F2: tab-delete Undo (10 s; restores at the same index) --- */
+let _v811UndoTimer=null;
+function v811ShowUndoToast(removed, at){
+  let t=$('v811UndoToast');
+  if(!t){ t=document.createElement('div'); t.id='v811UndoToast'; document.body.appendChild(t); }
+  t.classList.remove('hidden'); t.innerHTML='';
+  const s=document.createElement('span'); s.textContent='Tab deleted'; t.appendChild(s);
+  const b=document.createElement('button'); b.type='button'; b.textContent='Undo';
+  b.onclick=()=>{ clearTimeout(_v811UndoTimer); state.chats.splice(Math.min(at,state.chats.length),0,removed); state.current=Math.min(at,state.chats.length-1); saveChats(); renderChats(); renderMsgs(); t.classList.add('hidden'); toast('Tab restored'); };
+  t.appendChild(b);
+  clearTimeout(_v811UndoTimer);
+  _v811UndoTimer=setTimeout(()=>{ t.classList.add('hidden'); },10000);
+}
+
+/* --- F4: plus-menu flows --- */
+let _v811PlusKind=null;
+function v811PlusFlow(kind){
+  _v811PlusKind=kind;
+  const T=$('v811PlusFlowTitle'), X=$('v811PlusFlowText'), I=$('v811PlusFlowInput'), W=$('v811PlusFlowInputWrap'), L=$('v811PlusFlowList'), G=$('v811PlusFlowGo');
+  if(!T||!X||!I||!W||!L||!G) return;
+  W.classList.remove('hidden'); L.innerHTML=''; I.value='';
+  if(kind==='video'){ T.textContent='Generate a video'; X.textContent='Describe the video. It is made by the video runner (NovAI cogvideox-flash) and takes 1–3 minutes — the mp4 appears here in chat with its provider label. If the runner is down, you will get an honest "key ready, runner pending" message, never a fake video.'; I.placeholder='Describe the video…'; G.textContent='Generate video'; }
+  else if(kind==='images'){ T.textContent='Generate images'; X.textContent='Describe the image. It is made by Gemini, with Pollinations as fallback — the image appears here with its REAL provider shown. Past images stay in on-device history.'; I.placeholder='Describe the image…'; G.textContent='Generate images'; }
+  else { T.textContent='Build a website'; X.textContent='Describe the site you want. The Agent Computer builds it and the report shows here in chat. A site is only called "live" once its deploy path is confirmed. If the Agent Computer runner is down, you will be told so honestly.'; I.placeholder='Describe the website…'; G.textContent='Start the task'; }
+  openSheet('v811PlusFlow');
+  setTimeout(()=>{ try{ I.focus(); }catch(e){} },80);
+}
+async function v811PlusWebsite(goal){
+  const c=chat();
+  let r=null;
+  try{
+    if(typeof agFetch==='function') r=await agFetch('/api/agent/task',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({goal:goal})});
+    else { const res=await fetch('/api/agent/task',{method:'POST',headers:{'Content-Type':'application/json',...(await authHeaders())},body:JSON.stringify({goal:goal})}); r=await res.json().catch(()=>({})); }
+  }catch(e){ r={ok:false,error:String((e&&e.message)||e)}; }
+  if(r&&r.ok) c.msgs.push({role:'ai',content:'Task started — the report will show here.',ts:Date.now()});
+  else c.msgs.push({role:'ai',content:'The website task could not be started: '+((r&&r.error)||'the Agent Computer runner may be down — try again later.'),ts:Date.now()});
+  saveChats(); renderMsgs();
+}
+/* CRC-32 (IEEE) over a Uint8Array — for the on-device stored ZIP. */
+function v811Crc32(buf){
+  let table=v811Crc32._t;
+  if(!table){ table=v811Crc32._t=[]; for(let n=0;n<256;n++){ let c=n; for(let k=0;k<8;k++) c=(c&1)?(0xEDB88320^(c>>>1)):(c>>>1); table[n]=c>>>0; } }
+  let crc=0xFFFFFFFF;
+  for(let i=0;i<buf.length;i++) crc=table[(crc^buf[i])&0xFF]^(crc>>>8);
+  return (crc^0xFFFFFFFF)>>>0;
+}
+/* Stored (uncompressed) ZIP — files: [{name, data:Uint8Array}]. */
+function v811BuildZip(files){
+  const enc=new TextEncoder(); const chunks=[]; const central=[]; let offset=0;
+  const d=new Date(); const dosT=((d.getHours()<<11)|(d.getMinutes()<<5)|(d.getSeconds()>>1))&0xFFFF; const dosD=(((d.getFullYear()-1980)<<9)|((d.getMonth()+1)<<5)|d.getDate())&0xFFFF;
+  const u16=v=>{ const a=new Uint8Array(2); new DataView(a.buffer).setUint16(0,v,true); return a; };
+  const u32=v=>{ const a=new Uint8Array(4); new DataView(a.buffer).setUint32(0,v>>>0,true); return a; };
+  const cat=function(){ let len=0; for(let i=0;i<arguments.length;i++) len+=arguments[i].length; const out=new Uint8Array(len); let o=0; for(let i=0;i<arguments.length;i++){ out.set(arguments[i],o); o+=arguments[i].length; } return out; };
+  files.forEach(f=>{
+    const nb=enc.encode(f.name); const crc=v811Crc32(f.data);
+    const local=cat(new Uint8Array([0x50,0x4B,0x03,0x04]),u16(20),u16(0x0800),u16(0),u16(dosT),u16(dosD),u32(crc),u32(f.data.length),u32(f.data.length),u16(nb.length),u16(0),nb,f.data);
+    chunks.push(local);
+    central.push(cat(new Uint8Array([0x50,0x4B,0x01,0x02]),u16(20),u16(20),u16(0x0800),u16(0),u16(dosT),u16(dosD),u32(crc),u32(f.data.length),u32(f.data.length),u16(nb.length),u16(0),u16(0),u16(0),u16(0),u32(0),u32(offset),nb));
+    offset+=local.length;
+  });
+  let cLen=0; central.forEach(c=>{ cLen+=c.length; });
+  const end=cat(new Uint8Array([0x50,0x4B,0x05,0x06]),u16(0),u16(0),u16(files.length),u16(files.length),u32(cLen),u32(offset),u16(0));
+  return new Blob(chunks.concat(central,[end]),{type:'application/zip'});
+}
+let _v811ZipFiles=null;
+function v811PlusZip(){
+  const fi=document.createElement('input');
+  fi.type='file'; fi.multiple=true; fi.setAttribute('webkitdirectory','');
+  fi.onchange=()=>{
+    const files=[].slice.call(fi.files||[]);
+    if(!files.length){ toast('No files chosen.'); return; }
+    const picked=[];
+    for(const f of files){ if(f.size>ATT_MAX){ toast('File too large: "'+f.name+'" is '+attSize(f.size)+'. The limit is 10 MB per file.'); continue; } picked.push(f); }
+    if(!picked.length) return;
+    _v811ZipFiles=picked;
+    const T=$('v811PlusFlowTitle'), X=$('v811PlusFlowText'), W=$('v811PlusFlowInputWrap'), L=$('v811PlusFlowList'), G=$('v811PlusFlowGo');
+    if(!T) return;
+    _v811PlusKind='zip';
+    T.textContent='Zipfile — confirm the contents';
+    X.textContent='These files will be zipped on your device (no upload yet) and attached to the chat. Check the list, then confirm.';
+    W.classList.add('hidden');
+    L.innerHTML=picked.map(f=>'<div class="memrow"><div class="tx"><span>'+escH(f.webkitRelativePath||f.name)+'</span><small>'+attSize(f.size)+'</small></div></div>').join('');
+    G.textContent='Zip & attach';
+    openSheet('v811PlusFlow');
+  };
+  fi.click();
+}
+async function v811PlusZipConfirm(){
+  const files=_v811ZipFiles||[]; _v811ZipFiles=null;
+  if(!files.length) return;
+  toast('Zipping '+files.length+' file'+(files.length===1?'':'s')+'…');
+  try{
+    const parts=[];
+    for(const f of files){ parts.push({name:(f.webkitRelativePath||f.name),data:new Uint8Array(await f.arrayBuffer())}); }
+    const blob=v811BuildZip(parts);
+    attPick([new File([blob],'badshah-files.zip',{type:'application/zip'})]);
+    toast('Zip attached — send it from the chat.');
+  }catch(e){ toast('The zip could not be built: '+((e&&e.message)||'error')); }
+}
+function v811PlusFile(){
+  const fi=document.createElement('input');
+  fi.type='file'; fi.multiple=true;
+  fi.onchange=()=>{ const fs=[].slice.call(fi.files||[]); if(fs.length) attPick(fs); };
+  fi.click();
+}
+(function(){
+  const go=$('v811PlusFlowGo'); if(!go) return;
+  go.onclick=()=>{
+    const kind=_v811PlusKind; if(!kind) return;
+    if(kind==='video'||kind==='images'){
+      const val=($('v811PlusFlowInput').value||'').trim();
+      if(!val){ toast('Write a short description first.'); return; }
+      closeSheets();
+      setComposeMode(kind==='video'?'video':'image'); inp.value=val; syncComposer(); window.send(); return;
+    }
+    if(kind==='website'){
+      const val=($('v811PlusFlowInput').value||'').trim();
+      if(!val){ toast('Describe the website first.'); return; }
+      closeSheets();
+      v811PlusWebsite(val); return;
+    }
+    if(kind==='zip'){ closeSheets(); v811PlusZipConfirm(); return; }
+  };
+})();
+
+/* --- F5: font size pills + live preview (Small 13 / Default 15 / Large 17 / XL 19) --- */
+function v811SyncFontUI(){
+  const pills=$('v811FontPills'); if(!pills) return;
+  const cur=parseFloat(S.fs)||15.5;
+  pills.querySelectorAll('[data-v811fs]').forEach(p=>{ p.classList.toggle('on',Math.abs(parseFloat(p.dataset.v811fs)-cur)<0.6); });
+  const h=$('v811FontPrevH'), b=$('v811FontPrevB');
+  if(h) h.style.fontSize=(cur+1)+'px';
+  if(b) b.style.fontSize=cur+'px';
+}
+(function(){
+  const pills=$('v811FontPills'); if(!pills) return;
+  pills.querySelectorAll('[data-v811fs]').forEach(p=>{ p.addEventListener('click',()=>{ const v=parseFloat(p.dataset.v811fs); if(!v) return; S.fs=v; const sf=$('setFs'); if(sf) sf.value=v; applyS(); v811SyncFontUI(); try{ localStorage.setItem('ba_settings',JSON.stringify(S)); }catch(e){} }); });
+})();
+
+/* --- F6: logout — confirm sheet first, then the real sign-out --- */
+window.v811AskLogout=function(){ openSheet('v811LogoutSheet'); };
+window.v811DoLogout=function(){
+  try{ saveChats(); }catch(e){}
+  try{ MEMS=[]; }catch(e){}
+  try{ window.__bhMemPrompt=''; window.__bhStylePrompt=''; window.__pfServer=null; }catch(e){}
+  state.chats=[{title:'New chat',msgs:[],tabId:v811TabId()}]; state.current=0;
+  try{ localStorage.removeItem(window.bhChatsKey?window.bhChatsKey():'ba_chats'); }catch(e){}
+  try{ localStorage.removeItem('ba_outbox'); }catch(e){}
+  try{ localStorage.setItem('v811_logged_out','1'); }catch(e){}
+  try{ if(typeof auth!=='undefined'&&auth&&auth.signOut) auth.signOut(); }catch(e){}
+  try{ if(typeof showAuth==='function') showAuth(); }catch(e){}
+};
+(function(){ const y=$('v811LogoutYes'); if(y) y.onclick=()=>{ closeSheets(); window.v811DoLogout(); }; })();
+/* ===== end v8.1.1 Team Features ===== */
+
 setBaseMood(); orb.setMood(baseMood); titleFor(state.mode);
 const _ra=window.renderAll; window.renderAll=function(){ setMode(state.mode); buildModels(); renderChats(); renderMsgs(); };
 renderAll(); syncComposer(); autosize();
