@@ -3,19 +3,20 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#E8EEFA">
 <title>RANI AI GF — Live Voice</title>
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { height: 100%; overflow: hidden; }
   body {
     font-family: -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
-    background: linear-gradient(180deg, #0d0a2e 0%, #1a1245 45%, #241a5e 100%);
-    color: #fff; display: flex; flex-direction: column; align-items: center;
+    background: linear-gradient(180deg, #E8EEFA 0%, #DBE4F5 45%, #EDF2FC 100%);
+    color: #0A1128; display: flex; flex-direction: column; align-items: center;
     min-height: 100vh; min-height: 100dvh; padding: 18px 16px 26px;
   }
   .top { width: 100%; display: flex; justify-content: space-between; align-items: center; }
   .top h1 { font-size: 26px; letter-spacing: 3px; font-weight: 800; }
-  .top .ver { font-size: 12px; color: #b9aef5; }
+  .top .ver { font-size: 12px; color: #55617A; }
   .char-wrap { position: relative; margin-top: 10px; width: min(78vw, 340px); aspect-ratio: 768/1102; display: flex; align-items: center; justify-content: center; }
   /* N-9: the initial glow defaults to the Warm emotion colour (#FF9E4F),
      * so it agrees with the "Emotion · Warm" chip from the first second —
@@ -24,7 +25,7 @@
      * the glow whenever the app pushes a new feeling. */
   .char-glow { position: absolute; inset: -6%; border-radius: 50%;
     background: radial-gradient(circle, rgba(255,158,79,.45) 0%, rgba(255,158,79,.12) 45%, transparent 70%);
-    filter: blur(6px); animation: breathe 3.2s ease-in-out infinite; }
+    animation: breathe 3.2s ease-in-out infinite; } /* v8.1.0: NO-BLUR — the radial gradient is soft on its own; the warm colour is RANI's emotion glow, kept */
   @keyframes breathe { 0%,100% { transform: scale(1); opacity: .85; } 50% { transform: scale(1.06); opacity: 1; } }
   .char-wrap img { position: relative; width: 100%; height: 100%; object-fit: contain;
     filter: drop-shadow(0 0 28px rgba(255,158,79,.55)); }
@@ -32,11 +33,16 @@
     background: radial-gradient(circle at 35% 30%, #cfe6ff, #5aa0ff 45%, #1a3fd6 75%, #0a1a66);
     box-shadow: 0 0 60px 18px rgba(90,160,255,.55), 0 0 120px 40px rgba(120,90,255,.25);
     animation: breathe 3.2s ease-in-out infinite; display: none; }
-  .status { margin-top: 14px; text-align: center; min-height: 58px; }
+  .status { margin-top: 14px; text-align: center; min-height: 58px; flex: none; }
+  /* FIX (QA#8): body is a 100vh flex column, so .status was flex-shrunk below
+     its content height when the error text wrapped to 2–3 lines — the error
+     spilled 21px out of its box and overlapped the emotion pill below it
+     (err bottom 566 vs pill top 555 at 360px). flex:none lets .status size to
+     its content; the char-wrap absorbs the shrink instead (image scales). */
   .status .speaking { font-size: 21px; font-weight: 700; font-style: italic; }
-  .status .sub { font-size: 14px; color: #cfc6f5; margin-top: 4px; }
-  .status .err { font-size: 14px; color: #ff8f8f; margin-top: 6px; line-height: 1.45; max-width: 340px; }
-  .chip { margin-top: 10px; display: inline-flex; align-items: center; gap: 7px;
+  .status .sub { font-size: 14px; color: #414C68; margin-top: 4px; }
+  .status .err { font-size: 14px; color: #D92D20; margin-top: 6px; line-height: 1.45; max-width: 340px; }
+  .chip { margin-top: 10px; display: inline-flex; align-items: center; gap: 7px; flex: none;
     border: 1.5px solid #FF9E4F; border-radius: 999px; padding: 6px 16px;
     font-size: 14px; font-weight: 600; color: #ffd28a; background: rgba(255,158,79,.08); }
   .chip .dot { width: 9px; height: 9px; border-radius: 50%; background: #FF9E4F; }
@@ -44,12 +50,12 @@
   .eq i { width: 7px; height: 7px; border-radius: 4px; background: #f5a623; }
   .eq i:nth-child(even) { background: #4fc3f7; }
   .caption { margin-top: 12px; min-height: 44px; max-width: 340px; text-align: center;
-    font-size: 15px; line-height: 1.5; color: #e9e4ff; }
-  .caption .who { color: #8ec9ff; font-weight: 700; }
+    font-size: 15px; line-height: 1.5; color: #0A1128; }
+  .caption .who { color: #1D5DDF; font-weight: 700; }
   .btns { margin-top: auto; width: 100%; display: flex; justify-content: space-evenly; align-items: flex-start; }
-  .btn { display: flex; flex-direction: column; align-items: center; gap: 7px; background: none; border: none; color: #cfc6f5; font-size: 14px; cursor: pointer; }
+  .btn { display: flex; flex-direction: column; align-items: center; gap: 7px; background: none; border: none; color: #414C68; font-size: 14px; cursor: pointer; }
   .btn .c { width: 64px; height: 64px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 26px;
-    background: rgba(255,255,255,.10); border: 1px solid rgba(255,255,255,.12); }
+    background: rgba(29,93,223,.08); border: 1px solid rgba(29,93,223,.25); }
   .btn.end .c { background: #f4536a; border-color: #f4536a; width: 76px; height: 76px; font-size: 30px; }
   .btn.muted .c { background: rgba(245,166,35,.25); border-color: #f5a623; }
   .btn:active .c { transform: scale(.94); }
@@ -59,7 +65,7 @@
      character, status, chip, EQ, caption, retry and buttons — the page is
      only the engine, so its own UI hides and its background goes
      transparent so the dot field behind it shows through. */
-  .gen-media img { max-width: 92%; border-radius: 14px; margin-top: 10px; box-shadow: 0 0 24px rgba(139,61,255,.45); }
+  .gen-media img { max-width: 92%; border-radius: 14px; margin-top: 10px; box-shadow: 0 0 24px rgba(29,93,223,.45); }
   body.embed { background: transparent; }
   body.embed .top, body.embed .char-wrap, body.embed .status, body.embed .chip, body.embed .eq, body.embed .caption, body.embed .retry, body.embed .btns { display: none !important; }
 </style>

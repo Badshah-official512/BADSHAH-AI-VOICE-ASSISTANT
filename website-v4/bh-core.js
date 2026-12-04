@@ -31,7 +31,7 @@
     if(!m||!m.enabled||isAdmin) return;
     var d=document.createElement('div'); d.id='bhMaint';
     d.style.cssText='position:fixed;inset:0;z-index:2147483600;display:grid;place-items:center;padding:24px;background:radial-gradient(120% 90% at 50% 0%,#2A0A0A,#060202);color:#FBF5F1;font-family:Inter,system-ui,sans-serif;text-align:center';
-    d.innerHTML='<div style="max-width:460px"><img src="'+(location.pathname.indexOf('/admin')===0?'../':'')+'assets/badshah-hero-red.webp" alt="" style="width:132px;height:132px;border-radius:30px;box-shadow:0 0 60px rgba(243,18,46,.45)"><h1 style="font:700 28px Inter,sans-serif;margin-top:22px">🛠️ Maintenance</h1><p style="margin-top:12px;line-height:1.7;color:#B39E97;font-size:16px"></p></div>'; /* WS4 FIX (2026-11-30, D4): was 'Space Grotesk',Inter — the only Space Grotesk use in the shell, and Google Fonts is gone, so it always fell back to Inter anyway. Inter outright: same rendered result, no dead family name. */
+    d.innerHTML='<div style="max-width:460px"><img src="'+(location.pathname.indexOf('/admin')===0?'../':'')+'assets/logo-app-icon.png" alt="" style="width:132px;height:132px;border-radius:30px;box-shadow:0 0 60px rgba(29,93,223,.45)"><h1 style="font:700 28px Inter,sans-serif;margin-top:22px">🛠️ Maintenance</h1><p style="margin-top:12px;line-height:1.7;color:#414C68;font-size:16px"></p></div>'; /* WS4 FIX (2026-11-30, D4): was 'Space Grotesk',Inter — the only Space Grotesk use in the shell, and Google Fonts is gone, so it always fell back to Inter anyway. Inter outright: same rendered result, no dead family name. */
     d.querySelector('p').textContent=m.message||'BADSHAH AI ko behtar bana rahe hain — thodi dair mein wapas aao.';
     document.body.appendChild(d);
   }

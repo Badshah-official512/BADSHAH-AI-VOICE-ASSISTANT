@@ -1,5 +1,1 @@
-{
-  "code": 34,
-  "name": "8.0.0",
-  "notes": "v8.0 mobile-memory round: rebuilt buttons, memory that remembers name + chats, full-bleed + safe-area, offline open + outbox queue, working chat font-size, unlimited voice call; native full-bleed too."
-}
+{"code":37,"name":"8.1.0","notes":"v8.1.0: professional login (Google only + Forgot Password), camera front/back switch + Capture (Tier 1 boss recognition), Agents Tier A (6 app agents + Business Automation, Official/Unofficial), new logos (no Boss photo anywhere), professional white/blue on every page, Earth-globe orb (9,958 pts, 32 s/rev). WebSocket, pages, BYOK key entries unchanged."}

@@ -5,7 +5,7 @@
 'use strict';
 const detect=BadshahOrb.detectMood;
 const inp=$('input');
-const AV={get badshah(){ return window.__avImg||'assets/face-orb.webp'; }};
+const AV={get badshah(){ return window.__avImg||'assets/logo-app-icon.png'; }};
 const T=(n,m)=>{ try{ if(window.BHTrack) BHTrack.event(n,m); }catch(e){} };
 const escH=s=>String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
 /* WS1 M1: line-icon helper — svgIcon() lives in app.html's inline script and is
@@ -14,7 +14,7 @@ const ic=n=>(window.svgIcon?window.svgIcon(n):'');
 const PLAY_SVG='<svg viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M8 5v14l11-7z"/></svg>';
 const PAUSE_SVG='<svg viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>';
 const orb=new BadshahOrb($('orbHost'),{portrait:AV[state.mode]||AV.badshah,varTarget:$('chatPanel')});
-let authOrb=null; try{ authOrb=new BadshahOrb($('authOrb'),{portrait:'assets/face-orb.webp'}); }catch(e){}
+let authOrb=null; try{ authOrb=new BadshahOrb($('authOrb'),{portrait:'assets/logo-app-icon.png'}); }catch(e){}
 let callOrb=null,callT=null;
 
 /* ---------------- settings ---------------- */
@@ -211,7 +211,7 @@ function share(text){ if(navigator.share){ navigator.share({text:text+'\n\n— B
 window.addMsgEl=function(role,content,img,idx){
   const _m0=$('msgs'); const wasUp=_m0?(_m0.scrollHeight-_m0.scrollTop-_m0.clientHeight>220):false;
   const w=$('msgWrap'); const d=document.createElement('div'); d.className='msg '+(role==='user'?'user':'ai'); if(idx!=null) d.dataset.i=idx;
-  const av=role==='user'?'':'<img class="av" src="'+AV[state.mode]+'" alt="" onerror="this.style.display=\'none\'">'; /* header fix H4: bh-app.js overrides window.addMsgEl — same onerror here or message avatars can show a broken glyph */
+  const av=''; /* FIX (QA#4, Design §4.3): no per-message avatars — WhatsApp-style chat. Was '<img class="av" src="AV[state.mode]">' (logo, not photo, but Design says none). The inline addMsgEl in app.html already used av=''; this live bh-app.js override is now aligned. */
   d.innerHTML=av+'<div class="body">'+(img?'<img class="gen" src="'+escH(img)+'" alt="AI image">':'')+'<div class="txt"></div><div class="acts"></div></div>';
   /* v7.8.2 Feature-3: user ke attached files ke chips — poora filename (extension
      ke saath) + size, taake saaf pata chale kya bheja tha */
@@ -269,7 +269,7 @@ window.renderChats=function(){
     const snip=last&&last.content?String(last.content).replace(/\s+/g,' ').trim().slice(0,60):'';
     const when=last&&last.ts?fmtChatTime(last.ts):(c.updatedAt?fmtChatTime(c.updatedAt):'');
     const b=document.createElement('button'); b.className='chat-item'; b.type='button';
-    b.innerHTML='<img class="chat-av" src="assets/face-orb.webp" alt="" onerror="this.style.display=\'none\'"><span class="chat-tx"><span class="chat-ti"><span class="chat-tt">'+(c.pinned?'<span class="pin-ic">'+ic('pin')+'</span> ':'')+escH(c.title||'New chat')+'</span>'+(when?'<span class="chat-time">'+escH(when)+'</span>':'')+'</span>'+(snip?'<span class="chat-snip">'+escH(snip)+'</span>':'')+'</span>';
+    b.innerHTML='<img class="chat-av" src="assets/logo-app-icon.png" alt="" onerror="this.style.display=\'none\'"><span class="chat-tx"><span class="chat-ti"><span class="chat-tt">'+(c.pinned?'<span class="pin-ic">'+ic('pin')+'</span> ':'')+escH(c.title||'New chat')+'</span>'+(when?'<span class="chat-time">'+escH(when)+'</span>':'')+'</span>'+(snip?'<span class="chat-snip">'+escH(snip)+'</span>':'')+'</span>';
     b.onclick=()=>{ state.current=i; renderChats(); renderMsgs(); openPanel('chat'); closeDrawer(); flushOutbox(); /* WS4: a chat opened with queued messages flushes them */ };
     const d=document.createElement('button'); d.className='chat-dots'; d.type='button'; d.setAttribute('aria-label','Chat options'); d.textContent='⋯'; d.onclick=e=>{ e.stopPropagation(); chatMenu(i,d); };
     /* WS4 FIX (D3): queued-count badge — a non-current chat with queued messages

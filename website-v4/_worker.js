@@ -3949,6 +3949,35 @@ async function handleNews() {
   return json(200, { items }, { 'cache-control': 'public, max-age=300' });
 }
 
+/* ---------------- /api/search (Tavily web search, v8.1.0) ----------------
+   GET /api/search?q=... — pooled 'tavily' key from Supabase api_keys.
+   Returns { query, results: [{ title, url, snippet }] }.
+   Public info endpoint (same as /api/news — no auth). */
+async function handleSearch(req, env, url) {
+  const q = (url.searchParams.get('q') || '').trim().slice(0, 300);
+  if (!q) return json(400, { error: 'q khaali hai' });
+  if (!env.SUPABASE_SERVICE_ROLE_KEY) return json(503, { error: 'backend key missing' });
+  const keys = await poolKeys(env, 'tavily').catch(() => []);
+  if (!keys.length) return json(503, { error: 'Tavily key missing — add it in the admin panel' });
+  for (const k of keys) {
+    const r = await fetchT('https://api.tavily.com/search', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ api_key: k.key_value, query: q, search_depth: 'basic', max_results: 5, include_answer: false })
+    }, 15000).catch(() => null);
+    if (!r) continue;
+    if (r.ok) {
+      const d = await r.json().catch(() => ({}));
+      await touchKey(env, k);
+      const results = (Array.isArray(d.results) ? d.results : []).map(x => ({ title: x.title || '', url: x.url || '', snippet: (x.content || '').slice(0, 300) })).filter(x => x.url);
+      return json(200, { query: q, results });
+    }
+    if (r.status === 401 || r.status === 403) { markKeyDead('tavily', k, r.status); continue; }
+    if (r.status !== 429) return json(502, { error: 'Tavily search fail ho gaya' });
+  }
+  return json(502, { error: 'Tavily search fail ho gaya' });
+}
+
 /* ---------------- /api/memories (Yaad — long-term memory, migration 003) ---------------- */
 async function handleMemories(req, env, url) {
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
@@ -10352,6 +10381,7 @@ export default {
     if (url.pathname === '/api/memories') return handleMemories(req, env, url);
     if (url.pathname === '/api/chat-history') return handleChatHistory(req, env, url); /* WS2, migration 033 — NOT RUN yet */
     if (url.pathname === '/api/news') return handleNews();
+    if (url.pathname === '/api/search') return handleSearch(req, env, url); /* v8.1.0: Tavily web search, pooled 'tavily' key */
     if (url.pathname.startsWith('/api/tools/')) return handleTools(req, env, url);
     if (url.pathname === '/api/dost') return handleDost(req, env, url);
     if (url.pathname === '/api/agent/status') return handleAgentStatus(req, env);

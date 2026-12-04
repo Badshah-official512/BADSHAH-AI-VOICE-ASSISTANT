@@ -2,202 +2,1332 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="google-site-verification" content="BcAtia4kHWcJVu1hahcSmpOVNMDE2RtuR84o2CIZYGs">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>Admin Dashboard | BADSHAH AI Admin</title>
-<meta name="description" content="BADSHAH AI admin dashboard: users, usage, health and quick actions.">
+<title>BADSHAH AI — Admin Control Room</title>
+<meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#E8EEFA">
-<link rel="icon" href="../assets/logo-ribbon-b.jpg">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@700;800&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../assets/v9.css">
+<link rel="icon" href="../assets/logo-app-icon.png">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Bundled local fonts (../assets/fonts/) — same families as the Google link above. */
+@font-face{font-family:'Baloo 2';font-style:normal;font-weight:700;font-display:swap;src:url('../assets/fonts/baloo-2-700.woff2') format('woff2');}
+@font-face{font-family:'Baloo 2';font-style:normal;font-weight:800;font-display:swap;src:url('../assets/fonts/baloo-2-800.woff2') format('woff2');}
+@font-face{font-family:'Inter';font-style:normal;font-weight:400;font-display:swap;src:url('../assets/fonts/inter-400.woff2') format('woff2');}
+@font-face{font-family:'Inter';font-style:normal;font-weight:600;font-display:swap;src:url('../assets/fonts/inter-600.woff2') format('woff2');}
+@font-face{font-family:'Inter';font-style:normal;font-weight:700;font-display:swap;src:url('../assets/fonts/inter-700.woff2') format('woff2');}
+@font-face{font-family:'Inter';font-style:normal;font-weight:800;font-display:swap;src:url('../assets/fonts/inter-800.woff2') format('woff2');}
+:root{--ink:#E8EEFA;--ink2:#DBE4F5;--panel:#FFFFFF;--panel2:#EDF2FC;--g:#1D5DDF;--gd:#1343A7;--gs:#7FB3FF;--blue:#3090FC;--red:#F3122E;--gold:#F6C445;--pink:#7FB3FF;--txt:#0A1128;--mut:#414C68;--line:#D8E0F2;--ok:#22C55E} /* v8.1.0 White/Blue tokens (V2) — Boss 2026-12-04. --red stays ONLY for destructive/error. */
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{background:radial-gradient(1200px 600px at 20% -10%,#DBE4F5 0%,transparent 60%),radial-gradient(1000px 500px at 110% 10%,#EDF2FC 0%,transparent 55%),var(--ink);color:var(--txt);font-family:Inter,system-ui,sans-serif;min-height:100dvh;font-size:14.5px}
+button{font-family:inherit;cursor:pointer;color:inherit}input,select,textarea{font-family:inherit}
+.hidden{display:none!important}
+.lights{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}.glow{position:absolute;border-radius:50%;opacity:.5}.g1{width:480px;height:480px;background:radial-gradient(circle,rgba(29,93,223,.5),transparent 70%);top:-160px;left:-120px}.g2{width:420px;height:420px;background:radial-gradient(circle,rgba(48,144,252,.45),transparent 70%);bottom:-160px;right:-100px}
+/* login */
+.center{position:relative;z-index:2;min-height:100dvh;display:grid;place-items:center;padding:20px}
+.login{width:min(410px,100%);background:linear-gradient(180deg,var(--panel),var(--ink2));border:1px solid var(--line);border-radius:28px;padding:34px 30px;text-align:center;box-shadow:0 0 0 1px rgba(29,93,223,.12),0 30px 80px rgba(16,24,40,.25),0 0 60px rgba(29,93,223,.25)}
+.login img{width:96px;height:96px;border-radius:24px;box-shadow:0 0 50px rgba(29,93,223,.55);object-fit:cover}
+.login h1{font-family:"Baloo 2";font-size:25px;margin-top:16px;color:#0A1128}.login p{color:var(--mut);margin-top:6px;font-size:13.5px}
+.field,.in{width:100%;padding:11px 14px;border-radius:12px;border:1px solid var(--line);background:rgba(237,242,252,.75);color:#0A1128;font-size:14.5px;outline:none;transition:.2s}
+.field{margin-top:14px;padding:13px 16px;font-size:15px}
+.field:focus,.in:focus{border-color:rgba(29,93,223,.85);box-shadow:0 0 0 3px rgba(29,93,223,.18)}
+.field::placeholder,.in::placeholder{color:#55617A}
+select.in option{background:#FFFFFF;color:#0A1128}
+textarea.in{resize:vertical;min-height:80px;line-height:1.5}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:10px 18px;border-radius:999px;font-weight:700;font-size:13.5px;border:1px solid transparent;background:linear-gradient(135deg,var(--g),var(--gd));color:#FFFFFF;transition:.2s;white-space:nowrap;box-shadow:0 6px 22px rgba(29,93,223,.35)}
+.btn:hover{transform:translateY(-1px);box-shadow:0 10px 28px rgba(29,93,223,.5)}.btn.w{width:100%;margin-top:14px;padding:13px}
+.btn.g{background:rgba(29,93,223,.1);border-color:var(--line);color:var(--txt);box-shadow:none}.btn.red{background:var(--red);color:#FFFFFF;box-shadow:none}.btn.gold{background:var(--gold);color:#241a00;box-shadow:none}.btn.s{padding:6px 12px;font-size:12.5px}
+.err{color:#D92D20;font-size:13.5px;margin-top:12px;min-height:18px}
+/* shell */
+.app{position:relative;z-index:2;display:grid;grid-template-columns:248px 1fr;min-height:100dvh}
+nav.side{background:rgba(255,255,255,.92);border-right:1px solid var(--line);padding:18px 14px;display:flex;flex-direction:column;gap:6px;position:sticky;top:0;height:100dvh;overflow-y:auto}
+.brand{display:flex;gap:11px;align-items:center;padding:2px 6px 14px}.brand img{width:44px;height:44px;border-radius:13px;object-fit:cover;box-shadow:0 0 18px rgba(29,93,223,.5)}.brand b{font-family:"Baloo 2";font-size:16.5px;display:block;color:#0A1128}.brand small{color:var(--mut);font-size:11.5px}
+.nv{display:flex;align-items:center;gap:12px;padding:11px 13px;border-radius:13px;border:1px solid transparent;background:transparent;font-weight:600;font-size:14px;text-align:left;color:var(--mut);transition:.15s;width:100%}
+.nv:hover{background:rgba(29,93,223,.12);color:#0A1128}.nv.on{background:linear-gradient(135deg,rgba(29,93,223,.35),rgba(29,93,223,.18));border-color:rgba(29,93,223,.55);color:#0A1128;box-shadow:0 0 18px rgba(29,93,223,.25)}
+.nv .bd{margin-left:auto;background:var(--red);color:#FFFFFF;border-radius:999px;padding:1px 8px;font-size:11px;font-weight:700}
+.side .sp{flex:1}
+main{padding:22px 26px 110px;min-width:0}
+.top{display:flex;align-items:center;gap:12px;margin-bottom:22px;flex-wrap:wrap}
+.top h1{font-family:"Baloo 2";font-size:26px;color:#0A1128}.top .sp{flex:1}
+.owner-av{width:42px;height:42px;border-radius:50%;object-fit:cover;border:2px solid var(--g);box-shadow:0 0 16px rgba(29,93,223,.6)}
+.live-pill{display:flex;align-items:center;gap:8px;padding:8px 14px;border-radius:999px;border:1px solid rgba(29,93,223,.5);background:rgba(29,93,223,.12);font-weight:700;font-size:13px;color:#0A1128}
+.live-pill i{width:9px;height:9px;border-radius:50%;background:var(--ok);box-shadow:0 0 12px var(--ok);animation:pl 1.6s infinite}@keyframes pl{50%{transform:scale(1.5);opacity:.5}}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:16px}
+.kpi{border:1px solid var(--line);border-radius:20px;padding:18px 20px;background:linear-gradient(180deg,var(--panel),var(--ink2));position:relative;overflow:hidden;box-shadow:0 0 24px rgba(29,93,223,.14)}
+.kpi:after{content:"";position:absolute;right:-30px;top:-30px;width:90px;height:90px;border-radius:50%;background:radial-gradient(circle,var(--c,var(--g)) 0%,transparent 70%);opacity:.22}
+.kpi span{color:var(--mut);font-size:12.5px;display:block}.kpi b{font-family:"Baloo 2";font-size:30px;display:block;margin-top:4px;color:#0A1128}.kpi small{color:var(--mut);font-size:12px}
+.grid2{display:grid;grid-template-columns:1.6fr 1fr;gap:14px;margin-bottom:14px}.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:14px}.grid2e{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px}
+.card{border:1px solid var(--line);border-radius:20px;padding:20px;background:linear-gradient(180deg,rgba(255,255,255,.94),rgba(237,242,252,.96));margin-bottom:14px;min-width:0;box-shadow:0 0 24px rgba(29,93,223,.12)}
+.grid2 .card,.grid3 .card,.grid2e .card{margin-bottom:0}
+.card h3{font-size:15.5px;margin-bottom:14px;display:flex;align-items:center;gap:8px;color:#0A1128}.card h3 small{color:var(--mut);font-weight:500;font-size:12px;margin-left:auto}
+.mut{color:var(--mut)}.note{background:rgba(246,196,69,.08);border:1px solid rgba(246,196,69,.35);color:#7A5A00;border-radius:14px;padding:13px 16px;margin-bottom:16px;line-height:1.6;font-size:13.5px}
+.note code,code{background:rgba(29,93,223,.16);padding:1px 7px;border-radius:6px;font-size:12.5px;color:#1D5DDF}
+.seg{display:inline-flex;gap:4px;background:rgba(237,242,252,.65);border:1px solid var(--line);border-radius:999px;padding:4px}.seg button{border:0;background:transparent;border-radius:999px;padding:7px 15px;font-weight:600;font-size:13px;color:var(--mut)}.seg button.on{background:linear-gradient(135deg,var(--g),var(--gd));color:#FFFFFF}
+.tw{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:13.5px;min-width:620px}th{text-align:left;color:var(--mut);font-weight:600;padding:9px 10px;border-bottom:1px solid var(--line);white-space:nowrap;font-size:12.5px}td{padding:10px;border-bottom:1px solid rgba(29,93,223,.1);vertical-align:middle}tr:hover td{background:rgba(29,93,223,.06)}
+.pill{display:inline-block;padding:3px 10px;border-radius:999px;font-size:11.5px;font-weight:700}.pill.ok{background:rgba(34,197,94,.15);color:var(--ok)}.pill.bad{background:rgba(48,144,252,.15);color:#D92D20}.pill.info{background:rgba(48,144,252,.14);color:var(--blue)}.pill.gold{background:rgba(246,196,69,.15);color:var(--gold)}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#55617A;margin-right:7px}.dot.on{background:var(--ok);box-shadow:0 0 10px var(--ok)}
+.av{width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,var(--g),var(--blue));display:inline-grid;place-items:center;font-weight:800;color:#FFFFFF;margin-right:10px;vertical-align:middle}
+.empty{color:var(--mut);text-align:center;padding:26px}
+.row{display:flex;gap:9px;align-items:center;flex-wrap:wrap}
+.bars{display:grid;gap:9px}.bar{display:grid;grid-template-columns:130px 1fr 52px;gap:10px;align-items:center;font-size:13px}.bar .l{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bar .t{height:9px;border-radius:9px;background:rgba(29,93,223,.12);overflow:hidden}.bar .t i{display:block;height:100%;background:linear-gradient(90deg,var(--gd),var(--g));border-radius:9px;transition:width .6s}.bar .n{text-align:right;color:var(--mut)}
+.donut{display:flex;gap:18px;align-items:center;flex-wrap:wrap}.donut .ring{width:130px;height:130px;border-radius:50%;position:relative;flex:none}.donut .ring:after{content:"";position:absolute;inset:26px;border-radius:50%;background:var(--panel)}.leg{display:grid;gap:7px;font-size:13px}.leg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:8px}
+.chart{width:100%;position:relative}.chart svg{width:100%;height:auto;display:block}.legend{display:flex;gap:16px;margin-top:8px;font-size:12.5px;color:var(--mut);flex-wrap:wrap}.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px}
+.hours{display:grid;grid-template-columns:repeat(24,1fr);gap:3px;align-items:end;height:90px}.hours i{display:block;background:linear-gradient(180deg,var(--g),var(--gd));border-radius:4px 4px 0 0;min-height:3px;opacity:.9}.hlab{display:grid;grid-template-columns:repeat(24,1fr);gap:3px;font-size:9.5px;color:var(--mut);text-align:center;margin-top:4px}
+.form{display:grid;gap:14px}.f{display:grid;gap:6px}.f>span{font-size:12.5px;color:var(--mut);font-weight:600}.f2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.tg{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:rgba(237,242,252,.55)}.tg b{font-size:14px;display:block;color:#0A1128}.tg small{color:var(--mut);font-size:12px}
+.sw{width:46px;height:26px;appearance:none;background:rgba(29,93,223,.25);border-radius:20px;position:relative;cursor:pointer;flex:none;transition:.2s}.sw:after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#FFFFFF;transition:.2s}.sw:checked{background:var(--g)}.sw:checked:after{transform:translateX(20px)}
+.toast{position:fixed;bottom:96px;left:50%;transform:translateX(-50%);background:var(--panel2);color:#0A1128;border:1px solid var(--g);padding:12px 22px;border-radius:999px;font-size:14px;z-index:99;box-shadow:0 14px 40px rgba(16,24,40,.25);max-width:92vw}
+.menu-btn{display:none}
+/* v7.8 ref-5 additions: manage/settings rows + bottom nav */
+.mrow{display:flex;align-items:center;gap:13px;width:100%;text-align:left;padding:14px 16px;margin-bottom:10px;border-radius:16px;border:1px solid var(--line);background:linear-gradient(180deg,rgba(255,255,255,.85),rgba(237,242,252,.9));color:var(--txt);transition:.15s;box-shadow:0 0 16px rgba(29,93,223,.12)}
+.mrow:hover{border-color:rgba(29,93,223,.7);transform:translateY(-1px)}
+.mrow .ic{font-size:21px;flex:none}.mrow .tx{flex:1;min-width:0}.mrow .tx b{display:block;font-size:14.5px;color:#0A1128}.mrow .tx small{color:var(--mut);font-size:12px}.mrow .arw{color:var(--gs);font-size:19px;flex:none}
+.pushbtn{width:100%;padding:14px;font-size:15px;margin-top:2px}
+.bnav{position:fixed;left:50%;transform:translateX(-50%);bottom:14px;z-index:70;display:flex;gap:4px;padding:6px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.94);box-shadow:0 18px 50px rgba(16,24,40,.25),0 0 30px rgba(29,93,223,.25);max-width:94vw}
+.bnav button{border:0;background:transparent;color:var(--mut);font-weight:700;font-size:13px;padding:10px 18px;border-radius:999px;white-space:nowrap}
+.bnav button:hover{color:#0A1128;background:rgba(29,93,223,.18)}
+@media(max-width:1000px){.kpis{grid-template-columns:1fr 1fr}.grid2,.grid3,.grid2e,.f2{grid-template-columns:1fr}}
+@media(max-width:860px){.app{grid-template-columns:1fr}nav.side{position:fixed;z-index:60;left:0;top:0;bottom:0;width:min(280px,84vw);overflow-y:auto;padding-bottom:96px;transform:translateX(-105%);transition:.3s;box-shadow:20px 0 60px rgba(16,24,40,.25)}nav.side.open{transform:none}main{padding:16px 14px 110px}.menu-btn{display:grid;place-items:center;width:42px;height:42px;border-radius:50%;border:1px solid var(--line);background:rgba(255,255,255,.8);color:#0A1128;font-size:18px}.top h1{font-size:21px}.bar{grid-template-columns:96px 1fr 44px}.bnav button{padding:9px 12px;font-size:12.5px}}
+</style>
 </head>
 <body>
+<div class="lights"><div class="glow g1"></div><div class="glow g2"></div></div>
 
-<!-- ===== ADMIN TOP STRIP (phone menu + brand; sidebar below on desktop) ===== -->
-<header class="nav">
-  <div class="nav-inner">
-    <a class="nav-brand" href="../index.html">
-      <img src="../assets/logo-ribbon-b.jpg" alt="BADSHAH AI logo">
-      <span class="wordmark">BADSHAH <span class="ai">AI</span></span>
-    </a>
-    <span class="badge badge-red">Admin</span>
-    <button class="nav-burger" data-nav-burger aria-label="Menu">&#9776;</button>
-  </div>
-  <nav class="nav-mobile" data-nav-mobile aria-label="Admin">
-    <a href="index.html" class="active">Dashboard</a>
-    <a href="users.html">Users</a>
-    <a href="api-keys.html">API Keys</a>
-    <a href="analytics.html">Analytics</a>
-    <a href="feature-gates.html">Feature Gates</a>
-    <a href="misuse.html">Misuse</a>
-    <a href="referrals.html">Referral</a>
-    <a href="content.html">Content</a>
-    <a href="ranipanal.html">RANI Admin</a>
-    <a href="manager.html">Manager</a>
-    <a href="../index.html">Back to site</a>
-  </nav>
-</header>
-
-<div class="admin-shell">
-  <!-- ===== SIDEBAR ===== -->
-  <aside class="admin-side">
-    <div class="brand">
-      <img src="../assets/logo-ribbon-b.jpg" alt="BADSHAH AI logo">
-      <span class="wordmark">BADSHAH <span class="ai">AI</span></span>
-    </div>
-    <nav aria-label="Admin">
-      <a href="index.html" class="active">Dashboard</a>
-      <a href="users.html">Users</a>
-      <a href="api-keys.html">API Keys</a>
-      <a href="analytics.html">Analytics</a>
-      <a href="feature-gates.html">Feature Gates</a>
-      <a href="misuse.html">Misuse</a>
-      <a href="referrals.html">Referral</a>
-      <a href="content.html">Content</a>
-      <a href="ranipanal.html">RANI Admin</a>
-      <a href="manager.html">Manager</a>
-      <a href="../index.html">Back to site</a>
-    </nav>
-  </aside>
-
-  <!-- ===== MAIN ===== -->
-  <div class="admin-main">
-    <div class="admin-topbar">
-      <h1>Admin Dashboard</h1>
-      <span class="badge badge-green"><span class="dot dot-green"></span> Live</span>
-      <div class="spacer"></div>
-      <input class="input search-w" type="search" placeholder="Search admin&hellip;" aria-label="Search admin">
-      <div class="admin-avatar" title="Admin">B</div>
-      <button class="btn btn-ghost btn-sm" type="button" data-toast-msg="Log out is visual only in staging">Log out</button>
-    </div>
-
-
-    <div class="grid grid-2">
-      <div class="card stat-card scroll-reveal">
-        <div class="stat-value">&mdash;</div>
-        <div class="stat-label">Total Users</div>
-        <p class="mut2">Placeholder &mdash; live data connects here</p>
-      </div>
-      <div class="card stat-card scroll-reveal">
-        <div class="stat-value">&mdash;</div>
-        <div class="stat-label">Chats Today</div>
-        <p class="mut2">Placeholder &mdash; live data connects here</p>
-      </div>
-      <div class="card stat-card scroll-reveal">
-        <div class="stat-value">&mdash;</div>
-        <div class="stat-label">API Calls</div>
-        <p class="mut2">Placeholder &mdash; live data connects here</p>
-      </div>
-      <div class="card stat-card scroll-reveal">
-        <div class="stat-value">&mdash;</div>
-        <div class="stat-label">Growth</div>
-        <p class="mut2">Placeholder &mdash; live data connects here</p>
-      </div>
-    </div>
-
-    <section>
-      <h2>Quick Actions</h2>
-      <div class="hero-ctas">
-        <a class="btn btn-primary" href="../app/website-builder.html">+ Add Site</a>
-        <a class="btn btn-ghost" href="analytics.html">View Analytics</a>
-        <a class="btn btn-ghost" href="content.html">Manage Content</a>
-        <a class="btn btn-ghost" href="manager.html">Settings</a>
-      </div>
-    </section>
-
-    <div class="card scroll-reveal">
-      <h3>Traffic</h3>
-      <p class="mut">Traffic chart placeholder &mdash; live data connects here</p>
-      <svg viewBox="0 0 600 220" width="100%" role="img" aria-label="Traffic chart placeholder">
-        <g stroke="#D8E0F2" stroke-width="1">
-          <line x1="0" y1="40" x2="600" y2="40"></line>
-          <line x1="0" y1="90" x2="600" y2="90"></line>
-          <line x1="0" y1="140" x2="600" y2="140"></line>
-          <line x1="0" y1="190" x2="600" y2="190"></line>
-        </g>
-        <path d="M0,170 C80,150 140,170 200,120 C260,70 320,110 380,90 C440,70 520,60 600,40 L600,220 L0,220 Z" fill="#1D5DDF" fill-opacity="0.12"></path>
-        <path d="M0,170 C80,150 140,170 200,120 C260,70 320,110 380,90 C440,70 520,60 600,40" fill="none" stroke="#1D5DDF" stroke-width="3"></path>
-        <circle cx="600" cy="40" r="6" fill="#1D5DDF"></circle>
-        <g fill="#414C68" font-size="13"><text x="0" y="215">&mdash;</text><text x="290" y="215">&mdash;</text><text x="580" y="215">&mdash;</text></g>
-      </svg>
-    </div>
-
-    <div class="grid grid-2">
-      <div class="card scroll-reveal">
-        <h3>Recent Activity</h3>
-        <p class="mut">Activity list placeholder &mdash; live data connects here.</p>
-        <div class="admin-row"><div class="ic">&#128276;</div><div><div class="lbl">&mdash;</div><div class="sub">&mdash;</div></div></div>
-        <div class="admin-row"><div class="ic">&#128100;</div><div><div class="lbl">&mdash;</div><div class="sub">&mdash;</div></div></div>
-        <div class="admin-row"><div class="ic">&#9881;</div><div><div class="lbl">&mdash;</div><div class="sub">&mdash;</div></div></div>
-      </div>
-      <div class="card scroll-reveal">
-        <h3>Live Users</h3>
-        <p class="mut"><span class="dot dot-green"></span> Live now &mdash; users online: <strong>&mdash;</strong></p>
-        <p class="mut">Live users strip placeholder &mdash; live data connects here.</p>
-      </div>
-    </div>
-
+<div class="center" id="loginView">
+  <div class="login">
+    <img src="../assets/logo-app-icon.png" alt="BADSHAH AI">
+    <h1>Admin Control Room 👑</h1>
+    <p>Complete control of the website + app. Enter the password.</p>
+    <input class="field" id="pw" type="password" placeholder="Admin password" autocomplete="current-password">
+    <div class="err" id="loginErr"></div>
+    <button class="btn w" id="btnLogin">Login →</button>
   </div>
 </div>
 
-<!-- ===== FOOTER (identical on all public pages) ===== -->
-<footer class="footer">
-  <div class="container">
-    <div class="footer-grid">
-      <div class="footer-col">
-        <a class="nav-brand" href="../index.html">
-          <img src="../assets/logo-ribbon-b.jpg" alt="BADSHAH AI logo">
-          <span class="wordmark">BADSHAH <span class="ai">AI</span></span>
-        </a>
-        <p class="mut">More Than an AI&hellip; It&rsquo;s a Smart World!</p>
-      </div>
-      <div class="footer-col">
-        <h4>Product</h4>
-        <a href="../features.html">Features</a>
-        <a href="../pricing.html">Pricing</a>
-        <a href="../download.html">Download APK</a>
-        <a href="../tutorial.html">Tutorial</a>
-        <a href="../changelog.html">Changelog</a>
-      </div>
-      <div class="footer-col">
-        <h4>App</h4>
-        <a href="../app/chat.html">AI Chat</a>
-        <a href="../app/call.html">Voice Call</a>
-        <a href="../app/image.html">Image</a>
-        <a href="../app/video.html">Video</a>
-        <a href="../app/tools.html">Tools</a>
-      </div>
-      <div class="footer-col">
-        <h4>Company</h4>
-        <a href="../about.html">About</a>
-        <a href="../contact.html">Contact</a>
-        <a href="../blog.html">Blog</a>
-        <a href="../support/community.html">Community</a>
-      </div>
-      <div class="footer-col">
-        <h4>Legal</h4>
-        <a href="../legal/privacy.html">Privacy</a>
-        <a href="../legal/terms.html">Terms</a>
-        <a href="../legal/cookies.html">Cookies</a>
-        <a href="../legal/disclaimer.html">Disclaimer</a>
-      </div>
+<div class="app hidden" id="panelView">
+  <nav class="side" id="side">
+    <div class="brand"><img src="../assets/logo-app-icon.png" alt=""><div><b>BADSHAH AI</b><small>Admin • Control Room</small></div></div>
+    <button class="nv on" data-p="overview">📊 Overview</button>
+    <button class="nv" data-p="analytics">📈 Analytics</button>
+    <button class="nv" data-p="live">🟢 Live users</button>
+    <button class="nv" data-p="users">👥 Users</button>
+    <button class="nv" data-p="referrals">🤝 Referrals</button>
+    <button class="nv" data-p="website">🌐 Website control</button>
+    <button class="nv" data-p="app">📱 App control</button>
+    <button class="nv" data-p="keys">🔑 API keys</button>
+    <button class="nv" data-p="announce">📣 Announcements</button>
+    <button class="nv" data-p="support">🛟 Support <span class="bd hidden" id="tkBd"></span></button>
+    <button class="nv" data-p="system">🧰 System</button>
+    <button class="nv" data-p="w1memory">🧠 Memory/People</button>
+    <button class="nv" data-p="w1promises">⏰ Reminders</button>
+    <button class="nv" data-p="w1scam">🛡️ Scam Reports</button>
+    <button class="nv" data-p="w1study">📚 Study</button>
+    <button class="nv" data-p="w1gen">🎨 Gen History</button>
+    <button class="nv" data-p="agent">🤖 Agent tasks</button>
+    <button class="nv" data-p="routines">🔁 Routines &amp; Jobs</button>
+    <button class="nv" data-p="voiceprint">🎙️ Voiceprint</button>
+    <button class="nv" data-p="safety">🛡️ Safety</button>
+    <button class="nv" data-p="misuse">🚩 Misuse alerts <span class="bd hidden" id="msBd"></span></button>
+    <button class="nv" data-p="business">💼 Business</button>
+    <button class="nv" data-p="health">❤️ Health</button>
+    <button class="nv" data-p="content">🎬 Content</button>
+    <button class="nv" data-p="feedback">⭐ Feedback</button>
+    <button class="nv" data-p="retention">🗄️ Retention</button>
+    <button class="nv" data-p="presets">🎨 Presets</button>
+    <button class="nv" data-p="audit">📋 Audit log</button>
+    <div class="sp"></div>
+    <button class="nv" id="btnSite">↗ Open website</button>
+    <button class="nv" id="btnLogout">⎋ Logout</button>
+  </nav>
+  <main>
+    <div class="top">
+      <button class="menu-btn" id="menuBtn">☰</button>
+      <h1 id="pTitle">Overview</h1><div class="sp"></div>
+      <div class="live-pill"><i></i><span id="liveN">0</span> online abhi</div>
+      <button class="btn g s" id="btnRefresh">↻ Refresh</button>
+      <img class="owner-av" src="../assets/logo-app-icon.png" alt="Owner" title="BADSHAH AI Admin">
     </div>
-    <div class="footer-bottom">
-      <span>Made with &#10084; by BADSHAH &mdash; All Rights Reserved &copy; 2026</span>
-      <span class="social-row">
-        <a href="https://www.youtube.com/@BadshahAIWebsites">YouTube</a>
-        <a href="https://www.tiktok.com/@zain_ff45">TikTok</a>
-        <a href="https://www.instagram.com/badshahofficial222">Instagram</a>
-        <a href="https://www.facebook.com/share/1Jgyv3r7vG/">Facebook</a>
-        <a href="https://wa.me/923251787969">WhatsApp</a>
-      </span>
-    </div>
-  </div>
-</footer>
+    <div id="mig" class="note hidden"></div>
 
-<button class="back-top" data-back-top>&uarr; Top</button>
-<script src="../assets/v9.js"></script>
+    <!-- OVERVIEW -->
+    <section id="p-overview">
+      <div class="kpis">
+        <div class="kpi" style="--c:var(--g)"><span>🟢 Abhi active</span><b id="kActive">–</b><small>pichle 2 minute</small></div>
+        <div class="kpi" style="--c:var(--blue)"><span>👀 Aaj ke visitors</span><b id="kVisToday">–</b><small id="kPvToday"></small></div>
+        <div class="kpi" style="--c:var(--gold)"><span>👥 Total users</span><b id="kUsers">–</b><small id="kNewU"></small></div>
+        <div class="kpi" style="--c:var(--pink)"><span>⚡ Active users (24h)</span><b id="kAct24">–</b><small id="kBlocked"></small></div>
+      </div>
+      <div class="kpis" style="grid-template-columns:1fr 1fr">
+        <div class="kpi" style="--c:var(--blue)"><span>⬇ Downloads</span><b>—</b><small>Not tracked — the admin data has no download counter</small></div>
+        <div class="kpi" style="--c:var(--gold)"><span>📦 APK Version</span><b id="kApkVer">8.1.0</b><small id="kApkVerSub">Current release • Stable</small></div>
+      </div>
+      <div class="kpis" id="statKpis">
+        <div class="kpi" style="--c:var(--g)"><span>🧠 Memories</span><b id="kStMem">–</b><small>all users</small></div>
+        <div class="kpi" style="--c:var(--gold)"><span>⏰ Promises due / overdue</span><b id="kStProm">–</b><small>from bh_badshah_stats</small></div>
+        <div class="kpi" style="--c:var(--blue)"><span>🧾 Invoices</span><b id="kStInv">–</b><small>from bh_badshah_stats</small></div>
+        <div class="kpi" style="--c:var(--pink)"><span>🛡️ Scam blocked</span><b id="kStScam">–</b><small>from bh_badshah_stats</small></div>
+        <div class="kpi" style="--c:var(--gold)"><span>⭐ Satisfaction</span><b id="kStSat">–</b><small id="kStSatSub">app feedback</small></div>
+      </div>
+      <div class="grid2">
+        <div class="card"><h3>📈 Visitors · Sessions · Page views <small>pichle 14 din</small></h3><div class="chart" id="chOverview"></div><div class="legend" id="lgOverview"></div></div>
+        <div class="card"><h3>🟢 Live abhi <small id="liveSub"></small></h3><div id="liveMini"></div></div>
+      </div>
+      <div class="grid2e">
+        <div class="card"><h3>🛠️ Manage</h3>
+          <button class="mrow" data-go="app"><span class="ic">💬</span><span class="tx"><b>Manage APK</b><small>APK link, version &amp; update notes</small></span><span class="arw">›</span></button>
+          <button class="mrow" data-go="users"><span class="ic">👥</span><span class="tx"><b>Users List</b><small>View &amp; moderate users</small></span><span class="arw">›</span></button>
+          <button class="mrow" data-go="website" style="margin-bottom:0"><span class="ic">🌐</span><span class="tx"><b>Website Content</b><small>Edit homepage, features, banners</small></span><span class="arw">›</span></button>
+        </div>
+        <div class="card"><h3>⚙️ Settings</h3>
+          <button class="mrow" data-go="app"><span class="ic">🎙️</span><span class="tx"><b>Voice Assistant Settings</b><small>Voice model • Chat behaviour • Toggles</small></span><span class="arw">›</span></button>
+          <button class="mrow" data-go="app"><span class="ic">🔄</span><span class="tx"><b>App Updates</b><small>Latest / minimum version &amp; notes</small></span><span class="arw">›</span></button>
+          <button class="btn pushbtn" data-go="announce">Push Update to Users ⤴</button>
+        </div>
+      </div>
+      <div class="grid3" style="margin-top:14px">
+        <div class="card"><h3>🆕 New sign-ups <small>14 days</small></h3><div class="chart" id="chSignups"></div></div>
+        <div class="card"><h3>🔑 API keys</h3><div id="keyMini"></div></div>
+        <div class="card"><h3>🛟 Support</h3><b style="font-family:'Baloo 2';font-size:30px" id="kTickets">–</b><p class="mut" style="margin-top:6px">open tickets</p><button class="btn g s" style="margin-top:12px" data-go="support">Open inbox →</button></div>
+      </div>
+    </section>
+
+    <!-- ANALYTICS -->
+    <section id="p-analytics" class="hidden">
+      <div class="row" style="margin-bottom:14px"><div class="seg" id="rangeSeg"><button data-d="7">7 days</button><button data-d="14" class="on">14 days</button><button data-d="30">30 days</button><button data-d="90">90 days</button></div></div>
+      <div class="kpis" id="anKpis"></div>
+      <div class="card"><h3>📈 Traffic <small id="anSub"></small></h3><div class="chart" id="chTraffic"></div><div class="legend" id="lgTraffic"></div></div>
+      <div class="grid2e" style="margin-top:14px">
+        <div class="card"><h3>📄 Top pages</h3><div class="tw"><table id="tbPages"></table></div></div>
+        <div class="card"><h3>🌍 Countries</h3><div class="bars" id="bCountries"></div></div>
+      </div>
+      <div class="grid3" style="margin-top:14px">
+        <div class="card"><h3>📱 Devices</h3><div class="donut" id="dDevices"></div></div>
+        <div class="card"><h3>🧭 Browsers</h3><div class="bars" id="bBrowsers"></div></div>
+        <div class="card"><h3>🔗 Traffic sources</h3><div class="bars" id="bRefs"></div></div>
+      </div>
+      <div class="card" style="margin-top:14px"><h3>🕒 When do people visit <small>Pakistan time</small></h3><div class="hours" id="hrs"></div><div class="hlab" id="hlab"></div></div>
+      <div class="card"><h3>🔎 Google Analytics &amp; Search</h3>
+        <p class="mut" style="line-height:1.7;margin-bottom:14px">The analytics above is our own (Supabase) — with no cookie banner. For deeper Google analysis, connect GA4: put the Measurement ID below and the site will load it itself.</p>
+        <div class="row"><input class="in" id="gaId" placeholder="GA4 Measurement ID (misal G-XXXXXXXXXX)" style="max-width:340px"><button class="btn s" id="gaSave">Save</button>
+        <a class="btn g s" href="https://analytics.google.com/" target="_blank" rel="noopener">Google Analytics ↗</a><a class="btn g s" href="https://search.google.com/search-console" target="_blank" rel="noopener">Search Console ↗</a><a class="btn g s" href="https://pagespeed.web.dev/" target="_blank" rel="noopener">PageSpeed ↗</a></div>
+      </div>
+    </section>
+
+    <!-- LIVE -->
+    <section id="p-live" class="hidden"><div class="card"><h3>🟢 Who is on the site right now <small>updates every 10 seconds</small></h3><div class="tw"><table id="tbLive"></table></div></div></section>
+
+    <!-- USERS -->
+    <section id="p-users" class="hidden">
+      <div class="note">Blocking is cross-app: profiles and web users share one Firebase identity, so blocking a user here also blocks their access in RANI. There is no per-app block yet.</div>
+      <div class="card">
+        <div class="row" style="margin-bottom:14px">
+          <div class="seg" id="uSrc"><button class="on" data-s="web">Web + App users</button><button data-s="profiles">Old profiles</button></div>
+          <div class="seg" id="uFilter"><button class="on" data-f="all">Sab</button><button data-f="active">Active 24h</button><button data-f="new">New · 7 days</button><button data-f="blocked">Blocked</button></div>
+          <input class="in" id="uQ" placeholder="Naam ya email…" style="max-width:240px"><button class="btn s" id="uSearch">Search</button><div style="flex:1"></div><button class="btn g s" id="uCsv">⬇ CSV</button>
+        </div>
+        <div class="tw"><table id="tbUsers"></table></div>
+      </div>
+      <div class="grid2e">
+        <div class="card"><h3>👤 User detail</h3>
+          <p class="mut" style="line-height:1.6;margin-bottom:12px">Load one user's full record (profile + counts of memories, tasks and payments).</p>
+          <div class="row"><input class="in" id="profId" placeholder="User id (Firebase uid)" style="flex:1;min-width:200px"><button class="btn s" id="profLoad">Load profile</button><button class="btn red s" id="profDel">Delete profile</button></div>
+          <div id="profBox" style="margin-top:14px"></div>
+        </div>
+        <div class="card"><h3>💻 Computer pairings</h3>
+          <div class="row" style="margin-bottom:10px"><button class="btn g s" onclick="loadPairings()">↻ Refresh</button></div>
+          <div class="tw"><table id="tbPair"></table></div>
+        </div>
+      </div>
+      <div class="card"><h3>💬 Dost Room messages</h3>
+        <div class="row" style="margin-bottom:10px"><button class="btn g s" onclick="loadDost()">↻ Refresh</button></div>
+        <div class="tw"><table id="tbDost"></table></div>
+      </div>
+    </section>
+
+    <!-- REFERRALS (v7.9.0, migration 031) -->
+    <section id="p-referrals" class="hidden">
+      <div class="note">Each user gets one referral link. Joins count once per user. RANI referrals are not shown here — this is the BADSHAH panel only.</div>
+      <div class="card"><h3>🤝 Referrals <small>summary</small></h3>
+        <div id="referralsNote"></div>
+        <div id="refSummary" class="mut" style="line-height:1.8;margin-bottom:12px">Loading…</div>
+        <div class="row" style="margin-bottom:10px">
+          <input class="in" id="refQ" placeholder="Search name / email / code…" style="max-width:260px">
+          <button class="btn s" onclick="loadReferrals()">Load</button>
+          <button class="btn g s" onclick="loadReferrals()">↻ Refresh</button>
+        </div>
+        <div class="tw"><table id="tbReferrals"></table></div>
+      </div>
+      <div class="card hidden" id="refDetailCard"><h3>🔍 Referrer detail</h3><div id="refDetail"></div></div>
+    </section>
+
+    <!-- WEBSITE -->
+    <section id="p-website" class="hidden">
+      <div class="note" style="background:rgba(29,93,223,.07);border-color:rgba(29,93,223,.35);color:#1D5DDF">Every change made here applies <b>directly to the live site</b> (within a few seconds) — no need to deploy code again.</div>
+      <div class="grid2e">
+        <div class="card"><h3>🏷️ Brand &amp; hero text</h3><div class="form">
+          <label class="f"><span>Brand naam</span><input class="in" data-k="brand.name" placeholder="BADSHAH AI"></label>
+          <label class="f"><span>Tagline</span><input class="in" data-k="brand.tagline"></label>
+          <label class="f"><span>Hero heading</span><input class="in" data-k="hero.title" placeholder="Aisa AI jo sunta hai, sochta hai…"></label>
+          <label class="f"><span>Hero sub-text</span><textarea class="in" data-k="hero.subtitle"></textarea></label>
+          <label class="f"><span>Main button text</span><input class="in" data-k="hero.cta" placeholder="Free try karo"></label>
+          <label class="f"><span>Accent rang</span><input class="in" type="color" data-k="theme.accent" value="#1D5DDF" style="height:44px;padding:4px"></label>
+        </div></div>
+        <div class="card"><h3>📣 Top announcement bar</h3><div class="form">
+          <label class="tg"><div><b>Bar dikhao</b><small>Visible to everyone at the top of the site</small></div><input type="checkbox" class="sw" data-k="announcement.enabled" data-t="bool"></label>
+          <label class="f"><span>Type</span><select class="in" data-k="announcement.type"><option value="info">ℹ️ Info (green)</option><option value="warn">⚠️ Warning (gold)</option><option value="danger">⛔ Important (red)</option></select></label>
+          <label class="f"><span>Message</span><input class="in" data-k="announcement.text" placeholder="Naya feature aa gaya! 🎉"></label>
+          <div class="f2"><label class="f"><span>Link (optional)</span><input class="in" data-k="announcement.link" placeholder="https://…"></label><label class="f"><span>Link text</span><input class="in" data-k="announcement.linkText" placeholder="Dekho"></label></div>
+        </div>
+        <h3 style="margin-top:22px">🛠️ Maintenance mode</h3><div class="form">
+          <label class="tg"><div><b>Shut down the whole site</b><small>Chat, image, call sab rukk jayega</small></div><input type="checkbox" class="sw" data-k="maintenance.enabled" data-t="bool"></label>
+          <label class="f"><span>Maintenance message</span><input class="in" data-k="maintenance.message" placeholder="Thodi dair mein wapas aate hain…"></label>
+        </div></div>
+      </div>
+      <div class="grid2e" style="margin-top:14px">
+        <div class="card"><h3>🔗 Social &amp; contact links</h3><div class="form">
+          <div class="f2"><label class="f"><span>YouTube</span><input class="in" data-k="socials.youtube"></label><label class="f"><span>Instagram</span><input class="in" data-k="socials.instagram"></label></div>
+          <div class="f2"><label class="f"><span>TikTok</span><input class="in" data-k="socials.tiktok"></label><label class="f"><span>Facebook</span><input class="in" data-k="socials.facebook"></label></div>
+          <div class="f2"><label class="f"><span>WhatsApp link</span><input class="in" data-k="socials.whatsapp" placeholder="https://wa.me/92…"></label><label class="f"><span>Email</span><input class="in" data-k="socials.email"></label></div>
+        </div></div>
+        <div class="card"><h3>🎛️ Features on/off <small>site + app dono</small></h3><div class="form" id="featForm"></div></div>
+      </div>
+      <div class="row" style="margin-top:6px"><button class="btn" data-save>💾 Save &amp; make live</button><a class="btn g" href="../" target="_blank" rel="noopener">View site ↗</a></div>
+    </section>
+
+    <!-- APP CONTROL -->
+    <section id="p-app" class="hidden">
+      <div class="note" style="background:rgba(48,144,252,.07);border-color:rgba(48,144,252,.35);color:#1D5DDF">These settings are for both the web app and the Android app. The Android app can read them via <code>GET /api/config</code> (public, no login).</div>
+      <div class="grid2e">
+        <div class="card"><h3>🤖 Chat behaviour</h3><div class="form">
+          <label class="f"><span>Default AI model</span><select class="in" data-k="app.defaultModel" id="mdSel"><option value="">(automatic)</option></select></label>
+          <label class="f"><span>Welcome text (chat ke top par)</span><textarea class="in" data-k="app.welcome" placeholder="Kuch bhi poochho — chat, image, video…"></textarea></label>
+          <label class="f"><span>Extra system instruction (AI personality)</span><textarea class="in" data-k="app.systemPrompt" rows="4" placeholder="Misal: Hamesha Roman Urdu mein jawab do. Hamare owner Zain Shah hain."></textarea></label>
+          <label class="f"><span>Home cards (JSON list) <small class="mut">[{"i":"🎨","t":"Image banao","s":"Tasveer","p":"prompt…"}]</small></span><textarea class="in" data-k="app.cards" data-t="json" rows="5" placeholder="[]"></textarea></label>
+        </div></div>
+        <div class="card"><h3>⬇ Android app (APK)</h3><div class="form">
+          <label class="f"><span>APK download link</span><input class="in" data-k="apk.url" placeholder="https://…/BADSHAH-AI.apk"></label>
+          <div class="f2"><label class="f"><span>Latest version</span><input class="in" data-k="apk.version" placeholder="1.2.0"></label><label class="f"><span>Minimum version (force update)</span><input class="in" data-k="apk.minVersion" placeholder="1.0.0"></label></div>
+          <label class="f"><span>Update notes</span><textarea class="in" data-k="apk.notes"></textarea></label>
+          <label class="tg"><div><b>Phone/PC control</b><small>Device Control feature chalu</small></div><input type="checkbox" class="sw" data-k="features.phoneControl" data-t="bool"></label>
+        </div>
+        <h3 style="margin-top:22px">📜 Device commands <small>web se bheje gaye</small></h3>
+        <div class="form" style="margin-bottom:12px">
+          <div class="f2"><label class="f"><span>Firebase UID of the user's phone</span><input class="in" id="cmdTarget" placeholder="e.g. 9fK2xQ7… — the user's Firebase UID"></label><label class="f"><span>Command</span><input class="in" id="cmdName" placeholder="e.g. open_app, lock, screenshot"></label></div>
+          <label class="f"><span>Payload (JSON, optional)</span><input class="in" id="cmdPayload" placeholder='{"app":"com.example.app"}'></label>
+          <div class="row"><button class="btn s" id="cmdSend">Send command</button></div>
+        </div>
+        <div class="tw" style="max-height:240px"><table id="tbCmd"></table></div></div>
+      </div>
+      <div class="row" style="margin-top:14px"><button class="btn" data-save>💾 Save &amp; make live</button></div>
+    </section>
+
+    <!-- KEYS -->
+    <section id="p-keys" class="hidden"><div class="card"><h3>🔑 API key pool <small>the free keys that run everything for users</small></h3>
+      <p class="mut" style="line-height:1.65;margin-bottom:14px">These keys are used only by the server — users never see them. The worker uses the least-used key first; when a limit ends, it moves to the next one.</p>
+      <div class="row"><select class="in" id="keyProv" style="max-width:150px"><option value="gemini">Gemini</option><option value="groq">Groq</option><option value="elevenlabs">ElevenLabs</option><option value="stability">Stability AI (image)</option><option value="replicate">Replicate (FLUX image + MiniMax video)</option></select><input class="in" id="keyLabel" placeholder="Label" style="max-width:170px"><input class="in" id="keyVal" placeholder="Puri API key paste karo" style="flex:1;min-width:220px"><button class="btn" id="keyAdd">➕ Add</button></div>
+      <div class="tw" style="margin-top:16px"><table id="tbKeys"></table></div></div></section>
+
+    <!-- ANNOUNCE -->
+    <section id="p-announce" class="hidden"><div class="grid2e">
+      <div class="card"><h3>📣 Naya announcement</h3><div class="form"><input class="in" id="anT" placeholder="Title"><textarea class="in" id="anB" rows="4" placeholder="Message — app mein sab users ko nazar aayega"></textarea><button class="btn" id="anPub" style="justify-self:start">Publish</button></div></div>
+      <div class="card"><h3>📜 Past announcements</h3><div class="tw"><table id="tbAnn"></table></div></div></div></section>
+
+    <!-- SUPPORT -->
+    <section id="p-support" class="hidden"><div class="card"><h3>🛟 Help center inbox <small>BADSHAH — support_tickets</small></h3><div class="tw"><table id="tbTk"></table></div></div>
+    <div class="card" style="margin-top:14px"><h3>🛟 RANI tickets <small>RANI — rani_support_tickets (alag hisaab)</small></h3><p class="mut" style="line-height:1.6;margin-bottom:10px">RANI ke tickets sirf yahan dikhte hain — BADSHAH list mein kabhi nahi, aur BADSHAH tickets yahan kabhi nahi.</p><div class="tw"><table id="tbTkRani"></table></div></div></section>
+
+    <!-- SYSTEM -->
+    <section id="p-system" class="hidden"><div class="grid2e">
+      <div class="card"><h3>🩺 System health <small id="hSub"></small></h3><div id="healthBox"></div><button class="btn g s" id="hRun" style="margin-top:12px">Check again</button></div>
+      <div class="card"><h3>💾 Config backup</h3><p class="mut" style="line-height:1.65;margin-bottom:12px">Website + app ki saari settings ek JSON file mein. Import se wapas laga sakte ho.</p>
+        <div class="row"><button class="btn g s" id="cfgExp">⬇ Export</button><label class="btn g s" style="cursor:pointer">⬆ Import<input type="file" id="cfgImp" accept=".json" hidden></label></div>
+        <h3 style="margin-top:22px">🔐 Security</h3><p class="mut" style="line-height:1.7;font-size:13.5px">The admin password is verified by the Supabase RPC <code>verify_admin_password</code>. If that RPC is unavailable, the worker falls back to the <code>ADMIN_PASSWORD</code> environment variable, if one is configured. The password is never stored in code. This panel only runs with the password and is hidden from search engines.</p>
+        <h3 style="margin-top:22px">🔑 Change admin password</h3>
+        <div class="form" style="margin-top:10px">
+          <label class="f"><span>Current password</span><input class="in" id="pwCur" type="password" autocomplete="current-password"></label>
+          <label class="f"><span>New password</span><input class="in" id="pwNew" type="password" autocomplete="new-password"></label>
+          <label class="f"><span>Repeat new password</span><input class="in" id="pwNew2" type="password" autocomplete="new-password"></label>
+          <div class="row"><button class="btn s" id="pwChange">Change password</button></div>
+          <p class="mut" style="font-size:12.5px;line-height:1.6">Passwords are sent only to the change-password route and are never shown, logged or stored in this page. After a change, log in again with the new password.</p>
+        </div></div>
+      <div class="card"><h3>📞 Live key (BYOK)</h3>
+        <p class="mut" style="line-height:1.7;margin-bottom:12px">Kill-switch for <code>GET /api/live-key</code>. BYOK-only: the route returns ONLY the calling user's own saved Gemini key (user_provider_keys, migration 028). Default is ON — the proven Live call path keeps working. When OFF, the route returns 403 and Live calls stop until the admin turns it back on.</p>
+        <label class="tg"><div><b>Live key (BYOK) enabled</b><small>Config live.pooledKeyEnabled — default ON (legacy key name; this is the BYOK master switch, not a pooled key)</small></div><input type="checkbox" class="sw" id="liveKeySw" checked></label>
+        <p class="mut" style="font-size:12.5px;line-height:1.6;margin-top:12px">Note: no pooled key is ever handed out by this route — each user brings their own Gemini key, saved from the app's Settings (POST /api/my-key). This toggle is the admin master switch for that BYOK route.</p>
+      </div>
+    </div></section>
+    <!-- WAVE 1: MEMORY / PEOPLE -->
+    <section id="p-w1memory" class="hidden">
+      <div class="card"><h3>🧠 Memory &amp; People <small>live — Supabase</small></h3>
+        <p class="mut" id="w1mCounts" style="line-height:1.7">Load ho raha hai…</p>
+        <div class="row" style="margin:10px 0"><input class="in" id="w1mQ" placeholder="Search memories / people…" style="max-width:260px"><input class="in" id="w1mUser" placeholder="Filter by user id…" style="max-width:220px"><button class="btn g s" onclick="renderW1Memory()">Filter</button><button class="btn g s" onclick="loadW1Memory()">↻ Refresh</button></div>
+        <h3 style="margin-top:8px">Recent memories</h3><div class="tw"><table id="tbW1Mem"></table></div>
+        <h3 style="margin-top:18px">People</h3><div class="tw"><table id="tbW1People"></table></div>
+      </div>
+    </section>
+
+    <!-- WAVE 1: REMINDERS (promises due) -->
+    <section id="p-w1promises" class="hidden">
+      <div class="card"><h3>⏰ Reminders — promises <small>live — Supabase</small></h3>
+        <p class="mut" id="w1pCounts" style="line-height:1.7">Load ho raha hai…</p>
+        <div class="row" style="margin:10px 0"><select class="in" id="w1pStatus" style="max-width:170px"><option value="">All statuses</option><option value="pending">pending</option><option value="done">done</option><option value="overdue">overdue</option><option value="cancelled">cancelled</option></select><input class="in" id="w1pUser" placeholder="Filter by user id…" style="max-width:220px"><button class="btn g s" onclick="loadW1Promises()">Filter</button><button class="btn g s" onclick="loadW1Promises()">↻ Refresh</button></div>
+        <div class="tw"><table id="tbW1Prom"></table></div>
+      </div>
+    </section>
+
+    <!-- WAVE 1: SCAM REPORTS -->
+    <section id="p-w1scam" class="hidden">
+      <div class="card"><h3>🛡️ Scam reports <small>live — Supabase</small></h3>
+        <p class="mut" id="w1sCounts" style="line-height:1.7">Load ho raha hai…</p>
+        <div class="row" style="margin:10px 0"><input class="in" id="w1sQ" placeholder="Search value / channel…" style="max-width:260px"><input class="in" id="w1sUser" placeholder="Filter by user id…" style="max-width:220px"><button class="btn g s" onclick="renderW1Scam()">Filter</button><button class="btn g s" onclick="loadW1Scam()">↻ Refresh</button></div>
+        <h3 style="margin-top:8px">Recent scam checks</h3><div class="tw"><table id="tbW1Scam"></table></div>
+        <h3 style="margin-top:18px">Blocked numbers</h3><div class="tw"><table id="tbW1Blocked"></table></div>
+      </div>
+    </section>
+
+    <!-- WAVE 1: STUDY -->
+    <section id="p-w1study" class="hidden">
+      <div class="card"><h3>📚 Study <small>live — Supabase</small></h3>
+        <p class="mut" id="w1stCounts" style="line-height:1.7">Load ho raha hai…</p>
+        <div class="row" style="margin:10px 0"><input class="in" id="w1stQ" placeholder="Search subject / exam…" style="max-width:260px"><input class="in" id="w1stUser" placeholder="Filter by user id…" style="max-width:220px"><button class="btn g s" onclick="renderW1Study()">Filter</button><button class="btn g s" onclick="loadW1Study()">↻ Refresh</button></div>
+        <h3 style="margin-top:8px">Study plans</h3><div class="tw"><table id="tbW1Plans"></table></div>
+        <h3 style="margin-top:18px">Quiz results</h3><div class="tw"><table id="tbW1Quiz"></table></div>
+      </div>
+      <div class="grid2e">
+        <div class="card"><h3>📝 Study notes</h3>
+          <div class="row" style="margin-bottom:10px"><button class="btn g s" onclick="loadStudyNotes()">↻ Refresh</button></div>
+          <div class="tw"><table id="tbNotes"></table></div>
+        </div>
+        <div class="card"><h3>📄 Past papers (shared bank)</h3>
+          <div class="row" style="margin-bottom:10px"><input class="in" id="paperTitle" placeholder="Paper title" style="flex:1;min-width:140px"><input class="in" id="paperSubj" placeholder="Subject" style="max-width:130px"><button class="btn s" onclick="addPaper()">Add shared</button><button class="btn g s" onclick="loadPapers()">↻</button></div>
+          <div class="tw"><table id="tbPapers"></table></div>
+        </div>
+      </div>
+      <div class="grid2e">
+        <div class="card"><h3>📋 Plan items</h3>
+          <div class="row" style="margin-bottom:10px"><input class="in" id="planId" placeholder="Plan id" style="flex:1;min-width:140px"><button class="btn s" onclick="loadPlanItems()">Load items</button></div>
+          <div class="tw"><table id="tbPlanItems"></table></div>
+        </div>
+        <div class="card"><h3>🏋️ Practice sessions</h3>
+          <div class="row" style="margin-bottom:10px"><button class="btn g s" onclick="loadPractice()">↻ Refresh</button></div>
+          <div class="tw"><table id="tbPractice"></table></div>
+        </div>
+      </div>
+      <div class="card"><h3>🔁 Revision (SM-2)</h3>
+        <div class="row" style="margin-bottom:10px"><label class="tg" style="flex:1"><div><b>Due only</b><small>Only items due for review now</small></div><input type="checkbox" class="sw" id="revDue" checked onchange="loadRevision()"></label><button class="btn g s" onclick="loadRevision()">↻ Refresh</button></div>
+        <div class="tw"><table id="tbRevision"></table></div>
+      </div>
+    </section>
+
+    <!-- WAVE 1: GENERATION HISTORY -->
+    <section id="p-w1gen" class="hidden">
+      <div class="card"><h3>🎨 Generation history <small>live — Supabase (jab table ho)</small></h3>
+        <p class="mut" id="w1gNote" style="line-height:1.7">Load ho raha hai…</p>
+        <div class="row" style="margin:10px 0"><input class="in" id="w1gQ" placeholder="Search prompt / provider…" style="max-width:260px"><input class="in" id="w1gUser" placeholder="Filter by user id…" style="max-width:220px"><select class="in" id="w1gProv" style="max-width:150px"><option value="">All providers</option><option value="gemini">gemini</option><option value="groq">groq</option><option value="replicate">replicate</option><option value="pollinations">pollinations</option></select><button class="btn g s" onclick="renderW1Gen()">Filter</button><button class="btn g s" onclick="loadW1Gen()">↻ Refresh</button></div>
+        <div class="tw"><table id="tbW1Gen"></table></div>
+      </div>
+    </section>
+
+    <!-- AGENT -->
+    <section id="p-agent" class="hidden">
+      <div class="card"><h3>🤖 Agent tasks <small>all users — approve / retry / cancel / delete</small></h3>
+        <div id="agentNote"></div>
+        <div class="row" style="margin-bottom:14px"><select class="in" id="agStatus" style="max-width:190px"><option value="">All statuses</option><option value="queued">queued</option><option value="running">running</option><option value="waiting_approval">waiting_approval</option><option value="done">done</option><option value="failed">failed</option><option value="cancelled">cancelled</option></select><input class="in" id="agUser" placeholder="Filter by user id…" style="max-width:220px"><button class="btn s" onclick="loadAgent()">Load</button></div>
+        <div class="tw"><table id="tbAgent"></table></div>
+        <div id="agDetail" style="margin-top:16px"></div>
+      </div>
+      <div class="card"><h3>📚 Agent learnings <small>weekly self-review lessons</small></h3>
+        <div class="row" style="margin-bottom:10px"><button class="btn g s" onclick="loadLearnings()">↻ Refresh</button></div>
+        <div class="tw"><table id="tbLearn"></table></div>
+      </div>
+    </section>
+
+    <!-- ROUTINES & JOBS -->
+    <section id="p-routines" class="hidden">
+      <div class="card"><h3>🔁 Routines</h3>
+        <div id="routNote"></div>
+        <div class="row" style="margin-bottom:10px"><button class="btn g s" onclick="loadRoutines()">↻ Refresh</button></div>
+        <div class="tw"><table id="tbRout"></table></div>
+      </div>
+      <div class="grid2e">
+        <div class="card"><h3>🏃 Routine runs</h3>
+          <div class="row" style="margin-bottom:10px"><input class="in" id="rrId" placeholder="Routine id (optional)" style="flex:1;min-width:140px"><button class="btn s" onclick="loadRoutineRuns()">Load</button></div>
+          <div class="tw"><table id="tbRoutRuns"></table></div>
+        </div>
+        <div class="card"><h3>📋 Scheduled jobs</h3>
+          <div class="row" style="margin-bottom:10px"><select class="in" id="jobStatus" style="max-width:170px"><option value="">All statuses</option><option value="pending">pending</option><option value="running">running</option><option value="done">done</option><option value="failed">failed</option><option value="cancelled">cancelled</option></select><button class="btn s" onclick="loadJobs()">Load</button></div>
+          <div class="tw"><table id="tbJobs"></table></div>
+        </div>
+      </div>
+      <div class="card"><h3>🌅 Morning briefings</h3>
+        <div class="row" style="margin-bottom:10px"><button class="btn g s" onclick="loadBriefings()">↻ Refresh</button></div>
+        <div class="tw"><table id="tbBrief"></table></div>
+      </div>
+    </section>
+
+    <!-- VOICEPRINT -->
+    <section id="p-voiceprint" class="hidden">
+      <div class="card"><h3>🎙️ Voiceprint profiles <small>enrolments + clone consent — embeddings are never shown</small></h3>
+        <div id="vpNote"></div>
+        <div class="row" style="margin-bottom:10px"><button class="btn g s" onclick="loadVoiceprint()">↻ Refresh</button></div>
+        <div class="tw"><table id="tbVp"></table></div>
+      </div>
+      <div class="card"><h3>✅ Verification history</h3>
+        <div class="row" style="margin-bottom:10px"><input class="in" id="vpUser" placeholder="Filter by user id…" style="max-width:220px"><button class="btn s" onclick="loadVpVerif()">Load</button></div>
+        <div class="tw"><table id="tbVpVerif"></table></div>
+      </div>
+    </section>
+
+    <!-- SAFETY -->
+    <section id="p-safety" class="hidden">
+      <div class="note">Location shares are opt-in, manual, named-family only. Coordinates are stored on the server for the share and are auto-deleted after the configured retention window (default 30 days). See the Retention section to change the window.</div>
+      <div class="grid2e">
+        <div class="card"><h3>📏 Scam rules</h3>
+          <div id="safetyNote"></div>
+          <div class="row" style="margin-bottom:10px"><button class="btn g s" onclick="loadSafety()">↻ Refresh</button></div>
+          <div class="form" style="margin-bottom:12px">
+            <div class="f2"><label class="f"><span>Rule (pattern / keyword)</span><input class="in" id="srRule" placeholder="e.g. prize, OTP, bank"></label><label class="f"><span>Action</span><select class="in" id="srAction"><option value="block">block</option><option value="warn">warn</option></select></label></div>
+            <div class="f2"><label class="tg"><div><b>Active</b></div><input type="checkbox" class="sw" id="srActive" checked></label><label class="tg"><div><b>Global rule</b><small>Applies to all users</small></div><input type="checkbox" class="sw" id="srGlobal"></label></div>
+            <div class="row"><button class="btn s" onclick="saveScamRule()">Add / update rule</button></div>
+          </div>
+          <div class="tw"><table id="tbRules"></table></div>
+        </div>
+        <div class="card"><h3>🚫 Blocked numbers</h3>
+          <div class="row" style="margin-bottom:10px"><input class="in" id="bnNum" placeholder="Number (e.g. +92…)" style="flex:1;min-width:140px"><input class="in" id="bnReason" placeholder="Reason" style="max-width:150px"><button class="btn s" onclick="addBlocked()">Block</button></div>
+          <div class="tw"><table id="tbBlocked2"></table></div>
+        </div>
+      </div>
+      <div class="card"><h3>🚨 Safety events</h3>
+        <div class="row" style="margin-bottom:10px"><input class="in" id="seUser" placeholder="Filter by user id…" style="max-width:220px"><select class="in" id="seType" style="max-width:190px"><option value="">All types</option><option value="emergency">emergency</option><option value="location_share">location_share</option><option value="theft_lock">theft_lock</option><option value="theft_wipe">theft_wipe</option><option value="hazard_alert">hazard_alert</option></select><button class="btn s" onclick="loadSafetyEvents()">Load</button></div>
+        <div class="tw"><table id="tbSafetyEv"></table></div>
+      </div>
+      <div class="card"><h3>📍 Location shares</h3>
+        <div class="row" style="margin-bottom:10px"><button class="btn g s" onclick="loadLocShares()">↻ Refresh</button></div>
+        <div class="tw"><table id="tbLocShares"></table></div>
+      </div>
+    </section>
+
+    <!-- MISUSE ALERTS (v7.9.0 TASK C) -->
+    <section id="p-misuse" class="hidden">
+      <div class="note">Flags are suggestions only — nothing is auto-blocked. The AI still answers the user normally; a flag only tells the admin that misuse may be happening, with a suggested action. Evidence is a short excerpt only (never full messages). RANI flags never appear here — this is the BADSHAH panel only.</div>
+      <div class="card"><h3>🚩 Misuse alerts <small>status + email</small></h3>
+        <div id="msNote"></div>
+        <div id="msStatus" class="mut" style="line-height:1.8;margin-bottom:12px">Loading…</div>
+        <div class="row">
+          <button class="btn g s" onclick="loadMisuse()">↻ Refresh</button>
+          <button class="btn s" onclick="testMisuseEmail()">✉️ Send test email</button>
+          <button class="btn gold s" onclick="sendMisuseDigest()">📬 Send digest now</button>
+        </div>
+        <div id="msDigestOut" style="margin-top:12px"></div>
+      </div>
+      <div class="card"><h3>🚩 Flags</h3>
+        <div class="row" style="margin-bottom:10px">
+          <select class="in" id="msStatus_f" style="max-width:150px"><option value="open">Open</option><option value="">All statuses</option><option value="reviewing">reviewing</option><option value="resolved">resolved</option><option value="dismissed">dismissed</option></select>
+          <select class="in" id="msRule" style="max-width:130px"><option value="">All rules</option><option>R1</option><option>R2</option><option>R3</option><option>R4</option><option>R5</option><option>R6</option><option>R7</option><option>R8</option><option>R9</option><option>R10</option><option>R11</option></select>
+          <select class="in" id="msSev" style="max-width:130px"><option value="">All severities</option><option value="low">low</option><option value="medium">medium</option><option value="high">high</option></select>
+          <input class="in" id="msUser" placeholder="Filter by user id…" style="max-width:220px">
+          <button class="btn s" onclick="loadMisuseFlags()">Load</button>
+        </div>
+        <div class="tw"><table id="tbMisuse"></table></div>
+      </div>
+      <div class="card hidden" id="msDetailCard"><h3>🔍 Flag detail</h3><div id="msDetail"></div></div>
+    </section>
+
+    <!-- BUSINESS -->
+    <section id="p-business" class="hidden">
+      <div id="bizNote"></div>
+      <div class="grid2e">
+        <div class="card"><h3>👥 Business clients</h3>
+          <div class="row" style="margin-bottom:10px"><button class="btn g s" onclick="loadBizClients()">↻ Refresh</button></div>
+          <div class="tw"><table id="tbClients"></table></div>
+        </div>
+        <div class="card"><h3>🎯 Business leads</h3>
+          <div class="row" style="margin-bottom:10px"><button class="btn g s" onclick="loadBizLeads()">↻ Refresh</button></div>
+          <div class="tw"><table id="tbLeads"></table></div>
+        </div>
+      </div>
+      <div class="grid2e">
+        <div class="card"><h3>🧾 Invoices</h3>
+          <div class="row" style="margin-bottom:10px"><button class="btn g s" onclick="loadInvoices()">↻ Refresh</button></div>
+          <div class="tw"><table id="tbInv"></table></div>
+        </div>
+        <div class="card"><h3>💳 Payments</h3>
+          <div class="row" style="margin-bottom:10px"><button class="btn g s" onclick="loadPayments()">↻ Refresh</button></div>
+          <div class="tw"><table id="tbPay"></table></div>
+        </div>
+      </div>
+      <div class="grid2e">
+        <div class="card"><h3>💸 Expenses</h3>
+          <div class="row" style="margin-bottom:10px"><button class="btn g s" onclick="loadExpenses()">↻ Refresh</button></div>
+          <div class="tw"><table id="tbExp"></table></div>
+        </div>
+        <div class="card"><h3>🧾 Utility bills</h3>
+          <div class="row" style="margin-bottom:10px"><button class="btn g s" onclick="loadBills()">↻ Refresh</button></div>
+          <div class="tw"><table id="tbBills"></table></div>
+        </div>
+      </div>
+      <div class="card"><h3>💲 Price guides</h3>
+        <div class="form" style="margin-bottom:12px">
+          <div class="f2"><label class="f"><span>Service / item</span><input class="in" id="pgItem" placeholder="e.g. Website design"></label><label class="f"><span>Price (PKR)</span><input class="in" id="pgPrice" type="number" placeholder="5000"></label></div>
+          <div class="row"><label class="tg" style="flex:1"><div><b>Global rate</b><small>Visible to all users</small></div><input type="checkbox" class="sw" id="pgGlobal"></label><button class="btn s" onclick="savePriceGuide()">Save price guide</button><button class="btn g s" onclick="loadPriceGuides()">↻ Refresh</button></div>
+        </div>
+        <div class="tw"><table id="tbPrice"></table></div>
+      </div>
+    </section>
+
+    <!-- HEALTH -->
+    <section id="p-health" class="hidden">
+      <div id="healthNote"></div>
+      <div class="grid2e">
+        <div class="card"><h3>⏰ Health reminders</h3>
+          <div class="row" style="margin-bottom:10px"><button class="btn g s" onclick="loadHealthRem()">↻ Refresh</button></div>
+          <div class="tw"><table id="tbHealthRem"></table></div>
+        </div>
+        <div class="card"><h3>💊 Medicines</h3>
+          <div class="row" style="margin-bottom:10px"><button class="btn g s" onclick="loadMedicines()">↻ Refresh</button></div>
+          <div class="tw"><table id="tbMeds"></table></div>
+        </div>
+      </div>
+      <div class="grid2e">
+        <div class="card"><h3>📋 Medicine logs</h3>
+          <div class="row" style="margin-bottom:10px"><input class="in" id="mlMed" placeholder="Medicine id (optional)" style="flex:1;min-width:140px"><button class="btn s" onclick="loadMedLogs()">Load</button></div>
+          <div class="tw"><table id="tbMedLogs"></table></div>
+        </div>
+        <div class="card"><h3>😊 Mood entries</h3>
+          <div class="row" style="margin-bottom:10px"><input class="in" id="moodUser" placeholder="Filter by user id…" style="max-width:220px"><button class="btn s" onclick="loadMood()">Load</button></div>
+          <div class="tw"><table id="tbMood"></table></div>
+        </div>
+      </div>
+      <div class="grid2e">
+        <div class="card"><h3>📓 Diary entries</h3>
+          <div class="row" style="margin-bottom:10px"><input class="in" id="diaryUser" placeholder="Filter by user id…" style="max-width:220px"><button class="btn s" onclick="loadDiary()">Load</button></div>
+          <div class="tw"><table id="tbDiary"></table></div>
+        </div>
+        <div class="card"><h3>👨‍👩‍👧 Family care</h3>
+          <div class="row" style="margin-bottom:10px"><button class="btn g s" onclick="loadFamilyCare()">↻ Refresh</button></div>
+          <div class="tw"><table id="tbFamCare"></table></div>
+        </div>
+      </div>
+      <div class="grid2e">
+        <div class="card"><h3>📊 Health metrics</h3>
+          <div class="row" style="margin-bottom:10px"><select class="in" id="hmMetric" style="max-width:180px"><option value="">All metrics</option><option value="steps">steps</option><option value="sleep">sleep</option><option value="water">water</option><option value="weight">weight</option><option value="heart_rate">heart_rate</option></select><button class="btn s" onclick="loadHealthMetrics()">Load</button></div>
+          <div class="tw"><table id="tbHealthMet"></table></div>
+        </div>
+        <div class="card"><h3>💰 Debts</h3>
+          <div class="row" style="margin-bottom:10px"><button class="btn g s" onclick="loadDebts()">↻ Refresh</button></div>
+          <div class="tw"><table id="tbDebts"></table></div>
+        </div>
+      </div>
+      <div class="grid2e">
+        <div class="card"><h3>🎉 Relationship events</h3>
+          <div class="row" style="margin-bottom:10px"><input class="in" id="rePerson" placeholder="Person id (optional)" style="flex:1;min-width:140px"><button class="btn s" onclick="loadRelEvents()">Load</button></div>
+          <div class="tw"><table id="tbRelEv"></table></div>
+        </div>
+        <div class="card"><h3>🙂 Recognized faces</h3>
+          <div class="row" style="margin-bottom:10px"><button class="btn g s" onclick="loadFaces()">↻ Refresh</button></div>
+          <div class="tw"><table id="tbFaces"></table></div>
+        </div>
+      </div>
+      <div class="card"><h3>🔍 Lost items</h3>
+        <div class="row" style="margin-bottom:10px"><button class="btn g s" onclick="loadLost()">↻ Refresh</button></div>
+        <div class="tw"><table id="tbLost"></table></div>
+      </div>
+    </section>
+
+    <!-- CONTENT -->
+    <section id="p-content" class="hidden">
+      <div id="contentNote"></div>
+      <div class="card"><h3>📦 Content packages <small>approve / publish / reject to draft</small></h3>
+        <div class="row" style="margin-bottom:10px"><button class="btn g s" onclick="loadContent()">↻ Refresh</button></div>
+        <div class="tw"><table id="tbContent"></table></div>
+      </div>
+      <div class="grid2e">
+        <div class="card"><h3>🎨 Style profiles</h3>
+          <div class="row" style="margin-bottom:10px"><button class="btn g s" onclick="loadStyles()">↻ Refresh</button></div>
+          <div class="tw"><table id="tbStyles"></table></div>
+        </div>
+        <div class="card"><h3>✉️ Message drafts</h3>
+          <div class="row" style="margin-bottom:10px"><button class="btn g s" onclick="loadDrafts()">↻ Refresh</button></div>
+          <div class="tw"><table id="tbDrafts"></table></div>
+        </div>
+      </div>
+      <div class="card"><h3>📝 Call summaries</h3>
+        <div class="row" style="margin-bottom:10px"><button class="btn g s" onclick="loadCallSummaries()">↻ Refresh</button></div>
+        <div class="tw"><table id="tbCallSum"></table></div>
+      </div>
+    </section>
+
+    <!-- FEEDBACK -->
+    <section id="p-feedback" class="hidden">
+      <div class="card"><h3>⭐ App feedback <small>default: BADSHAH app only</small></h3>
+        <div id="fbNote"></div>
+        <div class="row" style="margin-bottom:14px"><select class="in" id="fbApp" style="max-width:190px"><option value="badshah">BADSHAH app</option><option value="rani">RANI app</option><option value="all">All apps (combined)</option></select><button class="btn s" onclick="loadFeedback()">Load</button></div>
+        <div class="tw"><table id="tbFb"></table></div>
+      </div>
+    </section>
+
+    <!-- RETENTION -->
+    <section id="p-retention" class="hidden">
+      <div class="card"><h3>🗄️ Retention windows</h3>
+        <div id="retNote"></div>
+        <p class="mut" style="line-height:1.7;margin-bottom:14px">How long each log table is kept before auto-delete. Location shares are opt-in, manual, named-family only — coordinates are stored on the server for the share and are auto-deleted after the configured window (default 30 days, configurable 7 / 30 / 90).</p>
+        <div class="form" id="retForm"></div>
+        <div class="row" style="margin-top:14px"><button class="btn s" id="retSave">Save windows</button><button class="btn gold s" id="retRun">▶ Run cleanup now</button></div>
+        <div id="retLast" style="margin-top:16px"></div>
+      </div>
+    </section>
+
+    <!-- PRESETS -->
+    <section id="p-presets" class="hidden">
+      <div class="card"><h3>🎨 Avatar / LOOK presets <small>default: BADSHAH Logo</small></h3>
+        <div id="presetNote"></div>
+        <p class="mut" style="line-height:1.7;margin-bottom:14px">Enable or disable each preset for all users and pick the server defaults. The app does not read these settings yet — the app-side read from <code>GET /api/config</code> is a separate workstream. Until then, users keep choosing from their own device.</p>
+        <div class="row" style="margin-bottom:14px"><label class="f" style="flex:1"><span>Default avatar</span><select class="in" id="defAvatar"></select></label><label class="f" style="flex:1"><span>Default call theme</span><select class="in" id="defTheme"></select></label><button class="btn s" id="presetSave">Save presets</button></div>
+        <h3 style="margin-top:8px">Avatar presets</h3><div id="presetAvatars" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px"></div>
+        <h3 style="margin-top:18px">LOOK frames</h3><div id="presetFrames" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px"></div>
+        <h3 style="margin-top:18px">Call themes</h3><div id="presetThemes" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px"></div>
+      </div>
+    </section>
+
+    <!-- AUDIT LOG -->
+    <section id="p-audit" class="hidden">
+      <div class="card"><h3>📋 Admin audit log <small>every mutating admin action</small></h3>
+        <div id="auditNote"></div>
+        <div class="row" style="margin-bottom:10px"><button class="btn g s" onclick="loadAudit()">↻ Refresh</button></div>
+        <div class="tw"><table id="tbAudit"></table></div>
+      </div>
+    </section>
+
+  </main>
+  <nav class="bnav" aria-label="Admin sections">
+    <button data-go="overview">▦ Dashboard</button>
+    <button data-go="users">👥 Users</button>
+    <button data-go="website">🌐 Content</button>
+    <button data-go="system">⚙️ Settings</button>
+  </nav>
+</div>
+<div class="toast hidden" id="toast"></div>
+
+<script>
+const $=id=>document.getElementById(id), qa=s=>[...document.querySelectorAll(s)];
+let PW=sessionStorage.getItem('ba_admin_pw')||'', CONFIG={}, MIGRATED=true, anDays=14, uSrc='web', uFil='all', ov=null, timers=[];
+const esc=s=>String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+const dt=s=>s?new Date(s).toLocaleString('en-PK',{dateStyle:'medium',timeStyle:'short'}):'—';
+const ago=s=>{ if(!s) return '—'; const d=(Date.now()-new Date(s))/1000; if(d<60) return Math.max(1,Math.round(d))+'s pehle'; if(d<3600) return Math.round(d/60)+' min pehle'; if(d<86400) return Math.round(d/3600)+' ghante pehle'; return Math.round(d/86400)+' din pehle'; };
+const dur=s=>{ s=Math.round(s||0); return s<60?s+'s':Math.floor(s/60)+'m '+(s%60)+'s'; };
+const flag=c=>(c&&/^[A-Za-z]{2}$/.test(c))?String.fromCodePoint(...[...c.toUpperCase()].map(x=>127397+x.charCodeAt(0))):'🌐';
+const num=n=>Number(n||0).toLocaleString('en-US');
+function toast(m){ const t=$('toast'); t.textContent=m; t.classList.remove('hidden'); clearTimeout(toast.t); toast.t=setTimeout(()=>t.classList.add('hidden'),3200); }
+async function api(action,body={}){
+  const r=await fetch('/admin-api/'+action,{method:'POST',headers:{'Content-Type':'application/json','x-admin-password':PW},body:JSON.stringify(body)});
+  const d=await r.json().catch(()=>({})); if(!r.ok) throw new Error(d.error||('Server '+r.status)); return d;
+}
+const safe=async(fn)=>{ try{ return await fn(); }catch(e){ toast('⚠️ '+e.message); } };
+
+/* ---------- charts (plain SVG, no libraries) ---------- */
+function lineChart(el,labels,series,h){
+  h=h||220; const W=700,P={l:38,r:12,t:12,b:26}; const all=series.flatMap(s=>s.data); const max=Math.max(1,...all); const nice=Math.max(4,Math.ceil(max/4)*4||4);
+  const x=i=>P.l+(labels.length<2?0:i*(W-P.l-P.r)/(labels.length-1)), y=v=>P.t+(h-P.t-P.b)*(1-v/nice);
+  let g=''; for(let k=0;k<=4;k++){ const v=nice*k/4, yy=y(v); g+='<line x1="'+P.l+'" x2="'+(W-P.r)+'" y1="'+yy+'" y2="'+yy+'" stroke="rgba(29,93,223,.1)"/><text x="'+(P.l-8)+'" y="'+(yy+4)+'" fill="#414C68" font-size="11" text-anchor="end">'+(Number.isInteger(v)?v:v.toFixed(1))+'</text>'; }
+  const step=Math.ceil(labels.length/8); labels.forEach((l,i)=>{ if(i%step===0||i===labels.length-1) g+='<text x="'+x(i)+'" y="'+(h-6)+'" fill="#414C68" font-size="11" text-anchor="middle">'+esc(l.slice(5))+'</text>'; });
+  series.forEach((s,si)=>{ const pts=s.data.map((v,i)=>x(i)+','+y(v)); if(si===0) g+='<defs><linearGradient id="gr'+el.id+'" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="'+s.color+'" stop-opacity=".35"/><stop offset="1" stop-color="'+s.color+'" stop-opacity="0"/></linearGradient></defs><polygon fill="url(#gr'+el.id+')" points="'+x(0)+','+y(0)+' '+pts.join(' ')+' '+x(s.data.length-1)+','+y(0)+'"/>';
+    g+='<polyline fill="none" stroke="'+s.color+'" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" points="'+pts.join(' ')+'"/>';
+    s.data.forEach((v,i)=>{ g+='<circle cx="'+x(i)+'" cy="'+y(v)+'" r="'+(labels.length>31?0:3.2)+'" fill="'+s.color+'"><title>'+esc(labels[i])+' · '+s.name+': '+v+'</title></circle>'; }); });
+  el.innerHTML='<svg viewBox="0 0 '+W+' '+h+'" preserveAspectRatio="none" style="height:'+h+'px">'+g+'</svg>';
+}
+function barsChart(el,labels,data,color){
+  const h=150,W=420,P={l:26,b:22,t:8}; const max=Math.max(1,...data); const bw=(W-P.l)/data.length; let g='';
+  data.forEach((v,i)=>{ const bh=(h-P.b-P.t)*v/max; g+='<rect x="'+(P.l+i*bw+2)+'" y="'+(h-P.b-bh)+'" width="'+Math.max(2,bw-4)+'" height="'+bh+'" rx="3" fill="'+color+'"><title>'+esc(labels[i])+': '+v+'</title></rect>'; });
+  const st=Math.ceil(labels.length/5); labels.forEach((l,i)=>{ if(i%st===0) g+='<text x="'+(P.l+i*bw+bw/2)+'" y="'+(h-6)+'" fill="#414C68" font-size="10" text-anchor="middle">'+esc(l.slice(5))+'</text>'; });
+  g+='<text x="2" y="14" fill="#414C68" font-size="10">'+max+'</text>';
+  el.innerHTML='<svg viewBox="0 0 '+W+' '+h+'" style="height:'+h+'px">'+g+'</svg>';
+}
+function barList(el,items,fmt){ const max=Math.max(1,...items.map(i=>i.v)); el.innerHTML=items.length?items.map(i=>'<div class="bar"><span class="l">'+(fmt?fmt(i.k):esc(i.k))+'</span><span class="t"><i style="width:'+(100*i.v/max)+'%"></i></span><span class="n">'+num(i.v)+'</span></div>').join(''):'<div class="empty">No data yet</div>'; }
+function donut(el,items){ const C=['#1D5DDF','#3090FC','#F6C445','#7FB3FF','#22C55E','#38BDF8']; const tot=items.reduce((a,b)=>a+b.v,0)||1; let acc=0; const seg=items.map((i,k)=>{ const s=acc/tot*100; acc+=i.v; return C[k%6]+' '+s+'% '+(acc/tot*100)+'%'; }).join(',');
+  el.innerHTML=items.length?'<div class="ring" style="background:conic-gradient('+seg+')"></div><div class="leg">'+items.map((i,k)=>'<div><i style="background:'+C[k%6]+'"></i>'+esc(i.k)+' — <b>'+Math.round(100*i.v/tot)+'%</b> <span class="mut">('+num(i.v)+')</span></div>').join('')+'</div>':'<div class="empty">No data yet</div>'; }
+const legend=(el,arr)=>{ el.innerHTML=arr.map(a=>'<span><i style="background:'+a[1]+'"></i>'+a[0]+'</span>').join(''); };
+function setMig(show){ MIGRATED=!show; const b=$('mig'); b.classList.toggle('hidden',!show); if(show) b.innerHTML='⚠️ <b>The analytics tables are not created in Supabase yet.</b> Open Supabase → SQL Editor, paste the full text of <code>sql/20261118000006_analytics_control.sql</code> and Run it (only once). Until then the website keeps working normally — only the analytics will show empty.'; }
+
+/* ---------- navigation ---------- */
+const TITLES={overview:'Overview',analytics:'Analytics',live:'Live users',users:'Users',referrals:'Referrals',website:'Website control',app:'App control',keys:'API keys',announce:'Announcements',support:'Support inbox',system:'System',w1memory:'Memory / People',w1promises:'Reminders',w1scam:'Scam Reports',w1study:'Study',w1gen:'Generation History',agent:'Agent tasks',routines:'Routines & Jobs',voiceprint:'Voiceprint',safety:'Safety',misuse:'Misuse alerts',business:'Business',health:'Health',content:'Content',feedback:'Feedback',retention:'Retention',presets:'Presets',audit:'Audit log'};
+let cur='overview';
+function go(p){ cur=p; qa('.nv[data-p]').forEach(n=>n.classList.toggle('on',n.dataset.p===p)); Object.keys(TITLES).forEach(k=>$('p-'+k).classList.toggle('hidden',k!==p)); $('pTitle').textContent=TITLES[p]; $('side').classList.remove('open'); timers.forEach(clearInterval); timers=[]; load(p); window.scrollTo(0,0); }
+async function load(p){ await safe(async()=>{ ({overview:loadOverview,analytics:loadAnalytics,live:loadLive,users:loadUsers,referrals:loadReferrals,website:loadConfig,app:loadApp,keys:loadKeys,announce:loadAnn,support:loadTickets,system:loadSystem,w1memory:loadW1Memory,w1promises:loadW1Promises,w1scam:loadW1Scam,w1study:loadW1Study,w1gen:loadW1Gen,agent:loadAgent,routines:loadRoutines,voiceprint:loadVoiceprint,safety:loadSafety,misuse:loadMisuse,business:loadBusiness,health:loadHealth,content:loadContent,feedback:loadFeedback,retention:loadRetention,presets:loadPresets,audit:loadAudit})[p](); }); }
+qa('.nv[data-p]').forEach(n=>n.onclick=()=>go(n.dataset.p)); qa('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));
+$('menuBtn').onclick=()=>$('side').classList.toggle('open'); $('btnRefresh').onclick=()=>load(cur);
+$('btnSite').onclick=()=>window.open('../','_blank'); $('btnLogout').onclick=()=>{ sessionStorage.removeItem('ba_admin_pw'); PW=''; location.reload(); };
+
+/* ---------- overview ---------- */
+async function loadOverview(){
+  loadApkVer();
+  const d=await api('overview'); ov=d; setMig(!d.migrated); const a=d.analytics||{}; const dl=a.daily||[]; const today=dl[dl.length-1]||{};
+  $('kActive').textContent=num(a.activeNow||0); $('liveN').textContent=num(a.activeNow||0);
+  $('kVisToday').textContent=num(today.visitors||0); $('kPvToday').textContent=num(today.pageviews||0)+' page views • '+num(today.sessions||0)+' sessions';
+  $('kUsers').textContent=num(a.totalUsers||0); const n7=dl.slice(-7).reduce((s,x)=>s+(x.signups||0),0); $('kNewU').textContent='Aaj +'+(today.signups||0)+' • in 7 days +'+n7;
+  $('kAct24').textContent=num(a.activeUsers24h||0); $('kBlocked').textContent=(a.blockedUsers||0)+' blocked';
+  const labels=dl.map(x=>x.d);
+  lineChart($('chOverview'),labels,[{name:'Visitors',color:'#1D5DDF',data:dl.map(x=>x.visitors)},{name:'Sessions',color:'#3090FC',data:dl.map(x=>x.sessions)},{name:'Page views',color:'#F6C445',data:dl.map(x=>x.pageviews)}]);
+  legend($('lgOverview'),[['Visitors','#1D5DDF'],['Sessions','#3090FC'],['Page views','#F6C445']]);
+  barsChart($('chSignups'),labels,dl.map(x=>x.signups),'#7FB3FF');
+  $('liveSub').textContent=(d.live||[]).length+' dikh rahe';
+  $('liveMini').innerHTML=(d.live||[]).length?(d.live||[]).map(r=>'<div style="display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)"><span style="font-size:20px">'+flag(r.country)+'</span><div style="min-width:0;flex:1"><b style="font-size:13.5px">'+esc(r.name||r.path_last||'/')+'</b><div class="mut" style="font-size:12px">'+esc(r.device||'')+' • '+esc(r.path_last||'')+'</div></div><span class="mut" style="font-size:12px">'+dur((new Date(r.last_seen)-new Date(r.first_seen))/1000)+'</span></div>').join(''):'<div class="empty">Nobody is online right now</div>';
+  const ks=d.keyStats||{}; $('keyMini').innerHTML=Object.keys(ks).length?Object.keys(ks).map(k=>'<div class="bar" style="grid-template-columns:90px 1fr 56px"><span class="l">'+k+'</span><span class="t"><i style="width:'+(100*ks[k].active/Math.max(1,ks[k].total))+'%"></i></span><span class="n">'+ks[k].active+'/'+ks[k].total+'</span></div>').join(''):'<div class="empty">No keys</div>';
+  $('kTickets').textContent=d.openTickets; const bd=$('tkBd'); bd.textContent=d.openTickets; bd.classList.toggle('hidden',!d.openTickets);
+  /* v7.9.0 TASK C: open-flag badge on the Misuse nav item (best-effort — overview must never break on it). */
+  try{ const ms=await api('misuse-flags-list',{status:'open',limit:1}); const mb=$('msBd'); if(mb){ mb.textContent=ms.open||0; mb.classList.toggle('hidden',!(ms.open>0)); } }catch(e){}
+  const st=d.stats||(d.analytics&&d.analytics.stats)||null, sat=d.satisfaction||(d.analytics&&d.analytics.satisfaction)||null;
+  if(st){ $('kStMem').textContent=num(st.memories); $('kStProm').textContent=num(st.promisesDue||st.promises_due)+' / '+num(st.promisesOverdue||st.promises_overdue); $('kStInv').textContent=num(st.invoices); $('kStScam').textContent=num(st.scamBlocked||st.scam_blocked); }
+  else { ['kStMem','kStProm','kStInv','kStScam'].forEach(i=>{ $(i).textContent='—'; }); }
+  if(sat&&sat.pct!=null){ $('kStSat').textContent=sat.pct+'%'; $('kStSatSub').textContent=(sat.count||0)+' ratings'; }
+  else { $('kStSat').textContent='no ratings yet'; $('kStSatSub').textContent='No feedback ratings yet — never a fixed number'; }
+  timers.push(setInterval(()=>{ if(!document.hidden) loadOverview().catch(()=>{}); },20000));
+}
+
+/* ---------- analytics ---------- */
+qa('#rangeSeg button').forEach(b=>b.onclick=()=>{ anDays=+b.dataset.d; qa('#rangeSeg button').forEach(x=>x.classList.toggle('on',x===b)); loadAnalytics(); });
+async function loadAnalytics(){
+  const d=await api('analytics',{days:anDays}); if(!d.ok){ setMig(true); toast(d.error||'Analytics not available'); return; } setMig(false);
+  const t=d.totals||{}; const K=(l,v,s,c)=>'<div class="kpi" style="--c:'+c+'"><span>'+l+'</span><b>'+v+'</b><small>'+(s||'')+'</small></div>';
+  const st=d.stats||null;
+  if(st){ /* 024 shape (bh_badshah_stats): KPIs from stats + daily sums; old-shape read below is the fallback for when 024 is unrun. */
+    const dl0=d.daily||[]; const sum=k=>dl0.reduce((s,x)=>s+(x[k]||0),0);
+    $('anKpis').innerHTML=K('👀 Visitors',num(sum('visitors')),'unique',' var(--g)')+K('🧭 Sessions',num(sum('sessions')),'visits','var(--blue)')+K('📄 Page views',num(sum('pageviews')),'','var(--gold)')+K('🆕 Sign-ups',num(sum('signups')),'new users','var(--blue)')+K('👥 Total users',num(st.totalUsers||0),'','var(--gold)')+K('🟢 Active 24h',num(st.active24h||0),'last 24 hours','var(--g)')+K('🧠 Memories',num(st.memories||0),'','var(--pink)')+K('🛡️ Scam blocked',num(st.scamBlocked||0),'','var(--red)');
+  } else {
+    $('anKpis').innerHTML=K('👀 Visitors',num(t.visitors),'unique',' var(--g)')+K('🧭 Sessions',num(t.sessions),'visits','var(--blue)')+K('📄 Page views',num(d.pageviews),'','var(--gold)')+K('🆕 New visitors',num(t.newVisitors),'','var(--pink)')+K('⏱ Avg time',dur(t.avgSessionSec),'per session','var(--g)')+K('↩ Bounce rate',(t.bounceRate||0)+'%','left after one page','var(--red)')+K('✍️ Sign-ups',num(d.signups),'new users','var(--blue)')+K('👥 Total users',num(d.totalUsers),'','var(--gold)');
+  }
+  const dl=d.daily||[]; $('anSub').textContent=anDays+' din';
+  lineChart($('chTraffic'),dl.map(x=>x.d),[{name:'Visitors',color:'#1D5DDF',data:dl.map(x=>x.visitors)},{name:'Sessions',color:'#3090FC',data:dl.map(x=>x.sessions)},{name:'Page views',color:'#F6C445',data:dl.map(x=>x.pageviews)},{name:'Sign-ups',color:'#7FB3FF',data:dl.map(x=>x.signups)}],250);
+  legend($('lgTraffic'),[['Visitors','#1D5DDF'],['Sessions','#3090FC'],['Page views','#F6C445'],['Sign-ups','#7FB3FF']]);
+  $('tbPages').innerHTML='<tr><th>Page</th><th>Views</th><th>Visitors</th></tr>'+((d.pages||[]).map(p=>'<tr><td><code>'+esc(p.path||'/')+'</code></td><td>'+num(p.views)+'</td><td>'+num(p.visitors)+'</td></tr>').join('')||'<tr><td colspan="3" class="empty">No data yet</td></tr>');
+  barList($('bCountries'),d.countries||[],k=>flag(k)+' '+esc(k)); donut($('dDevices'),d.devices||[]); barList($('bBrowsers'),d.browsers||[]); barList($('bRefs'),d.referrers||[],k=>esc(k));
+  const hrs=d.hours||[]; const mx=Math.max(1,...hrs); $('hrs').innerHTML=hrs.map((v,i)=>'<i style="height:'+Math.max(3,90*v/mx)+'px" title="'+i+':00 — '+v+' sessions"></i>').join(''); $('hlab').innerHTML=hrs.map((v,i)=>'<span>'+(i%3===0?i:'')+'</span>').join('');
+  $('gaId').value=(CONFIG.ga_id||'');
+}
+async function ensureConfig(){ const d=await api('settings-get'); CONFIG=d.config||{}; return CONFIG; }
+$('gaSave').onclick=()=>safe(async()=>{ await ensureConfig(); CONFIG.ga_id=$('gaId').value.trim(); await api('settings-set',{config:CONFIG}); toast('✅ Google Analytics ID save ho gayi'); });
+
+/* ---------- live ---------- */
+async function loadLive(){
+  const d=await api('live'); $('liveN').textContent=d.now;
+  $('tbLive').innerHTML='<tr><th>From where</th><th>Device</th><th>Page</th><th>User</th><th>Time on site</th><th>Last activity</th></tr>'+(d.rows.map(r=>'<tr><td>'+flag(r.country)+' '+esc(r.city||r.country||'—')+'</td><td>'+esc(r.device||'')+' · '+esc(r.browser||'')+'</td><td><code>'+esc(r.path_last||'/')+'</code></td><td>'+(r.uid?'<b>'+esc(r.name||r.email||'user')+'</b>':'<span class="mut">guest</span>')+'</td><td>'+dur((new Date(r.last_seen)-new Date(r.first_seen))/1000)+'</td><td>'+ago(r.last_seen)+'</td></tr>').join('')||'<tr><td colspan="6" class="empty">Nobody is online right now</td></tr>');
+  timers.push(setInterval(()=>{ if(!document.hidden) loadLive().catch(()=>{}); },10000));
+}
+
+/* ---------- users ---------- */
+qa('#uSrc button').forEach(b=>b.onclick=()=>{ uSrc=b.dataset.s; qa('#uSrc button').forEach(x=>x.classList.toggle('on',x===b)); $('uFilter').style.display=uSrc==='web'?'':'none'; loadUsers(); });
+qa('#uFilter button').forEach(b=>b.onclick=()=>{ uFil=b.dataset.f; qa('#uFilter button').forEach(x=>x.classList.toggle('on',x===b)); loadUsers(); });
+$('uSearch').onclick=loadUsers; $('uQ').addEventListener('keydown',e=>{ if(e.key==='Enter') loadUsers(); });
+let USERS=[];
+async function loadUsers(){
+  if(uSrc==='profiles'){ const d=await api('users',{q:$('uQ').value.trim()}); USERS=d.rows;
+    $('tbUsers').innerHTML='<tr><th>Joined</th><th>User</th><th>Status</th><th>Action</th></tr>'+(d.rows.map(u=>'<tr><td>'+dt(u.created_at)+'</td><td>'+esc(u.display_name||'—')+'<br><small class="mut">'+esc(u.email||'')+'</small></td><td>'+(u.blocked?'<span class="pill bad">BLOCKED</span>':'<span class="pill ok">active</span>')+'</td><td><button class="btn s '+(u.blocked?'':'red')+'" onclick="blockP(\''+esc(u.firebase_uid||'')+'\','+!u.blocked+')">'+(u.blocked?'Unblock':'Block')+'</button></td></tr>').join('')||'<tr><td colspan="4" class="empty">No users</td></tr>'); loadPairings(); loadDost(); return; }
+  const d=await api('web-users',{q:$('uQ').value.trim(),filter:uFil,limit:200}); if(!d.ok){ setMig(true); $('tbUsers').innerHTML='<tr><td class="empty">'+esc(d.error)+'</td></tr>'; return; } USERS=d.rows;
+  $('tbUsers').innerHTML='<tr><th>User</th><th>Provider</th><th>Joined</th><th>Last seen</th><th>Logins</th><th>Status</th><th>Actions</th></tr>'+(d.rows.map(u=>'<tr><td><span class="av">'+esc((u.name||u.email||'?')[0].toUpperCase())+'</span><b>'+esc(u.name||'—')+'</b><br><small class="mut" style="margin-left:44px">'+esc(u.email||'')+'</small>'+(u.note?'<br><small style="margin-left:44px;color:var(--gold)">📝 '+esc(u.note)+'</small>':'')+'</td><td>'+esc((u.provider||'').replace('.com',''))+'</td><td>'+dt(u.first_seen)+'</td><td><span class="dot '+(u.online?'on':'')+'"></span>'+(u.online?'online':ago(u.last_seen))+'</td><td>'+(u.logins||0)+'</td><td>'+(u.blocked?'<span class="pill bad">BLOCKED</span>':'<span class="pill ok">active</span>')+'</td><td class="row" style="flex-wrap:nowrap"><button class="btn s '+(u.blocked?'':'red')+'" onclick="blockW(\''+esc(u.firebase_uid)+'\','+!u.blocked+')">'+(u.blocked?'Unblock':'Block')+'</button><button class="btn g s" onclick="noteW(\''+esc(u.firebase_uid)+'\')">📝</button><button class="btn g s" onclick="delW(\''+esc(u.firebase_uid)+'\')">🗑</button></td></tr>').join('')||'<tr><td colspan="7" class="empty">No users found</td></tr>');
+  loadPairings(); loadDost();
+}
+window.blockW=(id,b)=>safe(async()=>{ await api('web-user-update',{firebase_uid:id,blocked:b}); toast(b?'User blocked':'User unblocked'); loadUsers(); });
+window.blockP=(id,b)=>safe(async()=>{ if(!id) return toast('uid missing'); await api('user-block',{firebase_uid:id,blocked:b}); toast(b?'Blocked':'Unblocked'); loadUsers(); });
+window.noteW=id=>safe(async()=>{ const u=USERS.find(x=>x.firebase_uid===id); const n=prompt('Note about this user:',(u&&u.note)||''); if(n===null) return; await api('web-user-update',{firebase_uid:id,note:n}); loadUsers(); });
+window.delW=id=>safe(async()=>{ if(!confirm('Delete this user record? (The Firebase account stays separate)')) return; await api('web-user-delete',{firebase_uid:id}); toast('Deleted'); loadUsers(); });
+$('uCsv').onclick=()=>{ if(!USERS.length) return toast('Load the users first'); const k=['name','email','provider','first_seen','last_seen','logins','blocked']; const csv=[k.join(',')].concat(USERS.map(u=>k.map(x=>'"'+String(u[x]??u.display_name??'').replace(/"/g,'""')+'"').join(','))).join('\n'); const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'})); a.download='badshah-users.csv'; a.click(); };
+
+/* ---------- config forms (website + app) ---------- */
+/* Feature gates enforced by the worker (gate() in _worker.js). Absent = on; only an explicit false switches a gate off. Grouped by wave. */
+const FEATS=[
+ ['Base',[['chat','💬 Chat','AI chat'],['image','🎨 Images','Image generation'],['video','🎬 Video','Video generation (beta)'],['call','📞 Live call','Voice call'],['voice','🔊 Voice reply','Text-to-speech'],['phoneControl','📱 Device control','Phone/PC commands']]],
+ ['Wave 1',[['voiceprint','🎙️ Voiceprint lock','Boss voice lock'],['people','👥 People records','People + contacts'],['promises','⏰ Promises','Promises & reminders'],['routines','🔁 Routines','Scheduled routines'],['scam','🛡️ Scam check','Scam number/link check'],['briefing','🌅 Morning briefing','Daily briefing'],['study','📚 Study tutor','Study mode']]],
+ ['Wave 2',[['callAnswer','📞 Call answering','Answer calls for the user'],['paymentGuard','💳 Payment guard','Payment confirmation guard'],['mood','😊 Mood tracking','Mood entries'],['safety','🛡️ Safety','Safety & location shares'],['vision','👁️ Vision','Vision tools'],['savings','💰 Savings','Savings tracking'],['summaries','📝 Call summaries','Call summaries'],['business','💼 Business','Business tools'],['market','📈 Market','Market & prices'],['email','✉️ Email','Email tools'],['health','❤️ Health','Health tools'],['prayer','🕌 Prayer times','Prayer times']]],
+ ['Wave 3',[['factcheck','✅ Fact check','Fact checking'],['sleep','😴 Sleep guardian','Sleep guardian'],['habits','🔄 Habits','Habit tracking'],['personMemories','🧠 Person memories','Memories per person'],['selfImprove','📈 Self improvement','Agent self-review'],['revision','🔁 Revision','SM-2 revision'],['healthGuardian','🩺 Health guardian','Health guardian'],['groups','👥 Group watch','Group monitoring'],['reconcile','⚖️ Reconcile','Message reconcile'],['proactive','🤖 Proactive agent','Proactive tasks'],['leads','🎯 Lead hunting','Client hunting'],['advice','💡 Advice','Proactive advice'],['parallel','⚡ Parallel tasks','Parallel agent work'],['shop','🛍️ Shop','Shopping'],['tutor','🎓 Tutor','Tutor'],['package','📦 Content packages','Full content packages'],['style','🎨 Style profiles','Style learning'],['voiceClone','🎙️ Voice clone','Voice cloning'],['liveTranslate','🌐 Live translate','Live translation'],['skillLearn','🧠 Skill learning','Learn new skills'],['booking','📅 Booking','Tickets + hotel booking'],['appBuild','📱 App builder','Build apps']]]
+];
+function getPath(o,p){ return p.split('.').reduce((a,k)=>a==null?undefined:a[k],o); }
+function setPath(o,p,v){ const ks=p.split('.'); let c=o; ks.slice(0,-1).forEach(k=>{ if(typeof c[k]!=='object'||c[k]===null) c[k]={}; c=c[k]; }); c[ks[ks.length-1]]=v; }
+function fillForms(){
+  qa('[data-k]').forEach(el=>{ const v=getPath(CONFIG,el.dataset.k); if(el.dataset.t==='bool') el.checked=el.dataset.k.startsWith('features.')?v!==false:!!v; else if(el.dataset.t==='json') el.value=v?JSON.stringify(v,null,1):''; else el.value=(v==null?(el.type==='color'?'#1D5DDF':''):v); });
+  $('featForm').innerHTML=FEATS.map(g=>'<h3 style="margin:6px 0 8px;font-size:13.5px">'+g[0]+' <small class="mut">('+g[1].length+' gates)</small></h3>'+g[1].map(f=>'<label class="tg" style="margin-bottom:8px"><div><b>'+f[1]+'</b><small>'+f[2]+'</small></div><input type="checkbox" class="sw" data-k="features.'+f[0]+'" data-t="bool"'+(getPath(CONFIG,'features.'+f[0])!==false?' checked':'')+'></label>').join('')).join('');
+}
+function collect(){
+  qa('[data-k]').forEach(el=>{ let v; if(el.dataset.t==='bool') v=el.checked; else if(el.dataset.t==='json'){ const t=el.value.trim(); if(!t){ v=undefined; } else { try{ v=JSON.parse(t); }catch(e){ throw new Error('JSON galat hai: '+el.dataset.k); } } } else { v=el.value.trim(); if(v===''&&el.type!=='color') v=undefined; }
+    if(v===undefined){ const ks=el.dataset.k.split('.'); const par=getPath(CONFIG,ks.slice(0,-1).join('.'))||(ks.length===1?CONFIG:null); if(par&&typeof par==='object') delete par[ks[ks.length-1]]; } else setPath(CONFIG,el.dataset.k,v); });
+  return CONFIG;
+}
+async function loadConfig(){ await ensureConfig(); fillForms(); }
+async function loadApp(){
+  await ensureConfig(); const sel=$('mdSel'); if(sel.options.length<2){ const M=[['gemini:gemini-3.8-flash','Gemini 3.8 Flash'],['gemini:gemini-3.5-flash-lite','Gemini 3.5 Flash Lite'],['gemini:gemini-3.1-pro-preview','Gemini 3.1 Pro'],['groq:openai/gpt-oss-120b','Groq GPT-OSS 120B (fast)']]; M.forEach(m=>{ const o=document.createElement('option'); o.value=m[0]; o.textContent=m[1]; sel.appendChild(o); }); }
+  fillForms(); const d=await api('commands'); $('tbCmd').innerHTML='<tr><th>When</th><th>Target</th><th>Command</th><th>Status</th><th></th></tr>'+(d.rows.map(c=>'<tr><td>'+ago(c.created_at)+'</td><td>'+esc(c.target)+'</td><td>'+esc(c.command)+'</td><td><span class="pill '+(c.status==='done'?'ok':'info')+'">'+esc(c.status)+'</span></td><td class="row" style="flex-wrap:nowrap">'+(c.status!=='done'&&c.status!=='cancelled'?'<button class="btn g s" onclick="cancelCmd(\''+c.id+'\')">Cancel</button>':'')+'<button class="btn g s" onclick="delCmd(\''+c.id+'\')">🗑</button></td></tr>').join('')||'<tr><td colspan="5" class="empty">No commands</td></tr>');
+}
+window.cancelCmd=id=>safe(async()=>{ await api('command-cancel',{id}); toast('Command cancelled'); loadApp(); });
+window.delCmd=id=>safe(async()=>{ if(!confirm('Delete this command record?')) return; await api('command-delete',{id}); toast('Deleted'); loadApp(); });
+$('cmdSend').onclick=()=>safe(async()=>{ const target=$('cmdTarget').value.trim(), command=$('cmdName').value.trim(); if(!target||!command) return toast('Target and command are both required'); let payload=undefined; const pt=$('cmdPayload').value.trim(); if(pt){ try{ payload=JSON.parse(pt); }catch(e){ return toast('Payload JSON is invalid'); } } await api('commands-send',{target,command,payload}); $('cmdName').value=''; $('cmdPayload').value=''; toast('Command sent'); loadApp(); });
+qa('[data-save]').forEach(b=>b.onclick=()=>safe(async()=>{ await ensureConfig(); collect(); await api('settings-set',{config:CONFIG}); toast('✅ Saved — live on the site'); fillForms(); }));
+
+/* ---------- keys ---------- */
+async function loadKeys(){
+  const d=await api('keys-list');
+  $('tbKeys').innerHTML='<tr><th>Provider</th><th>Key</th><th>Label</th><th>Uses</th><th>Last used</th><th>Status</th><th></th></tr>'+(d.rows.map(r=>'<tr><td><b>'+r.provider+'</b></td><td><code>'+esc(r.key_value)+'</code></td><td>'+esc(r.label||'')+'</td><td>'+(r.use_count||0)+'</td><td>'+ago(r.last_used_at)+'</td><td>'+(r.active?'<span class="pill ok">ON</span>':'<span class="pill bad">OFF</span>')+'</td><td class="row" style="flex-wrap:nowrap"><button class="btn g s" onclick="tgKey(\''+r.id+'\','+!r.active+')">'+(r.active?'Off':'On')+'</button><button class="btn g s" onclick="rotKey(\''+r.id+'\')">Rotate</button><button class="btn g s" onclick="resetKey(\''+r.id+'\')">Reset uses</button><button class="btn red s" onclick="rmKey(\''+r.id+'\')">Delete</button></td></tr>').join('')||'<tr><td colspan="7" class="empty">The pool is empty — add the first key.</td></tr>');
+}
+window.rotKey=id=>safe(async()=>{ const v=prompt('Paste the NEW key value for rotation (the old row is replaced; the value is never shown again):'); if(!v||v.trim().length<10) return toast('Rotation cancelled — a full new key value is required'); await api('keys-rotate',{id,new_value:v.trim()}); toast('Key rotated'); loadKeys(); });
+window.resetKey=id=>safe(async()=>{ await api('keys-usage-reset',{id}); toast('Usage count reset'); loadKeys(); });
+window.tgKey=(id,a)=>safe(async()=>{ await api('keys-toggle',{id,active:a}); loadKeys(); });
+window.rmKey=id=>safe(async()=>{ if(!confirm('Delete this key?')) return; await api('keys-delete',{id}); loadKeys(); });
+$('keyAdd').onclick=()=>safe(async()=>{ const v=$('keyVal').value.trim(); if(v.length<10) return toast('Paste the complete key'); await api('keys-add',{provider:$('keyProv').value,label:$('keyLabel').value.trim()||'key',key_value:v}); $('keyVal').value=''; $('keyLabel').value=''; toast('✅ Key add ho gayi'); loadKeys(); });
+
+/* ---------- announcements ---------- */
+async function loadAnn(){ const d=await api('announcements-list'); $('tbAnn').innerHTML='<tr><th>When</th><th>Title</th><th>Status</th><th></th></tr>'+(d.rows.map(a=>'<tr><td>'+dt(a.created_at)+'</td><td><b>'+esc(a.title)+'</b><br><small class="mut">'+esc((a.body||'').slice(0,80))+'</small></td><td>'+(a.active?'<span class="pill ok">live</span>':'<span class="pill bad">off</span>')+'</td><td class="row" style="flex-wrap:nowrap"><button class="btn g s" onclick="tgAnn(\''+a.id+'\','+!a.active+')">'+(a.active?'Off':'On')+'</button><button class="btn red s" onclick="rmAnn(\''+a.id+'\')">🗑</button></td></tr>').join('')||'<tr><td colspan="4" class="empty">No announcements</td></tr>'); }
+window.tgAnn=(id,a)=>safe(async()=>{ await api('announcement-toggle',{id,active:a}); loadAnn(); }); window.rmAnn=id=>safe(async()=>{ if(!confirm('Delete?')) return; await api('announcement-delete',{id}); loadAnn(); });
+$('anPub').onclick=()=>safe(async()=>{ if(!$('anT').value.trim()) return toast('Title likho'); await api('announce',{title:$('anT').value.trim(),body:$('anB').value.trim()}); $('anT').value=''; $('anB').value=''; toast('📣 Publish ho gaya'); loadAnn(); });
+
+/* ---------- support ---------- */
+async function loadTickets(){ const d=await api('tickets'); $('tbTk').innerHTML='<tr><th>Date</th><th>User</th><th>Subject</th><th>Message</th><th>Status</th><th>Jawab</th><th>Manage</th></tr>'+(d.rows.map(t=>'<tr><td>'+dt(t.created_at)+'</td><td>'+esc(t.user_email||'—')+(t.app?'<br><small class="mut">app: '+esc(t.app)+'</small>':'')+'</td><td>'+esc(t.subject||'—')+'</td><td style="max-width:300px">'+esc(t.message||'')+(t.admin_reply?'<br><small style="color:var(--ok)">↳ '+esc(t.admin_reply)+'</small>':'')+'</td><td><span class="pill '+(t.status==='open'?'info':'ok')+'">'+esc(t.status)+'</span></td><td>'+(t.status==='open'?'<textarea class="in" id="rep-'+t.id+'" rows="2" placeholder="Jawab…"></textarea><button class="btn s" style="margin-top:6px" onclick="repT(\''+t.id+'\')">Send</button>':'')+'</td><td class="row" style="flex-wrap:nowrap">'+(t.status==='closed'?'<button class="btn g s" onclick="reopenT(\''+t.id+'\')">Reopen</button>':'<button class="btn g s" onclick="closeT(\''+t.id+'\')">Close</button>')+'<button class="btn red s" onclick="delT(\''+t.id+'\')">🗑</button></td></tr>').join('')||'<tr><td colspan="7" class="empty">Inbox khaali hai</td></tr>'); loadRaniTickets(); }
+window.closeT=id=>safe(async()=>{ await api('tickets-close',{id}); toast('Ticket closed'); loadTickets(); });
+window.reopenT=id=>safe(async()=>{ await api('tickets-reopen',{id}); toast('Ticket reopened'); loadTickets(); });
+window.repT=id=>safe(async()=>{ const v=$('rep-'+id).value.trim(); if(!v) return; await api('ticket-reply',{id,reply:v}); toast('✅ Jawab bhej diya'); loadTickets(); });
+window.delT=id=>safe(async()=>{ if(!confirm('Delete this BADSHAH ticket permanently? Ye wapas nahi aayega.')) return; await api('tickets-delete',{id}); toast('Ticket deleted'); loadTickets(); });
+/* ---------- RANI support (separate table rani_support_tickets) ---------- */
+async function loadRaniTickets(){ const d=await api('rani-tickets'); if(d.unavailable){ $('tbTkRani').innerHTML='<tr><td class="empty">RANI tickets table abhi install nahi hui (migration 027 pending) — list/delete unavailable.</td></tr>'; return; } $('tbTkRani').innerHTML='<tr><th>Date</th><th>User</th><th>Subject</th><th>Message</th><th>Status</th><th>Jawab</th><th>Manage</th></tr>'+(d.rows.map(t=>'<tr><td>'+dt(t.created_at)+'</td><td>'+esc(t.user_email||t.user_id||'—')+'<br><small class="mut">app: rani</small></td><td>'+esc(t.subject||'—')+'</td><td style="max-width:300px">'+esc(t.message||'')+(t.admin_reply?'<br><small style="color:var(--ok)">↳ '+esc(t.admin_reply)+'</small>':'')+'</td><td><span class="pill '+(t.status==='open'?'info':'ok')+'">'+esc(t.status)+'</span></td><td>'+(t.status==='open'?'<textarea class="in" id="repR-'+t.id+'" rows="2" placeholder="Jawab…"></textarea><button class="btn s" style="margin-top:6px" onclick="repRT(\''+t.id+'\')">Send</button>':'')+'</td><td class="row" style="flex-wrap:nowrap">'+(t.status==='closed'?'<button class="btn g s" onclick="reopenRT(\''+t.id+'\')">Reopen</button>':'<button class="btn g s" onclick="closeRT(\''+t.id+'\')">Close</button>')+'<button class="btn red s" onclick="delRT(\''+t.id+'\')">🗑</button></td></tr>').join('')||'<tr><td colspan="7" class="empty">RANI inbox khaali hai</td></tr>'); }
+window.closeRT=id=>safe(async()=>{ await api('rani-tickets-close',{id}); toast('RANI ticket closed'); loadRaniTickets(); });
+window.reopenRT=id=>safe(async()=>{ await api('rani-tickets-reopen',{id}); toast('RANI ticket reopened'); loadRaniTickets(); });
+window.repRT=id=>safe(async()=>{ const v=$('repR-'+id).value.trim(); if(!v) return; await api('rani-ticket-reply',{id,reply:v}); toast('✅ Jawab bhej diya'); loadRaniTickets(); });
+window.delRT=id=>safe(async()=>{ if(!confirm('Delete this RANI ticket permanently? Ye wapas nahi aayega.')) return; await api('rani-tickets-delete',{id}); toast('RANI ticket deleted'); loadRaniTickets(); });
+
+/* ---------- system ---------- */
+async function loadSystem(){ await runHealth(); }
+async function runHealth(){ const d=await api('health'); const T=d.tables||{}; const need=['site_sessions','site_events','web_users','site_settings','device_commands','announcements'];
+  $('healthBox').innerHTML=Object.keys(T).map(k=>'<div class="tg" style="margin-bottom:8px"><div><b>'+k+'</b><small>'+(need.includes(k)?'migration 006':'app backend')+'</small></div><span class="pill '+(T[k]?'ok':'bad')+'">'+(T[k]?'OK':'missing')+'</span></div>').join(''); const miss=need.filter(k=>!T[k]); $('hSub').textContent=miss.length?miss.length+' table baqi':'sab theek ✓'; setMig(miss.length>0); }
+$('hRun').onclick=()=>safe(runHealth);
+$('cfgExp').onclick=()=>safe(async()=>{ await ensureConfig(); const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([JSON.stringify(CONFIG,null,2)],{type:'application/json'})); a.download='badshah-config.json'; a.click(); });
+$('cfgImp').onchange=e=>{ const f=e.target.files[0]; if(!f) return; f.text().then(t=>safe(async()=>{ const c=JSON.parse(t); if(!confirm('Make this config live?')) return; await api('settings-set',{config:c}); CONFIG=c; toast('✅ Config imported'); })); };
+
+
+/* ---------- v7.9.0 Wave 1 admin sections (F0.5) ---------- */
+function w1AdminMissing(el, action){
+  if(el) el.innerHTML='<p class="mut">Admin action "'+action+'" is not available right now — the worker route did not return data (route missing or server error). The data will appear here once the route is live.</p>';
+}
+async function loadApkVer(){
+  const b=$('kApkVer'), s=$('kApkVerSub'); if(!b) return;
+  try{
+    const r=await fetch('/version.json',{cache:'no-store'}); const d=await r.json();
+    if(d.name||d.version){ b.textContent=d.name||d.version; if(s) s.textContent='Live version.json • code '+(d.code!=null?d.code:'—'); return; }
+  }catch(e){}
+  try{
+    const c=await api('settings-get'); const v=c.config&&c.config.apk&&c.config.apk.version;
+    if(v){ b.textContent=v; if(s) s.textContent='Live /api/config (apk.version)'; return; }
+  }catch(e){}
+  if(s) s.textContent='Live version nahi mili — hardcoded fallback dikhaya ja raha hai';
+}
+let W1MEM=[], W1PEOPLE=[], W1PROM=[], W1SCAM=[], W1BLOCKED=[], W1PLANS=[], W1QUIZ=[], W1GEN=[];
+function w1RowMatch(r,q,u){ const hay=((r.text||r.title||r.display_name||r.value||r.subject||r.exam_name||r.prompt||'')+' '+(r.kind||r.channel||r.provider||'')).toLowerCase(); const okQ=!q||hay.includes(q); const okU=!u||String(r.user_id||'').toLowerCase().includes(u); return okQ&&okU; }
+function renderW1Memory(){
+  const q=($('w1mQ').value||'').trim().toLowerCase(), u=($('w1mUser').value||'').trim().toLowerCase();
+  const mem=W1MEM.filter(m=>w1RowMatch(m,q,u)), ppl=W1PEOPLE.filter(p=>w1RowMatch(p,q,u));
+  $('tbW1Mem').innerHTML='<tr><th>When</th><th>Kind</th><th>Text</th><th>User</th><th></th></tr>'+(mem.map(m=>'<tr><td>'+dt(m.created_at)+'</td><td>'+esc(m.kind||'')+'</td><td>'+esc((m.text||'').slice(0,120))+(m.media_ref?'<br><small class="mut">media: '+esc(m.media_ref)+'</small>':'')+'</td><td><code>'+esc(String(m.user_id||'').slice(0,8))+'…</code></td><td class="row" style="flex-wrap:nowrap"><button class="btn g s" onclick="editMemory(\''+m.id+'\')">Edit</button><button class="btn red s" onclick="delMemory(\''+m.id+'\')">🗑</button></td></tr>').join('')||'<tr><td colspan="5" class="empty">No memories yet</td></tr>');
+  $('tbW1People').innerHTML='<tr><th>Name</th><th>Phone</th><th>Relation</th><th>Birthday</th><th>Likes</th><th></th></tr>'+(ppl.map(p=>'<tr><td><b>'+esc(p.display_name||'')+'</b></td><td>'+esc(p.phone_e164||'—')+'</td><td>'+esc(p.relation||'—')+'</td><td>'+esc(p.birthday||'—')+'</td><td>'+esc((p.likes||[]).join(', '))+'</td><td class="row" style="flex-wrap:nowrap"><button class="btn g s" onclick="editPerson(\''+p.id+'\')">Edit</button><button class="btn red s" onclick="delPerson(\''+p.id+'\')">🗑</button></td></tr>').join('')||'<tr><td colspan="6" class="empty">No people yet</td></tr>');
+}
+window.editMemory=id=>safe(async()=>{ const m=W1MEM.find(x=>x.id===id); if(!m) return; const v=prompt('Edit memory text:',m.text||''); if(v===null) return; await api('memories-update',{id,fields:{text:v}}); toast('Memory updated'); loadW1Memory(); });
+window.delMemory=id=>safe(async()=>{ if(!confirm('Delete this memory?')) return; await api('memories-delete',{id}); toast('Memory deleted'); loadW1Memory(); });
+window.editPerson=id=>safe(async()=>{ const p=W1PEOPLE.find(x=>x.id===id); if(!p) return; const v=prompt('Edit person name:',p.display_name||''); if(v===null) return; await api('people-update',{id,fields:{display_name:v}}); toast('Person updated'); loadW1Memory(); });
+window.delPerson=id=>safe(async()=>{ if(!confirm('Delete this person?')) return; await api('people-delete',{id}); toast('Person deleted'); loadW1Memory(); });
+async function loadW1Memory(){
+  try{
+    const d=await api('w1-memory',{user_id:($('w1mUser').value||'').trim()||undefined});
+    if(d.ok===false){ $('w1mCounts').textContent=d.error||'Memory tables abhi server par nahi hain.'; $('tbW1Mem').innerHTML=''; $('tbW1People').innerHTML=''; return; }
+    W1MEM=d.memories||[]; W1PEOPLE=d.people||[];
+    $('w1mCounts').textContent=(d.counts.memories||0)+' memories • '+(d.counts.people||0)+' people (pehle 200 mein se gine gaye, sab users)';
+    renderW1Memory();
+  }catch(e){ w1AdminMissing($('w1mCounts'),'w1-memory'); }
+}
+window.editPromise=id=>safe(async()=>{ const p=W1PROM.find(x=>x.id===id); if(!p) return; const v=prompt('Edit promise title:',p.title||''); if(v===null) return; const s=prompt('Status (pending / done / overdue / cancelled):',p.status||'pending'); if(s===null) return; await api('promise-update',{id,fields:{title:v,status:s.trim()}}); toast('Promise updated'); loadW1Promises(); });
+window.delPromise=id=>safe(async()=>{ if(!confirm('Delete this promise?')) return; await api('promise-delete',{id}); toast('Promise deleted'); loadW1Promises(); });
+async function loadW1Promises(){
+  try{
+    const d=await api('w1-promises');
+    if(d.ok===false){ $('w1pCounts').textContent=d.error||'Promises table abhi server par nahi hai.'; $('tbW1Prom').innerHTML=''; return; }
+    const c=d.counts||{};
+    $('w1pCounts').textContent='Due abhi: '+(d.due||[]).length+' • pending '+(c.pending||0)+' • done '+(c.done||0)+' • overdue '+(c.overdue||0)+' • cancelled '+(c.cancelled||0)+' (counts: latest 200 rows)';
+    let rows=[];
+    try{ const full=await api('promises-list',{status:$('w1pStatus').value||undefined,user_id:($('w1pUser').value||'').trim()||undefined,limit:200}); if(full&&full.ok!==false) rows=full.rows||[]; }catch(e){ rows=[]; }
+    if(!rows.length) rows=(d.due||[]).map(p=>({...p}));
+    W1PROM=rows;
+    $('tbW1Prom').innerHTML='<tr><th>Title</th><th>Due</th><th>Status</th><th>User</th><th></th></tr>'+(W1PROM.map(p=>'<tr><td><b>'+esc(p.title||'')+'</b></td><td>'+dt(p.due_at)+'</td><td><span class="pill '+(p.status==='done'?'ok':'info')+'">'+esc(p.status)+'</span></td><td><code>'+esc(String(p.user_id||'').slice(0,8))+'…</code></td><td class="row" style="flex-wrap:nowrap"><button class="btn g s" onclick="editPromise(\''+p.id+'\')">Edit</button><button class="btn red s" onclick="delPromise(\''+p.id+'\')">🗑</button></td></tr>').join('')||'<tr><td colspan="5" class="empty">Koi promise due nahi</td></tr>');
+  }catch(e){ w1AdminMissing($('w1pCounts'),'w1-promises'); }
+}
+function renderW1Scam(){
+  const q=($('w1sQ').value||'').trim().toLowerCase(), u=($('w1sUser').value||'').trim().toLowerCase();
+  const ev=W1SCAM.filter(e=>w1RowMatch(e,q,u));
+  $('tbW1Scam').innerHTML='<tr><th>When</th><th>Channel</th><th>Value</th><th>Verdict</th></tr>'+(ev.map(e=>'<tr><td>'+dt(e.created_at)+'</td><td>'+esc(e.channel||'')+'</td><td>'+esc(String(e.value||'').slice(0,80))+'</td><td><span class="pill '+(e.verdict==='blocked'?'bad':e.verdict==='warned'?'gold':'ok')+'">'+esc(e.verdict)+'</span></td></tr>').join('')||'<tr><td colspan="4" class="empty">No scam checks yet</td></tr>');
+}
+async function loadW1Scam(){
+  try{
+    const d=await api('w1-scam');
+    if(d.ok===false){ $('w1sCounts').textContent=d.error||'Scam tables abhi server par nahi hain.'; $('tbW1Scam').innerHTML=''; $('tbW1Blocked').innerHTML=''; return; }
+    const c=d.counts||{};
+    W1SCAM=d.events||[]; W1BLOCKED=d.blocked||[];
+    $('w1sCounts').textContent='Checks (latest 100): blocked '+(c.blocked||0)+' • warned '+(c.warned||0)+' • allowed '+(c.allowed||0)+' • blocked numbers: '+(d.blocked||[]).length+' • active rules: '+(d.rules||0);
+    renderW1Scam();
+    $('tbW1Blocked').innerHTML='<tr><th>Number</th><th>Reason</th><th>Added</th><th></th></tr>'+((d.blocked||[]).map(b=>'<tr><td><b>'+esc(b.number||'')+'</b></td><td>'+esc(b.reason||'—')+'</td><td>'+dt(b.created_at)+'</td><td><button class="btn red s" onclick="delBlocked(\''+b.id+'\')">Unblock</button></td></tr>').join('')||'<tr><td colspan="4" class="empty">Blocked list khaali hai</td></tr>');
+  }catch(e){ w1AdminMissing($('w1sCounts'),'w1-scam'); }
+}
+window.delBlocked=id=>safe(async()=>{ if(!confirm('Unblock / delete this number?')) return; await api('blocked-delete',{id}); toast('Number unblocked'); loadW1Scam(); });
+function renderW1Study(){
+  const q=($('w1stQ').value||'').trim().toLowerCase(), u=($('w1stUser').value||'').trim().toLowerCase();
+  const plans=W1PLANS.filter(p=>w1RowMatch(p,q,u)), quiz=W1QUIZ.filter(p=>w1RowMatch(p,q,u));
+  $('tbW1Plans').innerHTML='<tr><th>Subject</th><th>Exam</th><th>Exam date</th><th>User</th></tr>'+(plans.map(p=>'<tr><td><b>'+esc(p.subject||'')+'</b></td><td>'+esc(p.exam_name||'—')+'</td><td>'+esc(p.exam_date||'pata nahi')+'</td><td><code>'+esc(String(p.user_id||'').slice(0,8))+'…</code></td></tr>').join('')||'<tr><td colspan="4" class="empty">No study plans yet</td></tr>');
+  $('tbW1Quiz').innerHTML='<tr><th>When</th><th>Subject</th><th>Score</th><th>%</th></tr>'+(quiz.map(q2=>'<tr><td>'+dt(q2.taken_at||q2.created_at)+'</td><td>'+esc(q2.subject||'')+'</td><td>'+(q2.score||0)+'/'+(q2.total||0)+'</td><td>'+(q2.total?Math.round(100*q2.score/q2.total)+'%':'—')+'</td></tr>').join('')||'<tr><td colspan="4" class="empty">No quiz results yet</td></tr>');
+}
+async function loadW1Study(){
+  try{
+    const d=await api('w1-study');
+    if(d.ok===false){ $('w1stCounts').textContent=d.error||'Study tables abhi server par nahi hain.'; $('tbW1Plans').innerHTML=''; $('tbW1Quiz').innerHTML=''; return; }
+    W1PLANS=d.plans||[]; W1QUIZ=d.results||[];
+    $('w1stCounts').textContent='Study plans: '+(d.plans||[]).length+' • quiz results: '+(d.results||[]).length+' • past papers (pehle 200 mein se): '+(d.papers||0);
+    renderW1Study();
+    loadStudyNotes(); loadPapers(); loadPractice(); loadRevision();
+  }catch(e){ w1AdminMissing($('w1stCounts'),'w1-study'); }
+}
+function renderW1Gen(){
+  const q=($('w1gQ').value||'').trim().toLowerCase(), u=($('w1gUser').value||'').trim().toLowerCase(), pv=$('w1gProv').value;
+  const rows=W1GEN.filter(g=>w1RowMatch(g,q,u)&&(!pv||(g.provider||'')===pv));
+  $('tbW1Gen').innerHTML='<tr><th>When</th><th>Prompt</th><th>Provider</th><th>Model</th><th>User</th><th></th></tr>'+(rows.map(g=>'<tr><td>'+dt(g.created_at)+'</td><td>'+esc((g.prompt||'').slice(0,100))+(g.output_url?'<br><a href="'+esc(g.output_url)+'" target="_blank" rel="noopener" style="font-size:12.5px">Open output ↗</a>':'')+'</td><td>'+esc(g.provider||'')+'</td><td>'+esc(g.model||'')+'</td><td><code>'+esc(String(g.user_id||'').slice(0,8))+'…</code></td><td><button class="btn red s" onclick="delGen(\''+g.id+'\')">🗑</button></td></tr>').join('')||'<tr><td colspan="6" class="empty">No generations yet</td></tr>');
+}
+window.delGen=id=>safe(async()=>{ if(!confirm('Delete this generation record?')) return; await api('generation-delete',{id}); toast('Generation deleted'); loadW1Gen(); });
+async function loadW1Gen(){
+  try{
+    const d=await api('w1-genhistory',{user_id:($('w1gUser').value||'').trim()||undefined,provider:$('w1gProv').value||undefined});
+    if(!d.ok){ $('w1gNote').textContent=d.error||'Generation history abhi server par nahi hai.'; $('tbW1Gen').innerHTML=''; return; }
+    W1GEN=d.rows||[];
+    $('w1gNote').textContent='Kul generations (latest 100): '+(d.rows||[]).length;
+    renderW1Gen();
+  }catch(e){ w1AdminMissing($('w1gNote'),'w1-genhistory'); }
+}
+
+/* ---------- v7.9.0 FULL ADMIN CONTROL (Phase 2) ---------- */
+/* Helpers for the new contract routes. A route that is not live yet shows a
+   disabled-with-note state instead of failing the whole section. */
+function routeNote(el, action){ if(el) el.innerHTML='<div class="note">Admin action "'+action+'" is not live yet — the worker route is still being built. This control is disabled until then.</div>'; }
+function tbDown(el, action, cols){ el.innerHTML='<tr><td colspan="'+cols+'" class="empty">Route "'+action+'" is not live yet — the worker route is still being built.</td></tr>'; }
+function tb(el, head, rows, empty){ el.innerHTML='<tr>'+head.map(h=>'<th>'+h+'</th>').join('')+'</tr>'+(rows.length?rows.join(''):'<tr><td colspan="'+head.length+'" class="empty">'+empty+'</td></tr>'); }
+const uid8=u=>'<code>'+esc(String(u||'').slice(0,8))+'…</code>';
+
+/* ----- password change + live-key kill-switch (System) ----- */
+$('pwChange').onclick=()=>safe(async()=>{
+  const cur=$('pwCur').value, nxt=$('pwNew').value, nxt2=$('pwNew2').value;
+  if(!cur||!nxt) return toast('Current and new password are both required');
+  if(nxt!==nxt2) return toast('The new passwords do not match');
+  await api('change-password',{current:cur,next:nxt});
+  $('pwCur').value=''; $('pwNew').value=''; $('pwNew2').value='';
+  sessionStorage.removeItem('ba_admin_pw'); PW=''; $('pw').value='';
+  $('panelView').classList.add('hidden'); $('loginView').classList.remove('hidden');
+  toast('Password changed — log in again with the new password');
+});
+$('liveKeySw').onchange=e=>safe(async()=>{ await api('live-key-toggle',{enabled:e.target.checked}); toast(e.target.checked?'Live key (BYOK) enabled':'Live key (BYOK) disabled — /api/live-key now returns 403'); });
+try{ fetch('/api/config').then(r=>r.json()).then(d=>{ const lk=d&&d.config&&d.config.live; if(lk&&lk.pooledKeyEnabled===false) $('liveKeySw').checked=false; }).catch(()=>{}); }catch(e){}
+
+/* ----- user detail / pairings / dost (Users) ----- */
+window.loadPairings=async()=>{ try{ const d=await api('pairings-list'); tb($('tbPair'),['Device','User','Paired',''],(d.rows||[]).map(p=>'<tr><td><b>'+esc(p.device_name||p.device_id||'—')+'</b></td><td>'+uid8(p.user_id)+'</td><td>'+dt(p.created_at||p.paired_at)+'</td><td><button class="btn red s" onclick="revokePair(\''+p.id+'\')">Revoke</button></td></tr>'),'No pairings'); }catch(e){ tbDown($('tbPair'),'pairings-list',4); } };
+window.revokePair=id=>safe(async()=>{ if(!confirm('Revoke this pairing? The device will need to pair again.')) return; await api('pairing-revoke',{id}); toast('Pairing revoked'); loadPairings(); });
+window.loadDost=async()=>{ try{ const d=await api('dost-list',{limit:100}); tb($('tbDost'),['When','User','Message',''],(d.rows||[]).map(m=>'<tr><td>'+dt(m.created_at)+'</td><td>'+uid8(m.user_id)+'</td><td>'+esc((m.message||m.text||'').slice(0,200))+'</td><td><button class="btn red s" onclick="delDost(\''+m.id+'\')">Delete</button></td></tr>'),'No Dost Room messages'); }catch(e){ tbDown($('tbDost'),'dost-list',4); } };
+window.delDost=id=>safe(async()=>{ if(!confirm('Delete this Dost Room message?')) return; await api('dost-delete',{id}); toast('Message deleted'); loadDost(); });
+$('profLoad').onclick=()=>safe(async()=>{ const id=$('profId').value.trim(); if(!id) return toast('Enter a user id first'); const d=await api('profile-get',{id}); const p=d.profile||{}; const c=d.counts||{}; $('profBox').innerHTML='<p style="line-height:1.8"><b>'+esc(p.display_name||p.name||'—')+'</b><br><span class="mut">'+esc(p.email||'')+' • joined '+dt(p.created_at)+'</span><br>Memories: <b>'+(c.memories??'—')+'</b> • Agent tasks: <b>'+(c.tasks??'—')+'</b> • Payments: <b>'+(c.payments??'—')+'</b><br>Status: '+(p.blocked?'<span class="pill bad">BLOCKED</span>':'<span class="pill ok">active</span>')+'</p>'; });
+$('profDel').onclick=()=>safe(async()=>{ const id=$('profId').value.trim(); if(!id) return toast('Enter a user id first'); if(!confirm('Delete this user profile permanently? This cannot be undone.')) return; await api('profile-delete',{id}); toast('Profile deleted'); $('profBox').innerHTML=''; loadUsers(); });
+
+/* ----- agent tasks ----- */
+async function loadAgent(){
+  try{
+    const d=await api('agent-tasks-list',{status:$('agStatus').value||undefined,user_id:($('agUser').value||'').trim()||undefined,limit:100});
+    if(d.ok===false) throw new Error(d.error||'failed');
+    $('agentNote').innerHTML='';
+    tb($('tbAgent'),['Task','User','Kind','Status','Progress','Updated',''],(d.tasks||[]).map(t=>'<tr><td><b>'+esc(t.title||'—')+'</b>'+(t.error?'<br><small style="color:#D92D20">'+esc(String(t.error).slice(0,120))+'</small>':'')+'</td><td>'+uid8(t.user_id)+'</td><td>'+esc(t.kind||'')+'</td><td><span class="pill '+(t.status==='done'?'ok':t.status==='failed'?'bad':'info')+'">'+esc(t.status)+'</span></td><td>'+(t.progress!=null?t.progress+'%':'—')+'</td><td>'+dt(t.updated_at||t.created_at)+'</td><td class="row" style="flex-wrap:nowrap"><button class="btn g s" onclick="viewTask(\''+t.id+'\')">View</button>'+(t.status==='waiting_approval'?'<button class="btn s" onclick="approveTask(\''+t.id+'\',\'approve\')">Approve</button><button class="btn red s" onclick="approveTask(\''+t.id+'\',\'cancel\')">Cancel</button>':'')+((t.status==='failed'||t.status==='cancelled')?'<button class="btn g s" onclick="retryTask(\''+t.id+'\')">Retry</button>':'')+'<button class="btn red s" onclick="delTask(\''+t.id+'\')">🗑</button></td></tr>'),'No agent tasks');
+  }catch(e){ tbDown($('tbAgent'),'agent-tasks-list',7); routeNote($('agentNote'),'agent-tasks-list'); }
+  loadLearnings();
+}
+window.viewTask=id=>safe(async()=>{ const d=await api('agent-task-get',{id}); const t=d.task||{}; const dec=d.decisions||[], logs=d.logs||[];
+  $('agDetail').innerHTML='<div class="card"><h3>Task detail — '+esc(t.title||t.id||'')+'</h3><p class="mut" style="line-height:1.8">Status: <b>'+esc(t.status||'')+'</b> • Goal: '+esc(t.goal||'—')+' • Attempts: '+(t.attempts!=null?t.attempts:'—')+' • Progress: '+(t.progress!=null?t.progress+'%':'—')+(t.error?'<br>Error: '+esc(t.error):'')+'</p><h3 style="margin-top:14px">Decisions</h3>'+(dec.length?dec.map(x=>'<p style="padding:6px 0;border-bottom:1px solid var(--line)">'+esc(x.decision||'')+' — '+esc(x.reasoning||'')+' <span class="mut">(confidence '+(x.confidence!=null?x.confidence:'—')+')</span></p>').join(''):'<p class="mut">No decisions recorded</p>')+'<h3 style="margin-top:14px">Logs</h3>'+(logs.length?logs.map(l=>'<p style="padding:4px 0;border-bottom:1px solid var(--line);font-size:13px"><span class="mut">'+dt(l.created_at)+'</span> '+esc(l.message||l.line||'')+'</p>').join(''):'<p class="mut">No logs</p>')+'</div>'; });
+window.approveTask=(id,dec)=>safe(async()=>{ await api('agent-task-approve',{id,decision:dec}); toast(dec==='approve'?'Task approved — queued':'Task cancelled'); loadAgent(); });
+window.retryTask=id=>safe(async()=>{ await api('agent-task-retry',{id}); toast('Task re-queued'); loadAgent(); });
+window.delTask=id=>safe(async()=>{ if(!confirm('Delete this agent task, including its logs and decisions?')) return; await api('agent-task-delete',{id}); toast('Task deleted'); loadAgent(); });
+async function loadLearnings(){ try{ const d=await api('agent-learnings-list',{limit:100}); tb($('tbLearn'),['When','Lesson',''],(d.rows||[]).map(l=>'<tr><td>'+dt(l.created_at)+'</td><td>'+esc(l.lesson||l.text||'')+'</td><td><button class="btn red s" onclick="delLearn(\''+l.id+'\')">🗑</button></td></tr>'),'No learnings yet'); }catch(e){ tbDown($('tbLearn'),'agent-learnings-list',3); } }
+window.delLearn=id=>safe(async()=>{ if(!confirm('Delete this learning?')) return; await api('agent-learnings-delete',{id}); toast('Learning deleted'); loadLearnings(); });
+
+/* ----- routines / jobs / briefings ----- */
+async function loadRoutines(){
+  try{ const d=await api('routines-list'); $('routNote').innerHTML=''; tb($('tbRout'),['Routine','Trigger','Enabled',''],(d.rows||[]).map(r=>'<tr><td><b>'+esc(r.name||r.title||'—')+'</b><br><small class="mut">'+esc((r.steps||[]).length?r.steps.length+' steps':'')+'</small></td><td>'+esc(r.trigger||r.schedule||'—')+'</td><td>'+(r.enabled?'<span class="pill ok">ON</span>':'<span class="pill bad">OFF</span>')+'</td><td class="row" style="flex-wrap:nowrap"><button class="btn g s" onclick="tgRout(\''+r.id+'\','+!r.enabled+')">'+(r.enabled?'Disable':'Enable')+'</button><button class="btn s" onclick="runRout(\''+r.id+'\')">Run now</button><button class="btn red s" onclick="delRout(\''+r.id+'\')">🗑</button></td></tr>'),'No routines'); }catch(e){ tbDown($('tbRout'),'routines-list',4); routeNote($('routNote'),'routines-list'); }
+  loadRoutineRuns(); loadJobs(); loadBriefings();
+}
+window.tgRout=(id,en)=>safe(async()=>{ await api('routine-toggle',{id,enabled:en}); loadRoutines(); });
+window.runRout=id=>safe(async()=>{ await api('routine-run',{id}); toast('Routine started'); loadRoutines(); });
+window.delRout=id=>safe(async()=>{ if(!confirm('Delete this routine?')) return; await api('routine-delete',{id}); loadRoutines(); });
+async function loadRoutineRuns(){ try{ const d=await api('routine-runs-list',{routine_id:$('rrId').value.trim()||undefined,limit:100}); tb($('tbRoutRuns'),['When','Routine','Status','Result'],(d.rows||[]).map(r=>'<tr><td>'+dt(r.created_at)+'</td><td>'+esc(r.routine_id||'—')+'</td><td><span class="pill '+(r.status==='done'?'ok':r.status==='failed'?'bad':'info')+'">'+esc(r.status)+'</span></td><td>'+esc((r.result||r.error||'').toString().slice(0,120))+'</td></tr>'),'No routine runs'); }catch(e){ tbDown($('tbRoutRuns'),'routine-runs-list',4); } }
+async function loadJobs(){ try{ const d=await api('jobs-list',{status:$('jobStatus').value||undefined,limit:100}); tb($('tbJobs'),['Job','Status','Attempts','Updated',''],(d.rows||[]).map(j=>'<tr><td><b>'+esc(j.name||j.type||'—')+'</b>'+(j.error?'<br><small style="color:#D92D20">'+esc(String(j.error).slice(0,100))+'</small>':'')+'</td><td><span class="pill '+(j.status==='done'?'ok':j.status==='failed'?'bad':'info')+'">'+esc(j.status)+'</span></td><td>'+(j.attempts!=null?j.attempts:'—')+'</td><td>'+dt(j.updated_at||j.created_at)+'</td><td class="row" style="flex-wrap:nowrap">'+(j.status!=='done'&&j.status!=='cancelled'?'<button class="btn g s" onclick="cancelJob(\''+j.id+'\')">Cancel</button>':'')+((j.status==='failed'||j.status==='cancelled')?'<button class="btn g s" onclick="retryJob(\''+j.id+'\')">Retry</button>':'')+'</td></tr>'),'No jobs'); }catch(e){ tbDown($('tbJobs'),'jobs-list',5); } }
+window.cancelJob=id=>safe(async()=>{ await api('job-cancel',{id}); toast('Job cancelled'); loadJobs(); });
+window.retryJob=id=>safe(async()=>{ await api('job-retry',{id}); toast('Job re-queued'); loadJobs(); });
+async function loadBriefings(){ try{ const d=await api('briefings-list',{limit:50}); tb($('tbBrief'),['Date','Delivered','Summary'],(d.rows||[]).map(b=>'<tr><td>'+dt(b.created_at||b.briefing_date)+'</td><td>'+(b.delivered_at?dt(b.delivered_at):'—')+'</td><td>'+esc((b.summary||b.content||'').toString().slice(0,200))+'</td></tr>'),'No briefings yet'); }catch(e){ tbDown($('tbBrief'),'briefings-list',3); } }
+
+/* ----- voiceprint ----- */
+async function loadVoiceprint(){
+  try{ const d=await api('voiceprints-list'); $('vpNote').innerHTML=''; tb($('tbVp'),['User','Status','Clone provider','Clone voice','Consent','Enrolled',''],(d.profiles||[]).map(p=>'<tr><td>'+uid8(p.user_id)+'</td><td><span class="pill '+(p.status==='enrolled'?'ok':p.status==='revoked'?'bad':'info')+'">'+esc(p.status)+'</span></td><td>'+esc(p.clone_provider||'—')+'</td><td>'+esc(p.clone_voice_id||'—')+'</td><td>'+(p.clone_consent_at?dt(p.clone_consent_at):'—')+'</td><td>'+dt(p.created_at)+'</td><td>'+(p.status!=='revoked'?'<button class="btn red s" onclick="revokeVp(\''+p.id+'\')">Revoke</button>':'')+'</td></tr>'),'No voiceprint profiles'); }catch(e){ tbDown($('tbVp'),'voiceprints-list',7); routeNote($('vpNote'),'voiceprints-list'); }
+  loadVpVerif();
+}
+window.revokeVp=id=>safe(async()=>{ if(!confirm('Revoke this voiceprint? The user will need to re-enrol.')) return; await api('voiceprint-revoke',{id}); toast('Voiceprint revoked'); loadVoiceprint(); });
+async function loadVpVerif(){ try{ const d=await api('voiceprint-verifications-list',{user_id:($('vpUser').value||'').trim()||undefined,limit:100}); tb($('tbVpVerif'),['When','User','Result'],(d.rows||[]).map(v=>'<tr><td>'+dt(v.created_at)+'</td><td>'+uid8(v.user_id)+'</td><td><span class="pill '+(v.result==='match'?'ok':v.result==='no_match'?'bad':'info')+'">'+esc(v.result||v.verdict||'')+'</span></td></tr>'),'No verifications yet'); }catch(e){ tbDown($('tbVpVerif'),'voiceprint-verifications-list',3); } }
+
+/* ----- safety ----- */
+let SRULES=[];
+async function loadSafety(){
+  try{ const d=await api('scam-rules-list'); $('safetyNote').innerHTML=''; SRULES=d.rules||[]; tb($('tbRules'),['Rule','Action','Active','Global',''],SRULES.map(r=>'<tr><td><b>'+esc(r.rule||r.pattern||'')+'</b></td><td>'+esc(r.action||'')+'</td><td>'+(r.active?'<span class="pill ok">ON</span>':'<span class="pill bad">OFF</span>')+'</td><td>'+(r.global?'yes':'—')+'</td><td class="row" style="flex-wrap:nowrap"><button class="btn g s" onclick="editRule(\''+r.id+'\')">Edit</button><button class="btn red s" onclick="delRule(\''+r.id+'\')">🗑</button></td></tr>'),'No scam rules'); }catch(e){ tbDown($('tbRules'),'scam-rules-list',5); routeNote($('safetyNote'),'scam-rules-list'); }
+  try{ const b=await api('w1-scam'); tb($('tbBlocked2'),['Number','Reason','Added',''],(b.blocked||[]).map(x=>'<tr><td><b>'+esc(x.number||'')+'</b></td><td>'+esc(x.reason||'—')+'</td><td>'+dt(x.created_at)+'</td><td><button class="btn red s" onclick="delBlocked(\''+x.id+'\')">Unblock</button></td></tr>'),'Blocked list is empty'); }catch(e){ tbDown($('tbBlocked2'),'w1-scam',4); }
+  loadSafetyEvents(); loadLocShares();
+}
+window.editRule=id=>{ const r=SRULES.find(x=>x.id===id); if(!r) return; window.__srId=id; $('srRule').value=r.rule||r.pattern||''; $('srAction').value=r.action||'block'; $('srActive').checked=!!r.active; $('srGlobal').checked=!!r.global; window.scrollTo(0,0); };
+window.saveScamRule=()=>safe(async()=>{ const rule=$('srRule').value.trim(); if(!rule) return toast('Enter a rule first'); await api('scam-rules-set',{id:window.__srId||undefined,rule,action:$('srAction').value,active:$('srActive').checked,global:$('srGlobal').checked}); window.__srId=null; $('srRule').value=''; toast('Scam rule saved'); loadSafety(); });
+window.delRule=id=>safe(async()=>{ if(!confirm('Delete this scam rule?')) return; await api('scam-rules-delete',{id}); toast('Rule deleted'); loadSafety(); });
+window.addBlocked=()=>safe(async()=>{ const number=$('bnNum').value.trim(); if(!number) return toast('Enter a number first'); await api('blocked-add',{number,reason:$('bnReason').value.trim()||undefined}); $('bnNum').value=''; $('bnReason').value=''; toast('Number blocked'); loadSafety(); });
+async function loadSafetyEvents(){ try{ const d=await api('safety-events-list',{user_id:($('seUser').value||'').trim()||undefined,type:$('seType').value||undefined,limit:100}); tb($('tbSafetyEv'),['When','User','Type','Details'],(d.rows||[]).map(e=>'<tr><td>'+dt(e.created_at)+'</td><td>'+uid8(e.user_id)+'</td><td><span class="pill info">'+esc(e.type||e.event_type||'')+'</span></td><td>'+esc(JSON.stringify(e.details||e.detail||{}).slice(0,160))+'</td></tr>'),'No safety events'); }catch(e){ tbDown($('tbSafetyEv'),'safety-events-list',4); } }
+async function loadLocShares(){ try{ const d=await api('location-shares-list'); tb($('tbLocShares'),['User','Shared with','Started','Last point',''],(d.shares||[]).map(s=>'<tr><td>'+uid8(s.user_id)+'</td><td>'+esc(s.person_id||s.person_name||'—')+'</td><td>'+dt(s.started_at||s.created_at)+'</td><td>'+(s.last_point?dt(s.last_point.recorded_at||s.last_point.at||s.updated_at):'—')+'</td><td><button class="btn red s" onclick="revokeShare(\''+s.id+'\')">Revoke</button></td></tr>'),'No active location shares'); }catch(e){ tbDown($('tbLocShares'),'location-shares-list',5); } }
+window.revokeShare=id=>safe(async()=>{ if(!confirm('Revoke this location share?')) return; await api('location-share-revoke',{id}); toast('Location share revoked'); loadLocShares(); });
+
+/* ----- misuse alerts (v7.9.0 TASK C) ----- */
+let MSFLAGS=[];
+function msSevPill(s){ return '<span class="pill '+(s==='high'?'bad':s==='medium'?'gold':'info')+'">'+esc(s||'')+'</span>'; }
+function msActLabel(a){ return {monitor:'monitor',warn:'warn',restrict:'restrict',block:'block',suspend:'suspend'}[a]||esc(a||'—'); }
+async function loadMisuse(){
+  try{
+    const s=await api('misuse-settings-get');
+    const st=(s.settings||{});
+    if(s.unavailable||st.installed===false){ $('msNote').innerHTML='<div class="note">The misuse table is not installed yet (migration 029 pending) — flags will appear once the table exists. Panel alerts and the answer path keep working meanwhile.</div>'; }
+    else $('msNote').innerHTML='';
+    $('msStatus').innerHTML='Email provider: <b>'+esc(st.provider||'none')+'</b>'+(st.emailConfigured?'':' — <b>Not configured — panel alerts only</b> (email is skipped + logged, never a 500)')+'<br>Admin email: <b>'+esc(st.adminEmailMasked||'•••')+'</b> (masked — the full address is never shown here)<br>Digest: daily '+esc(String(st.digestHourPKT??8))+':00 PKT (manual “Send digest now” until a scheduler exists) • Immediate email for: <b>'+esc((st.perFlagSeverities||['high']).join(', '))+'</b> + any flag while another flag is open (R11)<br>Alerts: <b>'+(st.enabled?'enabled':'DISABLED')+'</b>'+(st.lastDigest?' • Last digest: '+esc(st.lastDigest.sent_at||'')+' ('+(st.lastDigest.flags_included||0)+' flags, '+esc(st.lastDigest.email_status||'')+')':'');
+  }catch(e){ routeNote($('msNote'),'misuse-settings-get'); $('msStatus').textContent='Status unavailable — the worker route did not return data.'; }
+  loadMisuseFlags();
+}
+async function loadMisuseFlags(){
+  try{
+    const d=await api('misuse-flags-list',{status:$('msStatus_f').value||undefined,rule:$('msRule').value||undefined,severity:$('msSev').value||undefined,user_id:($('msUser').value||'').trim()||undefined,limit:100});
+    if(d.unavailable){ $('tbMisuse').innerHTML='<tr><td class="empty">The misuse table is not installed yet (migration 029 pending) — flags will appear once the table exists.</td></tr>'; const bd=$('msBd'); bd.classList.add('hidden'); return; }
+    MSFLAGS=d.rows||[];
+    const bd=$('msBd'); bd.textContent=d.open||0; bd.classList.toggle('hidden',!(d.open>0));
+    tb($('tbMisuse'),['When','User','Rule','Severity','Suggested action','Evidence (≤160)','Status',''],MSFLAGS.map(f=>'<tr><td>'+dt(f.created_at)+'</td><td>'+uid8(f.user_id)+'</td><td><b>'+esc(f.rule||'')+'</b></td><td>'+msSevPill(f.severity)+'</td><td><b>'+msActLabel(f.suggested_action)+'</b></td><td>'+esc(String(f.evidence_excerpt||'(counts only)').slice(0,160))+'</td><td><span class="pill '+(f.status==='open'?'info':f.status==='dismissed'?'bad':'ok')+'">'+esc(f.status)+'</span></td><td><button class="btn s" onclick="viewMisuse(\''+f.id+'\')">Review</button></td></tr>'),'No misuse flags — normal.');
+  }catch(e){ tbDown($('tbMisuse'),'misuse-flags-list',8); }
+}
+window.viewMisuse=id=>safe(async()=>{
+  const d=await api('misuse-flag-get',{id});
+  if(!d.ok){ toast(d.error||'Flag nahi mila'); return; }
+  const f=d.flag||{}, h=d.history||[];
+  const meta=f.evidence_meta||{};
+  $('msDetailCard').classList.remove('hidden');
+  $('msDetail').innerHTML='<p style="line-height:1.9"><b>'+esc(f.rule||'')+'</b> '+msSevPill(f.severity)+' • Status: <b>'+esc(f.status||'')+'</b> • '+dt(f.created_at)+'<br>User: '+uid8(f.user_id)+'<br><span style="font-size:16px">Suggested: <b style="color:var(--gold)">'+msActLabel(f.suggested_action)+'</b></span> <span class="mut">(suggestion only — the admin decides; nothing is auto-enforced)</span>'+(f.admin_action?'<br>Admin action: <b>'+esc(f.admin_action)+'</b>'+(f.admin_note?' — '+esc(f.admin_note):''):'')+'</p>'
+    +'<h3 style="margin-top:12px">Evidence (excerpt, ≤300 chars — never full content)</h3><p style="line-height:1.7">'+esc(f.evidence_excerpt||'(counts only, no text)')+'</p>'
+    +'<h3 style="margin-top:12px">Evidence details</h3><p class="mut" style="line-height:1.8">'+(Object.keys(meta).length?Object.keys(meta).map(k=>esc(k)+': <b>'+esc(typeof meta[k]==='object'?JSON.stringify(meta[k]):String(meta[k]))+'</b>').join('<br>'):'—')+'</p>'
+    +'<h3 style="margin-top:12px">Per-user history ('+h.length+' flags)</h3>'+(h.length?'<div class="tw"><table><tr><th>When</th><th>Rule</th><th>Severity</th><th>Status</th><th>Suggested</th></tr>'+h.map(x=>'<tr><td>'+dt(x.created_at)+'</td><td><b>'+esc(x.rule||'')+'</b></td><td>'+msSevPill(x.severity)+'</td><td>'+esc(x.status||'')+'</td><td>'+msActLabel(x.suggested_action)+'</td></tr>').join('')+'</table></div>':'<p class="mut">No other flags for this user.</p>')
+    +'<h3 style="margin-top:14px">Decision</h3><div class="row" style="margin-bottom:10px"><input class="in" id="msNoteIn" placeholder="Admin note (optional, shown in the audit log)…" style="flex:1;min-width:200px"></div>'
+    +'<div class="row"><button class="btn s" onclick="misuseAct(\''+f.id+'\',\'warned\')">⚠️ Warn</button><button class="btn gold s" onclick="misuseAct(\''+f.id+'\',\'restricted\')">⛔ Restrict (enforced)</button><button class="btn red s" onclick="misuseAct(\''+f.id+'\',\'blocked\')">🚫 Block</button><button class="btn red s" onclick="misuseAct(\''+f.id+'\',\'suspended\')">🔒 Suspend</button><button class="btn s" onclick="misuseAct(\''+f.id+'\',\'unblocked\')">✅ Unblock</button><button class="btn g s" onclick="misuseAct(\''+f.id+'\',\'dismissed\')">🗑 Dismiss</button></div>'
+    +'<p class="mut" style="margin-top:10px;line-height:1.6">Warn = recorded warning (you contact the user yourself — the system never tells the flagged user). Restrict = enforced: chat, image, video, call and voice return 403 for this user until unblocked. Block / Suspend = web_users.blocked=true (reversible via Unblock). Anonymous (IP-hash) flags cannot be account-enforced — the action is recorded only.</p>';
+  $('msDetailCard').scrollIntoView({behavior:'smooth',block:'start'});
+});
+window.misuseAct=(id,action)=>safe(async()=>{
+  const labels={warned:'Warn this user (record the warning)?',restricted:'RESTRICT this user? Chat, image, video, call and voice will return 403 until unblocked.',blocked:'BLOCK this user? Their account will be blocked until unblocked.',suspended:'SUSPEND this user? Their account stays blocked until unblocked.',unblocked:'Unblock this user (also clears any restriction)?',dismissed:'Dismiss this flag (no action against the user)?'};
+  if(!confirm(labels[action]||('Apply '+action+'?'))) return;
+  const note=($('msNoteIn')&&$('msNoteIn').value)||'';
+  const d=await api('misuse-action',{id,action,note:note||undefined});
+  if(d.ok===false){ toast(d.error||'Action failed'); return; }
+  toast('✅ '+action+(d.enforcedNote?' — '+d.enforcedNote:''));
+  $('msDetailCard').classList.add('hidden');
+  loadMisuseFlags();
+});
+window.testMisuseEmail=()=>safe(async()=>{
+  const d=await api('misuse-email-test');
+  if(d.ok===false){ toast('⚠️ '+d.error); return; }
+  toast('✅ Test email sent ('+d.provider+')');
+});
+window.sendMisuseDigest=()=>safe(async()=>{
+  const d=await api('misuse-digest-send');
+  $('msDigestOut').innerHTML='<div class="card" style="margin-bottom:0"><h3>Digest — '+d.included+' flags included • email: '+esc(d.email_status||'')+'</h3><p class="mut" style="line-height:1.7;white-space:pre-wrap">'+esc(d.digest||'')+'</p></div>';
+  toast(d.email_status==='sent'?'✅ Digest email sent':('Digest ready — email '+d.email_status));
+});
+
+/* ----- referrals (v7.9.0, migration 031) ----- */
+let REFROWS=[];
+async function loadReferrals(){
+  try{
+    const d=await api('referrals-list',{q:$('refQ').value.trim()||undefined,limit:100});
+    if(d.unavailable){ $('referralsNote').innerHTML='<div class="note">The referral tables are not installed yet (migration 031 pending) — stats will appear once the table exists.</div>'; $('refSummary').textContent='—'; tb($('tbReferrals'),['Referrer','Code','Joins','First join','Last join',''],[],'No referrers yet'); $('refDetailCard').classList.add('hidden'); return; }
+    $('referralsNote').innerHTML='';
+    REFROWS=d.rows||[];
+    const top=REFROWS[0];
+    $('refSummary').innerHTML='<b>'+num(d.totalReferrers||0)+'</b> referrers • <b>'+num(d.totalJoins||0)+'</b> joins'+(top&&top.joins>0?' • Top referrer: <b>'+esc(top.name||top.email||'—')+'</b> ('+num(top.joins)+' joins)':'');
+    tb($('tbReferrals'),['Referrer','Code','Joins','First join','Last join',''],REFROWS.map(r=>'<tr><td><b>'+esc(r.name||'—')+'</b><br><small class="mut">'+esc(r.email||'')+'</small>'+(r.phone?'<br><small class="mut">'+esc(r.phone)+'</small>':'')+'<br><small class="mut">'+esc((r.provider||'').replace('.com','')||'—')+'</small></td><td><code>'+esc(r.code||'—')+'</code></td><td><b>'+num(r.joins)+'</b></td><td>'+dt(r.first_join)+'</td><td>'+dt(r.last_join)+'</td><td><button class="btn s" onclick="loadReferralDetail(\''+esc(r.referrer_user_id)+'\')">Detail</button></td></tr>'),'No referrers yet — nobody has a referral code yet.');
+  }catch(e){ tbDown($('tbReferrals'),'referrals-list',6); }
+}
+window.loadReferralDetail=uid=>safe(async()=>{
+  const d=await api('referrals-detail',{user_id:uid});
+  if(d.unavailable){ $('referralsNote').innerHTML='<div class="note">The referral tables are not installed yet (migration 031 pending) — stats will appear once the table exists.</div>'; $('refDetailCard').classList.add('hidden'); return; }
+  if(!d.ok){ toast(d.error||'Referrer not found'); return; }
+  const f=d.referrer||{}, j=d.joined||[];
+  $('refDetailCard').classList.remove('hidden');
+  $('refDetail').innerHTML='<p style="line-height:1.9"><b>'+esc(f.name||'—')+'</b>'+(f.email?' • '+esc(f.email):'')+(f.phone?' • '+esc(f.phone):'')+'<br>Provider: '+esc((f.provider||'').replace('.com','')||'—')+' • Code: <code>'+esc(f.code||'—')+'</code> • Joins: <b>'+num(f.joins||0)+'</b><br><small class="mut">'+esc(f.firebase_uid||'')+'</small></p>'
+    +'<h3 style="margin-top:12px">Joined via this link ('+j.length+')</h3>'
+    +(j.length?'<div class="tw"><table><tr><th>Joined user</th><th>Email</th><th>Joined</th><th></th></tr>'+j.map(x=>'<tr><td><b>'+esc(x.name||'—')+'</b><br><small class="mut">'+esc(x.firebase_uid||'')+'</small></td><td>'+esc(x.email||'')+'</td><td>'+dt(x.joined_at)+'</td><td><button class="btn red s" onclick="delReferral(\''+x.id+'\',\''+esc(uid)+'\')">Delete</button></td></tr>').join('')+'</table></div>':'<p class="mut">Nobody has joined via this link yet.</p>');
+  $('refDetailCard').scrollIntoView({behavior:'smooth',block:'start'});
+});
+window.delReferral=(id,uid)=>safe(async()=>{
+  if(!confirm('Delete this join record? The referral code stays — only this join is removed.')) return;
+  const d=await api('referral-delete',{id});
+  if(d&&d.unavailable){ $('referralsNote').innerHTML='<div class="note">The referral tables are not installed yet (migration 031 pending) — stats will appear once the table exists.</div>'; return; }
+  if(!d||!d.ok){ toast((d&&d.error)||'Delete failed'); return; }
+  toast('Join record deleted');
+  if(uid) await loadReferralDetail(uid);
+  loadReferrals();
+});
+
+/* ----- business ----- */
+let BIZLEADS=[], BIZINV=[], BIZEXP=[], BIZPRICE=[];
+async function loadBusiness(){ loadBizClients(); loadBizLeads(); loadInvoices(); loadPayments(); loadExpenses(); loadBills(); loadPriceGuides(); }
+async function loadBizClients(){ try{ const d=await api('biz-clients-list'); tb($('tbClients'),['Client','Contact','Since',''],(d.rows||[]).map(c=>'<tr><td><b>'+esc(c.name||'—')+'</b></td><td>'+esc(c.email||c.phone||'—')+'</td><td>'+dt(c.created_at)+'</td><td class="row" style="flex-wrap:nowrap"><button class="btn g s" onclick="editClient(\''+c.id+'\')">Edit</button><button class="btn red s" onclick="delClient(\''+c.id+'\')">🗑</button></td></tr>'),'No clients'); }catch(e){ tbDown($('tbClients'),'biz-clients-list',4); } }
+window.editClient=id=>safe(async()=>{ const v=prompt('Edit client name:'); if(v===null||!v.trim()) return; await api('biz-client-update',{id,fields:{name:v.trim()}}); toast('Client updated'); loadBizClients(); });
+window.delClient=id=>safe(async()=>{ if(!confirm('Delete this client?')) return; await api('biz-client-delete',{id}); toast('Client deleted'); loadBizClients(); });
+async function loadBizLeads(){ try{ const d=await api('biz-leads-list'); BIZLEADS=d.rows||[]; tb($('tbLeads'),['Lead','Source','Status',''],BIZLEADS.map(l=>'<tr><td><b>'+esc(l.name||l.business||'—')+'</b><br><small class="mut">'+esc((l.draft||l.message||'').slice(0,90))+'</small></td><td>'+esc(l.source||'—')+'</td><td><span class="pill info">'+esc(l.status||'')+'</span></td><td class="row" style="flex-wrap:nowrap"><button class="btn g s" onclick="approveLead(\''+l.id+'\',\'contact\')">Approve contact</button><button class="btn g s" onclick="approveLead(\''+l.id+'\',\'draft\')">Approve draft</button><button class="btn g s" onclick="leadStatus(\''+l.id+'\')">Status</button><button class="btn red s" onclick="delLead(\''+l.id+'\')">🗑</button></td></tr>'),'No leads'); }catch(e){ tbDown($('tbLeads'),'biz-leads-list',4); } }
+window.approveLead=(id,what)=>safe(async()=>{ await api('biz-lead-approve',{id,what}); toast(what==='contact'?'Contact approved':'Draft approved'); loadBizLeads(); });
+window.leadStatus=id=>safe(async()=>{ const l=BIZLEADS.find(x=>x.id===id); const v=prompt('New lead status (new / contacted / won / lost):',l?l.status||'':''); if(v===null||!v.trim()) return; await api('biz-lead-status',{id,status:v.trim()}); toast('Lead status updated'); loadBizLeads(); });
+window.delLead=id=>safe(async()=>{ if(!confirm('Delete this lead?')) return; await api('biz-lead-delete',{id}); toast('Lead deleted'); loadBizLeads(); });
+async function loadInvoices(){ try{ const d=await api('invoices-list'); BIZINV=d.rows||[]; tb($('tbInv'),['Invoice','Client','Amount','Status',''],BIZINV.map(i=>'<tr><td><b>'+esc(i.number||i.id||'—')+'</b></td><td>'+esc(i.client_name||i.client_id||'—')+'</td><td>'+(i.amount!=null?Number(i.amount).toLocaleString('en-US')+' PKR':'—')+'</td><td><span class="pill '+(i.status==='paid'?'ok':i.status==='overdue'?'bad':'info')+'">'+esc(i.status||'')+'</span></td><td class="row" style="flex-wrap:nowrap"><button class="btn g s" onclick="invStatus(\''+i.id+'\')">Status</button>'+(i.pdf_url?'<a class="btn g s" href="'+esc(i.pdf_url)+'" target="_blank" rel="noopener">PDF ↗</a>':'')+'<button class="btn red s" onclick="delInv(\''+i.id+'\')">🗑</button></td></tr>'),'No invoices'); }catch(e){ tbDown($('tbInv'),'invoices-list',5); } }
+window.invStatus=id=>safe(async()=>{ const i=BIZINV.find(x=>x.id===id); const v=prompt('New invoice status (draft / sent / paid / overdue / cancelled):',i?i.status||'':''); if(v===null||!v.trim()) return; await api('invoice-status',{id,status:v.trim()}); toast('Invoice status updated'); loadInvoices(); });
+window.delInv=id=>safe(async()=>{ if(!confirm('Delete this invoice?')) return; await api('invoice-delete',{id}); toast('Invoice deleted'); loadInvoices(); });
+async function loadPayments(){ try{ const d=await api('payments-list'); tb($('tbPay'),['When','Direction','Method','Amount','Status',''],(d.rows||[]).map(p=>'<tr><td>'+dt(p.created_at)+'</td><td>'+esc(p.direction||p.type||'')+'</td><td>'+esc(p.method||'')+'</td><td>'+(p.amount!=null?Number(p.amount).toLocaleString('en-US')+' PKR':'—')+'</td><td><span class="pill '+(p.status==='confirmed'?'ok':p.status==='failed'?'bad':'info')+'">'+esc(p.status||'')+'</span></td><td class="row" style="flex-wrap:nowrap">'+(p.status==='pending'?'<button class="btn s" onclick="payConfirm(\''+p.id+'\')">Confirm</button><button class="btn red s" onclick="payFail(\''+p.id+'\')">Mark failed</button>':'')+'</td></tr>'),'No payments'); }catch(e){ tbDown($('tbPay'),'payments-list',6); } }
+window.payConfirm=id=>safe(async()=>{ await api('payment-confirm',{id}); toast('Payment confirmed'); loadPayments(); });
+window.payFail=id=>safe(async()=>{ await api('payment-fail',{id}); toast('Payment marked failed'); loadPayments(); });
+async function loadExpenses(){ try{ const d=await api('expenses-list'); BIZEXP=d.rows||[]; tb($('tbExp'),['When','Item','Amount',''],BIZEXP.map(e=>'<tr><td>'+dt(e.created_at)+'</td><td><b>'+esc(e.title||e.item||'—')+'</b></td><td>'+(e.amount!=null?Number(e.amount).toLocaleString('en-US')+' PKR':'—')+'</td><td class="row" style="flex-wrap:nowrap"><button class="btn g s" onclick="editExpense(\''+e.id+'\')">Edit</button><button class="btn red s" onclick="delExpense(\''+e.id+'\')">🗑</button></td></tr>'),'No expenses'); }catch(e){ tbDown($('tbExp'),'expenses-list',4); } }
+window.editExpense=id=>safe(async()=>{ const e=BIZEXP.find(x=>x.id===id); const v=prompt('New amount (PKR):',e&&e.amount!=null?e.amount:''); if(v===null||v.trim()===''||isNaN(+v)) return; await api('expense-update',{id,fields:{amount:+v}}); toast('Expense updated'); loadExpenses(); });
+window.delExpense=id=>safe(async()=>{ if(!confirm('Delete this expense?')) return; await api('expense-delete',{id}); toast('Expense deleted'); loadExpenses(); });
+async function loadBills(){ try{ const d=await api('bills-list'); tb($('tbBills'),['Bill','Provider','Amount','Due','Status',''],(d.rows||[]).map(b=>'<tr><td><b>'+esc(b.title||b.name||'—')+'</b></td><td>'+esc(b.provider||'')+'</td><td>'+(b.amount!=null?Number(b.amount).toLocaleString('en-US')+' PKR':'—')+'</td><td>'+esc(b.due_date||'—')+'</td><td><span class="pill '+(b.status==='paid'?'ok':b.status==='overdue'?'bad':'info')+'">'+esc(b.status||'')+'</span></td><td class="row" style="flex-wrap:nowrap">'+(b.status!=='paid'?'<button class="btn s" onclick="payBill(\''+b.id+'\')">Mark paid</button>':'')+'<button class="btn red s" onclick="delBill(\''+b.id+'\')">🗑</button></td></tr>'),'No bills'); }catch(e){ tbDown($('tbBills'),'bills-list',6); } }
+window.payBill=id=>safe(async()=>{ await api('bill-pay',{id}); toast('Bill marked paid'); loadBills(); });
+window.delBill=id=>safe(async()=>{ if(!confirm('Delete this bill?')) return; await api('bill-delete',{id}); toast('Bill deleted'); loadBills(); });
+async function loadPriceGuides(){ try{ const d=await api('price-guides-list'); BIZPRICE=d.rows||[]; tb($('tbPrice'),['Item','Price','Global',''],BIZPRICE.map(p=>'<tr><td><b>'+esc(p.item||p.service||'—')+'</b></td><td>'+(p.price!=null?Number(p.price).toLocaleString('en-US')+' PKR':'—')+'</td><td>'+(p.global||!p.user_id?'yes':'—')+'</td><td class="row" style="flex-wrap:nowrap"><button class="btn g s" onclick="editPrice(\''+p.id+'\')">Edit</button><button class="btn red s" onclick="delPrice(\''+p.id+'\')">🗑</button></td></tr>'),'No price guides'); }catch(e){ tbDown($('tbPrice'),'price-guides-list',4); } }
+window.editPrice=id=>{ const p=BIZPRICE.find(x=>x.id===id); if(!p) return; window.__pgId=id; $('pgItem').value=p.item||p.service||''; $('pgPrice').value=p.price!=null?p.price:''; $('pgGlobal').checked=!!(p.global||!p.user_id); window.scrollTo(0,0); };
+window.savePriceGuide=()=>safe(async()=>{ const item=$('pgItem').value.trim(), price=+$('pgPrice').value; if(!item||isNaN(price)) return toast('Enter an item and a price'); await api('price-guide-set',{id:window.__pgId||undefined,fields:{item,price},global:$('pgGlobal').checked}); window.__pgId=null; $('pgItem').value=''; $('pgPrice').value=''; toast('Price guide saved'); loadPriceGuides(); });
+window.delPrice=id=>safe(async()=>{ if(!confirm('Delete this price guide?')) return; await api('price-guide-delete',{id}); toast('Price guide deleted'); loadPriceGuides(); });
+
+/* ----- study extras ----- */
+async function loadStudyNotes(){ try{ const d=await api('study-notes-list',{limit:100}); tb($('tbNotes'),['When','Note',''],(d.rows||[]).map(n=>'<tr><td>'+dt(n.created_at)+'</td><td>'+esc((n.content||n.text||'').slice(0,200))+(n.source_image_ref?'<br><small class="mut">image: '+esc(n.source_image_ref)+'</small>':'')+'</td><td><button class="btn red s" onclick="delNote(\''+n.id+'\')">🗑</button></td></tr>'),'No study notes'); }catch(e){ tbDown($('tbNotes'),'study-notes-list',3); } }
+window.delNote=id=>safe(async()=>{ if(!confirm('Delete this study note?')) return; await api('study-note-delete',{id}); toast('Note deleted'); loadStudyNotes(); });
+async function loadPapers(){ try{ const d=await api('papers-list'); tb($('tbPapers'),['Title','Subject','Type',''],(d.rows||[]).map(p=>'<tr><td><b>'+esc(p.title||'—')+'</b></td><td>'+esc(p.subject||'—')+'</td><td>'+esc(p.type||(p.is_guess?'guess paper':'past paper'))+'</td><td><button class="btn red s" onclick="delPaper(\''+p.id+'\')">🗑</button></td></tr>'),'No past papers'); }catch(e){ tbDown($('tbPapers'),'papers-list',4); } }
+window.addPaper=()=>safe(async()=>{ const title=$('paperTitle').value.trim(); if(!title) return toast('Enter a paper title'); await api('paper-add-shared',{fields:{title,subject:$('paperSubj').value.trim()||undefined}}); $('paperTitle').value=''; $('paperSubj').value=''; toast('Paper added to the shared bank'); loadPapers(); });
+window.delPaper=id=>safe(async()=>{ if(!confirm('Delete this paper?')) return; await api('paper-delete',{id}); toast('Paper deleted'); loadPapers(); });
+let PLANITEMS=[];
+async function loadPlanItems(){ const pid=$('planId').value.trim(); if(!pid) return toast('Enter a plan id first'); try{ const d=await api('plan-items-list',{plan_id:pid}); PLANITEMS=d.rows||[]; tb($('tbPlanItems'),['Day','Topic','Status',''],PLANITEMS.map(i=>'<tr><td>'+esc(i.day||'')+'</td><td><b>'+esc(i.topic||'—')+'</b></td><td><span class="pill '+(i.status==='done'?'ok':i.status==='skipped'?'bad':'info')+'">'+esc(i.status||'')+'</span></td><td><button class="btn g s" onclick="updPlanItem(\''+i.id+'\')">Update</button></td></tr>'),'No items in this plan'); }catch(e){ tbDown($('tbPlanItems'),'plan-items-list',4); } }
+window.updPlanItem=id=>safe(async()=>{ const i=PLANITEMS.find(x=>x.id===id); const v=prompt('New status (planned / done / skipped):',i?i.status||'planned':'planned'); if(v===null||!v.trim()) return; await api('plan-item-update',{id,fields:{status:v.trim()}}); toast('Plan item updated'); loadPlanItems(); });
+async function loadPractice(){ try{ const d=await api('practice-list',{limit:100}); tb($('tbPractice'),['When','Skill','Duration','Result',''],(d.rows||[]).map(p=>'<tr><td>'+dt(p.created_at)+'</td><td><b>'+esc(p.skill||'—')+'</b></td><td>'+(p.duration!=null?p.duration+' min':'—')+'</td><td>'+esc(JSON.stringify(p.result||{}).slice(0,80))+'</td><td><button class="btn red s" onclick="delPractice(\''+p.id+'\')">🗑</button></td></tr>'),'No practice sessions'); }catch(e){ tbDown($('tbPractice'),'practice-list',5); } }
+window.delPractice=id=>safe(async()=>{ if(!confirm('Delete this practice session?')) return; await api('practice-delete',{id}); toast('Practice session deleted'); loadPractice(); });
+async function loadRevision(){ try{ const d=await api('revision-list',{due_only:$('revDue').checked}); tb($('tbRevision'),['Topic','Next review','Interval','Reps',''],(d.rows||[]).map(r=>'<tr><td><b>'+esc(r.topic||r.title||'—')+'</b></td><td>'+dt(r.next_review_at)+'</td><td>'+(r.interval||0)+' days</td><td>'+(r.reps||0)+'</td><td><button class="btn g s" onclick="resetRev(\''+r.id+'\')">Reset</button></td></tr>'),'Nothing due'); }catch(e){ tbDown($('tbRevision'),'revision-list',5); } }
+window.resetRev=id=>safe(async()=>{ await api('revision-reset',{id}); toast('Revision item reset'); loadRevision(); });
+
+/* ----- health ----- */
+let MEDS=[];
+async function loadHealth(){ loadHealthRem(); loadMedicines(); loadMedLogs(); loadMood(); loadDiary(); loadFamilyCare(); loadHealthMetrics(); loadDebts(); loadRelEvents(); loadFaces(); loadLost(); }
+async function loadHealthRem(){ try{ const d=await api('health-reminders-list'); tb($('tbHealthRem'),['Reminder','Type','Enabled',''],(d.rows||[]).map(r=>'<tr><td><b>'+esc(r.title||r.name||'—')+'</b></td><td>'+esc(r.type||'')+'</td><td>'+(r.enabled?'<span class="pill ok">ON</span>':'<span class="pill bad">OFF</span>')+'</td><td class="row" style="flex-wrap:nowrap"><button class="btn g s" onclick="tgHealthRem(\''+r.id+'\','+!r.enabled+')">'+(r.enabled?'Disable':'Enable')+'</button><button class="btn red s" onclick="delHealthRem(\''+r.id+'\')">🗑</button></td></tr>'),'No health reminders'); }catch(e){ tbDown($('tbHealthRem'),'health-reminders-list',4); } }
+window.tgHealthRem=(id,en)=>safe(async()=>{ await api('health-reminder-toggle',{id,enabled:en}); loadHealthRem(); });
+window.delHealthRem=id=>safe(async()=>{ if(!confirm('Delete this reminder?')) return; await api('health-reminder-delete',{id}); loadHealthRem(); });
+async function loadMedicines(){ try{ const d=await api('medicines-list'); MEDS=d.rows||[]; tb($('tbMeds'),['Medicine','Dosage','Stock',''],MEDS.map(m=>'<tr><td><b>'+esc(m.name||'—')+'</b></td><td>'+esc(m.dosage||'—')+'</td><td>'+(m.stock_left!=null?m.stock_left:'—')+(m.low_stock_at!=null&&m.stock_left!=null&&m.stock_left<=m.low_stock_at?' <span class="pill bad">LOW</span>':'')+'</td><td class="row" style="flex-wrap:nowrap"><button class="btn g s" onclick="editMed(\''+m.id+'\')">Edit</button><button class="btn red s" onclick="delMed(\''+m.id+'\')">🗑</button></td></tr>'),'No medicines'); }catch(e){ tbDown($('tbMeds'),'medicines-list',4); } }
+window.editMed=id=>safe(async()=>{ const m=MEDS.find(x=>x.id===id); const v=prompt('New dosage:',m?m.dosage||'':''); if(v===null) return; await api('medicine-update',{id,fields:{dosage:v}}); toast('Medicine updated'); loadMedicines(); });
+window.delMed=id=>safe(async()=>{ if(!confirm('Delete this medicine?')) return; await api('medicine-delete',{id}); toast('Medicine deleted'); loadMedicines(); });
+async function loadMedLogs(){ try{ const d=await api('medicine-logs-list',{medicine_id:$('mlMed').value.trim()||undefined,limit:100}); tb($('tbMedLogs'),['When','Medicine','Status',''],(d.rows||[]).map(l=>'<tr><td>'+dt(l.created_at||l.taken_at)+'</td><td>'+esc(l.medicine_id||'—')+'</td><td><span class="pill '+(l.status==='taken'?'ok':l.status==='missed'?'bad':'info')+'">'+esc(l.status||'')+'</span></td><td><button class="btn red s" onclick="delMedLog(\''+l.id+'\')">🗑</button></td></tr>'),'No medicine logs'); }catch(e){ tbDown($('tbMedLogs'),'medicine-logs-list',4); } }
+window.delMedLog=id=>safe(async()=>{ if(!confirm('Delete this log entry?')) return; await api('medicine-log-delete',{id}); toast('Log deleted'); loadMedLogs(); });
+async function loadMood(){ try{ const d=await api('mood-list',{user_id:($('moodUser').value||'').trim()||undefined,limit:100}); tb($('tbMood'),['When','User','Mood','Energy','Note',''],(d.rows||[]).map(m=>'<tr><td>'+dt(m.created_at)+'</td><td>'+uid8(m.user_id)+'</td><td>'+(m.mood||'—')+' / 5</td><td>'+(m.energy||'—')+'</td><td>'+esc((m.note||'').slice(0,100))+'</td><td><button class="btn red s" onclick="delMood(\''+m.id+'\')">🗑</button></td></tr>'),'No mood entries'); }catch(e){ tbDown($('tbMood'),'mood-list',6); } }
+window.delMood=id=>safe(async()=>{ if(!confirm('Delete this mood entry?')) return; await api('mood-delete',{id}); toast('Mood entry deleted'); loadMood(); });
+async function loadDiary(){ try{ const d=await api('diary-list',{user_id:($('diaryUser').value||'').trim()||undefined,limit:100}); tb($('tbDiary'),['Date','User','Entry',''],(d.rows||[]).map(x=>'<tr><td>'+dt(x.created_at||x.entry_date)+'</td><td>'+uid8(x.user_id)+'</td><td>'+esc((x.content||x.text||'').slice(0,200))+'</td><td><button class="btn red s" onclick="delDiary(\''+x.id+'\')">🗑</button></td></tr>'),'No diary entries'); }catch(e){ tbDown($('tbDiary'),'diary-list',4); } }
+window.delDiary=id=>safe(async()=>{ if(!confirm('Delete this diary entry?')) return; await api('diary-delete',{id}); toast('Diary entry deleted'); loadDiary(); });
+async function loadFamilyCare(){ try{ const d=await api('family-care-list'); tb($('tbFamCare'),['Person','Care type','Due','Status',''],(d.rows||[]).map(f=>'<tr><td><b>'+esc(f.person||f.person_name||'—')+'</b></td><td>'+esc(f.care_type||'')+'</td><td>'+dt(f.due_at||f.due_date)+'</td><td><span class="pill '+(f.status==='done'?'ok':'info')+'">'+esc(f.status||'')+'</span></td><td class="row" style="flex-wrap:nowrap">'+(f.status!=='done'?'<button class="btn s" onclick="doneCare(\''+f.id+'\')">Done</button>':'')+'<button class="btn red s" onclick="delCare(\''+f.id+'\')">🗑</button></td></tr>'),'No family care items'); }catch(e){ tbDown($('tbFamCare'),'family-care-list',5); } }
+window.doneCare=id=>safe(async()=>{ await api('family-care-done',{id}); toast('Marked done'); loadFamilyCare(); });
+window.delCare=id=>safe(async()=>{ if(!confirm('Delete this family care item?')) return; await api('family-care-delete',{id}); toast('Deleted'); loadFamilyCare(); });
+async function loadHealthMetrics(){ try{ const d=await api('health-metrics-list',{metric:$('hmMetric').value||undefined,limit:100}); tb($('tbHealthMet'),['When','Metric','Value',''],(d.rows||[]).map(m=>'<tr><td>'+dt(m.created_at||m.recorded_at)+'</td><td>'+esc(m.metric||m.type||'')+'</td><td>'+esc(String(m.value??''))+'</td><td><button class="btn red s" onclick="delHealthMet(\''+m.id+'\')">🗑</button></td></tr>'),'No health metrics'); }catch(e){ tbDown($('tbHealthMet'),'health-metrics-list',4); } }
+window.delHealthMet=id=>safe(async()=>{ if(!confirm('Delete this metric?')) return; await api('health-metric-delete',{id}); toast('Metric deleted'); loadHealthMetrics(); });
+async function loadDebts(){ try{ const d=await api('debts-list'); tb($('tbDebts'),['Person','Amount','Status',''],(d.rows||[]).map(x=>'<tr><td><b>'+esc(x.person||x.person_name||'—')+'</b></td><td>'+(x.amount!=null?Number(x.amount).toLocaleString('en-US')+' PKR':'—')+'</td><td><span class="pill '+(x.status==='settled'?'ok':'info')+'">'+esc(x.status||'')+'</span></td><td class="row" style="flex-wrap:nowrap">'+(x.status!=='settled'?'<button class="btn s" onclick="settleDebt(\''+x.id+'\')">Settle</button>':'')+'<button class="btn red s" onclick="delDebt(\''+x.id+'\')">🗑</button></td></tr>'),'No debts'); }catch(e){ tbDown($('tbDebts'),'debts-list',4); } }
+window.settleDebt=id=>safe(async()=>{ await api('debt-settle',{id}); toast('Debt settled'); loadDebts(); });
+window.delDebt=id=>safe(async()=>{ if(!confirm('Delete this debt?')) return; await api('debt-delete',{id}); toast('Debt deleted'); loadDebts(); });
+async function loadRelEvents(){ try{ const d=await api('rel-events-list',{person_id:$('rePerson').value.trim()||undefined}); tb($('tbRelEv'),['When','Person','Event',''],(d.rows||[]).map(e=>'<tr><td>'+dt(e.created_at||e.event_date)+'</td><td>'+esc(e.person_id||'—')+'</td><td>'+esc(e.title||e.event||'')+'</td><td><button class="btn red s" onclick="delRelEv(\''+e.id+'\')">🗑</button></td></tr>'),'No relationship events'); }catch(e){ tbDown($('tbRelEv'),'rel-events-list',4); } }
+window.delRelEv=id=>safe(async()=>{ if(!confirm('Delete this event?')) return; await api('rel-event-delete',{id}); toast('Event deleted'); loadRelEvents(); });
+async function loadFaces(){ try{ const d=await api('faces-list'); tb($('tbFaces'),['Person','Sightings','Last seen',''],(d.rows||[]).map(f=>'<tr><td><b>'+esc(f.person||f.name||'—')+'</b></td><td>'+(f.sightings||f.count||'—')+'</td><td>'+dt(f.last_seen_at||f.updated_at)+'</td><td><button class="btn red s" onclick="delFace(\''+f.id+'\')">🗑</button></td></tr>'),'No recognized faces'); }catch(e){ tbDown($('tbFaces'),'faces-list',4); } }
+window.delFace=id=>safe(async()=>{ if(!confirm('Delete this face record?')) return; await api('face-delete',{id}); toast('Face record deleted'); loadFaces(); });
+async function loadLost(){ try{ const d=await api('lost-list'); tb($('tbLost'),['Item','Last seen','Found',''],(d.rows||[]).map(l=>'<tr><td><b>'+esc(l.item||l.name||'—')+'</b></td><td>'+esc(l.last_seen_location||l.location_text||'—')+'</td><td>'+(l.found?'<span class="pill ok">found</span>':'<span class="pill bad">lost</span>')+'</td><td class="row" style="flex-wrap:nowrap">'+(!l.found?'<button class="btn s" onclick="foundLost(\''+l.id+'\')">Mark found</button>':'')+'<button class="btn red s" onclick="delLost(\''+l.id+'\')">🗑</button></td></tr>'),'No lost items'); }catch(e){ tbDown($('tbLost'),'lost-list',4); } }
+window.foundLost=id=>safe(async()=>{ await api('lost-found',{id}); toast('Marked found'); loadLost(); });
+window.delLost=id=>safe(async()=>{ if(!confirm('Delete this lost item?')) return; await api('lost-delete',{id}); toast('Deleted'); loadLost(); });
+
+/* ----- content ----- */
+async function loadContent(){ loadContentPkgs(); loadStyles(); loadDrafts(); loadCallSummaries(); }
+async function loadContentPkgs(){ try{ const d=await api('content-list'); tb($('tbContent'),['Title','Status','Created',''],(d.rows||[]).map(c=>'<tr><td><b>'+esc(c.title||'—')+'</b><br><small class="mut">'+esc((c.description||'').slice(0,90))+'</small></td><td><span class="pill '+(c.status==='published'?'ok':c.status==='ready'?'gold':'info')+'">'+esc(c.status||'')+'</span></td><td>'+dt(c.created_at)+'</td><td class="row" style="flex-wrap:nowrap"><button class="btn g s" onclick="approveContent(\''+c.id+'\',\'ready\')">Ready</button><button class="btn s" onclick="approveContent(\''+c.id+'\',\'published\')">Publish</button><button class="btn g s" onclick="approveContent(\''+c.id+'\',\'draft\')">Back to draft</button><button class="btn red s" onclick="delContent(\''+c.id+'\')">🗑</button></td></tr>'),'No content packages'); }catch(e){ tbDown($('tbContent'),'content-list',4); } }
+window.approveContent=(id,dec)=>safe(async()=>{ await api('content-approve',{id,decision:dec}); toast('Package set to '+dec); loadContentPkgs(); });
+window.delContent=id=>safe(async()=>{ if(!confirm('Delete this content package?')) return; await api('content-delete',{id}); toast('Package deleted'); loadContentPkgs(); });
+async function loadStyles(){ try{ const d=await api('style-list'); tb($('tbStyles'),['Style','Default',''],(d.rows||[]).map(s=>'<tr><td><b>'+esc(s.name||'—')+'</b><br><small class="mut">'+esc(s.tone||'')+' • '+esc((s.colours||s.colors||[]).join(', '))+'</small></td><td>'+(s.is_default?'<span class="pill ok">default</span>':'—')+'</td><td class="row" style="flex-wrap:nowrap">'+(!s.is_default?'<button class="btn g s" onclick="defStyle(\''+s.id+'\')">Set default</button>':'')+'<button class="btn red s" onclick="delStyle(\''+s.id+'\')">🗑</button></td></tr>'),'No style profiles'); }catch(e){ tbDown($('tbStyles'),'style-list',3); } }
+window.defStyle=id=>safe(async()=>{ await api('style-set-default',{id}); toast('Default style set'); loadStyles(); });
+window.delStyle=id=>safe(async()=>{ if(!confirm('Delete this style profile?')) return; await api('style-delete',{id}); toast('Style deleted'); loadStyles(); });
+async function loadDrafts(){ try{ const d=await api('drafts-list'); tb($('tbDrafts'),['Channel','Recipient','Status','Draft',''],(d.rows||[]).map(x=>'<tr><td>'+esc(x.channel||'')+'</td><td>'+esc(x.recipient||x.to||'—')+'</td><td><span class="pill '+(x.status==='approved'?'ok':x.status==='sent'?'ok':'info')+'">'+esc(x.status||'')+'</span></td><td>'+esc((x.draft||x.message||'').slice(0,120))+'</td><td class="row" style="flex-wrap:nowrap">'+(x.status!=='approved'&&x.status!=='sent'?'<button class="btn s" onclick="approveDraft(\''+x.id+'\')">Approve</button><button class="btn red s" onclick="discardDraft(\''+x.id+'\')">Discard</button>':'')+'</td></tr>'),'No message drafts'); }catch(e){ tbDown($('tbDrafts'),'drafts-list',5); } }
+window.approveDraft=id=>safe(async()=>{ await api('draft-approve',{id}); toast('Draft approved'); loadDrafts(); });
+window.discardDraft=id=>safe(async()=>{ if(!confirm('Discard this draft?')) return; await api('draft-discard',{id}); toast('Draft discarded'); loadDrafts(); });
+async function loadCallSummaries(){ try{ const d=await api('call-summaries-list'); tb($('tbCallSum'),['When','Summary','Decisions',''],(d.rows||[]).map(s=>'<tr><td>'+dt(s.created_at)+'</td><td>'+esc((s.summary||'').slice(0,200))+'</td><td>'+esc((s.decisions||[]).join('; ').slice(0,120))+'</td><td><button class="btn red s" onclick="delCallSum(\''+s.id+'\')">🗑</button></td></tr>'),'No call summaries'); }catch(e){ tbDown($('tbCallSum'),'call-summaries-list',4); } }
+window.delCallSum=id=>safe(async()=>{ if(!confirm('Delete this call summary?')) return; await api('call-summary-delete',{id}); toast('Summary deleted'); loadCallSummaries(); });
+
+/* ----- feedback ----- */
+async function loadFeedback(){
+  try{
+    const d=await api('feedback-list',{app:$('fbApp').value,limit:100});
+    $('fbNote').innerHTML='';
+    tb($('tbFb'),['When','App','User','Rating','Comment'],(d.rows||[]).map(f=>'<tr><td>'+dt(f.created_at)+'</td><td>'+esc(f.app||'')+'</td><td>'+uid8(f.user_id)+'</td><td>'+(f.rating!=null?f.rating+' / 5':'—')+'</td><td>'+esc(f.comment||'')+'</td></tr>'),'No feedback yet');
+  }catch(e){ tbDown($('tbFb'),'feedback-list',5); routeNote($('fbNote'),'feedback-list'); }
+}
+
+/* ----- retention ----- */
+const RET_KEYS=[['voiceprint_verifications','Voiceprint verifications',90,[7,30,90,180,365]],['routine_runs','Routine runs',90,[7,30,90,180,365]],['scam_events','Scam events',180,[7,30,90,180,365]],['call_summaries','Call summaries',365,[7,30,90,180,365]],['medicine_logs','Medicine logs',365,[7,30,90,180,365]],['location_shares','Location shares',30,[7,30,90]],['misuse_flags','Misuse flags',180,[7,30,90,180,365]]];
+async function loadRetention(){
+  try{
+    const d=await api('retention-get');
+    $('retNote').innerHTML='';
+    const w=d.windows||{};
+    $('retForm').innerHTML=RET_KEYS.map(k=>'<label class="f"><span>'+k[1]+' — kept for (days)</span><select class="in" id="ret-'+k[0]+'">'+k[3].map(v=>'<option value="'+v+'"'+((w[k[0]]??k[2])===v?' selected':'')+'>'+v+' days'+(k[0]==='location_shares'&&v===30?' (default)':'')+'</option>').join('')+'</select></label>').join('');
+    $('retLast').innerHTML=d.last_run?'<div class="card" style="margin-bottom:0"><h3>Last cleanup run</h3><p class="mut" style="line-height:1.8">'+esc(JSON.stringify(d.last_run))+'</p></div>':'<p class="mut">No cleanup run recorded yet.</p>';
+  }catch(e){ routeNote($('retNote'),'retention-get'); $('retForm').innerHTML=RET_KEYS.map(k=>'<label class="f"><span>'+k[1]+' — kept for (days)</span><select class="in" id="ret-'+k[0]+'" disabled>'+k[3].map(v=>'<option value="'+v+'"'+(k[2]===v?' selected':'')+'>'+v+' days</option>').join('')+'</select></label>').join(''); $('retLast').innerHTML='<p class="mut">Last-run report is unavailable until the retention route is live.</p>'; }
+}
+$('retSave').onclick=()=>safe(async()=>{ const windows={}; for(const k of RET_KEYS){ const v=+$('ret-'+k[0]).value; if(!k[3].includes(v)) throw new Error('Invalid window for '+k[1]+' — allowed: '+k[3].join(', ')); windows[k[0]]=v; } await api('retention-set',{windows}); toast('Retention windows saved'); loadRetention(); });
+$('retRun').onclick=()=>safe(async()=>{ if(!confirm('Run retention cleanup now? Rows older than the configured windows will be deleted.')) return; const d=await api('retention-run'); const del=d.deleted||{}; const parts=Object.keys(del).map(k=>k+': '+del[k]+' deleted'); $('retLast').innerHTML='<div class="card" style="margin-bottom:0"><h3>Cleanup run — '+dt(d.cleaned_at||new Date().toISOString())+'</h3><p class="mut" style="line-height:1.8">'+(parts.length?esc(parts.join(' • ')):'Nothing to delete')+'</p></div>'; toast('Cleanup finished'); });
+
+/* ----- presets (D-QA-07) ----- */
+/* Preset ids taken from src-web/app.html (AVATARS, LOOK.frames, LOOK.callThemes). */
+/* FIX (re-QA NB3, Boss 2026-12-04 NO PHOTO ANYWHERE): the old photo-era avatar
+   presets (Boss photo / 3D character / own-photo / hero-poster options) could
+   reintroduce Boss's photo/character looks if applied. Replaced with logo-only
+   presets — the BADSHAH logo is the only avatar. (Admin-only page; the worker
+   route is not live yet, but the list must not offer a photo look.) */
+const AVATAR_PRESETS=[['logo','BADSHAH Logo'],['logo-blue','BADSHAH Logo — Blue'],['logo-seal','BADSHAH Logo — Gold Seal'],['logo-banner','BADSHAH Logo — Banner'],['orb','Earth Orb'],['none','No Avatar']];
+const FRAME_PRESETS=[['off','Off — no frame'],['neonmor','Neon Peacock'],['samandar','Ocean Blue'],['aag','Fire Red'],['bijli','Green Lightning'],['sona','Golden Royal'],['gulabi','Pink Neon'],['barf','Ice Blue'],['rainbow','Rainbow Flow'],['guroob','Sunset'],['zumurrud','Emerald'],['midnight','Midnight'],['gulab','Rose']];
+const THEME_PRESETS=[['shahi','Royal Red'],['badshah','Badshah Purple'],['samandar','Ocean'],['aag','Fire'],['jangal','Jungle Green'],['sona','Royal Gold'],['gulabi','Pink Neon'],['barf','Ice Blue'],['guroob','Sunset'],['midnight','Midnight'],['zumurrud','Emerald'],['gulab','Rose'],['cyber','Cyber Yellow']];
+function presetToggle(kind,id,name,on,disabled){ return '<label class="tg"><div><b>'+esc(name)+'</b><small>'+esc(id)+'</small></div><input type="checkbox" class="sw" data-preset-kind="'+kind+'" data-preset-id="'+id+'"'+(on?' checked':'')+(disabled?' disabled':'')+'></label>'; }
+async function loadPresets(){
+  let cfg=null, live=false;
+  try{ const d=await api('avatar-config-get'); if(d&&d.ok!==false){ cfg=d; live=true; } }catch(e){ cfg=null; }
+  $('presetNote').innerHTML=live?'':'<div class="note">Admin action "avatar-config-get" is not live yet — the worker route is still being built. Presets are shown with their defaults and the toggles are disabled until then.</div>';
+  const isOn=(kind,id)=>{ const g=cfg&&cfg[kind]; if(g&&g[id]&&g[id].enabled===false) return false; return true; };
+  $('presetAvatars').innerHTML=AVATAR_PRESETS.map(p=>presetToggle('avatars',p[0],p[1],isOn('avatars',p[0]),!live)).join('');
+  $('presetFrames').innerHTML=FRAME_PRESETS.map(p=>presetToggle('frames',p[0],p[1],isOn('frames',p[0]),!live)).join('');
+  $('presetThemes').innerHTML=THEME_PRESETS.map(p=>presetToggle('themes',p[0],p[1],isOn('themes',p[0]),!live)).join('');
+  $('defAvatar').innerHTML=AVATAR_PRESETS.map(p=>'<option value="'+p[0]+'"'+((cfg&&cfg.defaultAvatar||'logo')===p[0]?' selected':'')+'>'+esc(p[1])+'</option>').join('');
+  $('defTheme').innerHTML=THEME_PRESETS.map(p=>'<option value="'+p[0]+'"'+((cfg&&cfg.defaultTheme||'samandar')===p[0]?' selected':'')+'>'+esc(p[1])+'</option>').join('');
+  $('defAvatar').disabled=!live; $('defTheme').disabled=!live; $('presetSave').disabled=!live;
+}
+$('presetSave').onclick=()=>safe(async()=>{
+  const collectKind=kind=>{ const o={}; qa('[data-preset-kind="'+kind+'"]').forEach(el=>{ o[el.dataset.presetId]={enabled:el.checked}; }); return o; };
+  await api('avatar-config-set',{avatars:collectKind('avatars'),frames:collectKind('frames'),themes:collectKind('themes'),defaultAvatar:$('defAvatar').value,defaultTheme:$('defTheme').value});
+  toast('Presets saved — default avatar: '+$('defAvatar').value+', default theme: '+$('defTheme').value);
+});
+
+/* ----- audit log ----- */
+async function loadAudit(){
+  try{
+    const d=await api('admin-audit-list',{limit:100});
+    if(d.unavailable){ $('auditNote').innerHTML='<div class="note">The audit log table is not installed yet (migration 026 pending) — admin actions are not being recorded. The list will appear once the table exists.</div>'; $('tbAudit').innerHTML=''; return; }
+    $('auditNote').innerHTML='';
+    tb($('tbAudit'),['When','Action','Target table','Target id','Detail'],(d.rows||[]).map(a=>'<tr><td>'+dt(a.created_at)+'</td><td><b>'+esc(a.action||'')+'</b></td><td>'+esc(a.target_table||'—')+'</td><td>'+esc(a.target_id||'—')+'</td><td>'+esc(JSON.stringify(a.detail||{}).slice(0,160))+'</td></tr>'),'No audit entries yet');
+  }catch(e){ routeNote($('auditNote'),'admin-audit-list'); tbDown($('tbAudit'),'admin-audit-list',5); }
+}
+
+/* ---------- login ---------- */
+async function enter(){ $('loginErr').textContent=''; try{ await api('stats'); sessionStorage.setItem('ba_admin_pw',PW); $('loginView').classList.add('hidden'); $('panelView').classList.remove('hidden'); go('overview'); }catch(e){ PW=''; sessionStorage.removeItem('ba_admin_pw'); $('loginView').classList.remove('hidden'); $('panelView').classList.add('hidden'); $('loginErr').textContent=e.message; } }
+$('btnLogin').onclick=()=>{ PW=$('pw').value; enter(); }; $('pw').addEventListener('keydown',e=>{ if(e.key==='Enter') $('btnLogin').click(); });
+if(PW) enter();
+</script>
 </body>
 </html>

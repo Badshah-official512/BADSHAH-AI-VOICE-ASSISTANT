@@ -1,17 +1,18 @@
-/* BADSHAH AI service worker (v7.3) — precached shell + network-first pages, cache-first assets
+/* BADSHAH AI service worker (v8.1.0) — precached shell + network-first pages, cache-first assets
    WS4 offline fix (2026-11-30): the shell is precached at install so the app OPENS without net.
    Pages are network-first (updates keep flowing online) + stored on success + cache fallback,
    with navigations falling back to the cached shell. A fetch failure NEVER rejects respondWith. */
-const CACHE = 'badshah-v790-3'; /* bumped 2026-11-30 (WS4 offline fix): activate purges the badshah-v790-2 cache. version.json stays 33/7.9.0 — the SW cache name is the version signal, as in the blur fix. */
+const CACHE = 'badshah-v810-1'; /* bumped 2026-12-04 (v8.1.0, Boss: no photo anywhere): activate purges the badshah-v790-3 cache, which precached the photo assets. The new logos are precached instead. */
 const SHELL = ['/', '/app.html', '/app-ui.css', '/orb.css', '/bh-core.js', '/config.js',
   '/bh-app.js', '/orb.js', '/manifest.webmanifest', '/manifest.json',
-  '/icon-192.png', '/icon-512.png', '/version.json', '/icon.png',
-  /* WS4 FIX (2026-11-30, D5): version.json + icon.png were fetched on every boot
+  '/assets/logo-app-icon.png', '/version.json',
+  /* WS4 FIX (2026-11-30, D5): version.json + the logo were fetched on every boot
      but never precached, so they 504'd on a cold offline open after a single online
-     load. Cache name stays badshah-v790-3 — the changed sw.js bytes trigger the
-     SW update and the same-name cache is refilled on install. */
-  '/assets/face-orb.webp', '/assets/badshah-body-red.webp', '/assets/badshah-hero-red.webp',
-  '/assets/chat-bg-v4.webp', '/assets/fonts/fonts-local.css',
+     load. v8.1.0: the photo assets (portrait / hero / body / chat background)
+     are NO LONGER precached — the new logos are, so the app opens offline with the
+     logo, never a photo. */
+  '/assets/logo-header.png', '/assets/logo-about.png',
+  '/assets/fonts/fonts-local.css',
   '/assets/fonts/inter-400.woff2', '/assets/fonts/inter-600.woff2',
   '/assets/fonts/inter-700.woff2', '/assets/fonts/inter-800.woff2',
   '/assets/fonts/baloo-2-700.woff2', '/assets/fonts/baloo-2-800.woff2'];

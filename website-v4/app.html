@@ -10,14 +10,14 @@
 <meta property="og:type" content="website">
 <meta property="og:title" content="BADSHAH App — BADSHAH Voice Assistant AI">
 <meta property="og:description" content="Chat, call and create with Ai BADSHAH live. Free unlimited chat + live voice assistant.">
-<meta property="og:image" content="https://badshah222-ai.pages.dev/og-image.png">
-<meta name="theme-color" content="#060202">
+<meta property="og:image" content="https://badshah222-ai.pages.dev/assets/logo-about.png">
+<meta name="theme-color" content="#E8EEFA">
 <link rel="manifest" href="/manifest.webmanifest">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<link rel="apple-touch-icon" href="/assets/icon-192.png">
-<link rel="icon" href="icon.png">
+<link rel="apple-touch-icon" href="/assets/logo-app-icon.png">
+<link rel="icon" href="assets/logo-app-icon.png">
 <link rel="manifest" href="manifest.json">
 <link rel="stylesheet" href="orb.css">
 <link rel="stylesheet" href="app-ui.css">
@@ -32,7 +32,7 @@
 
 <!-- ================= AUTH ================= -->
 <div id="lockView" class="hidden" style="position:fixed;inset:0;z-index:300;background:var(--bg);flex-direction:column;align-items:center;justify-content:center;gap:13px;padding:24px">
-  <img src="assets/face-orb.webp" alt="" style="width:92px;height:92px;border-radius:50%;object-fit:cover;border:2px solid var(--line)" onerror="this.style.display='none'">
+  <img src="assets/logo-app-icon.png" alt="" style="width:92px;height:92px;border-radius:50%;object-fit:cover;border:2px solid var(--line)" onerror="this.style.display='none'">
   <h2 style="margin:0;font-size:21px">BADSHAH AI is locked</h2>
   <p style="color:var(--mut);margin:0">Enter your PIN to unlock</p>
   <input id="lockPin" type="password" inputmode="numeric" maxlength="8" autocomplete="off" onkeydown="if(event.key==='Enter')lockTry()" style="font-size:24px;text-align:center;letter-spacing:8px;padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--panel);color:var(--txt);width:210px">
@@ -45,31 +45,42 @@
        sign-in screen showed no offline cue. This fixed pill sits on #authView itself
        (hidden online, so the online layout is untouched) and is also shown by the
        inline script below the moment the page parses offline, before bh-app.js loads. -->
-  <div id="authOfflineNote" class="hidden" style="position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:60;max-width:calc(100vw - 24px);padding:10px 14px;border-radius:14px;background:linear-gradient(90deg,#8F0016,#3A0208);color:#fff;font-size:13.5px;line-height:1.45;text-align:center;box-shadow:0 10px 24px rgba(0,0,0,.35)"><span data-ui="offlineAuthNote">You're offline — sign-in needs internet. You can still chat as a guest.</span></div>
+  <div id="authOfflineNote" class="hidden" style="position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:60;max-width:calc(100vw - 24px);padding:10px 14px;border-radius:14px;background:linear-gradient(90deg,#1D5DDF,#1343A7);color:#fff;font-size:13.5px;line-height:1.45;text-align:center;box-shadow:0 10px 24px rgba(0,0,0,.35)"><span data-ui="offlineAuthNote">You're offline — sign-in needs internet. You can still chat as a guest.</span></div>
   <script>try{if(!navigator.onLine){var _aon=document.getElementById('authOfflineNote');if(_aon)_aon.classList.remove('hidden');}}catch(e){}</script>
-  <div class="auth-wrap">
-    <div class="auth-hero">
-      <div class="orb-host auth-orb" id="authOrb"></div>
-      <h1>BADSHAH <span>AI</span></h1>
-      <p data-ui="authHeroSub">An AI that listens, thinks and talks with you. Chat, images, live calls and phone control — all free.</p>
-      <ul class="auth-feats"><li data-ui="authFeatChat">Free unlimited chat</li><li data-ui="authFeatImg">Free AI images</li><li data-ui="authFeatCall">Live voice call</li><li data-ui="authFeatPhone">Phone control</li><li data-ui="authFeatMem">Memory</li></ul>
+  <div class="auth2-wrap">
+    <div class="auth2-logo"><img src="assets/logo-app-icon.png" alt="BADSHAH AI"></div>
+    <div class="auth2-title">Welcome Back</div>
+    <div class="auth2-sub">Sign in to continue</div>
+    <p class="auth2-desc">Chat, images, live calls and phone control — all free, on the web and the Android app.</p>
+    <div class="auth2-card">
+      <div class="auth2-field" id="authNameField" style="display:none">
+        <span class="auth2-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5"/></svg></span>
+        <input id="authName" type="text" placeholder="Your name" autocomplete="name">
+      </div>
+      <div class="auth2-field">
+        <span class="auth2-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5"/></svg></span>
+        <input id="authEmail" type="email" placeholder="Email" autocomplete="email">
+      </div>
+      <div class="auth2-field">
+        <span class="auth2-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span>
+        <input id="authPass" type="password" placeholder="Password" autocomplete="current-password">
+        <button class="auth2-eye" id="authEye" type="button" aria-label="Show password"></button>
+      </div>
+      <div class="auth2-err" id="authErr"></div>
+      <div class="auth2-row">
+        <label class="auth2-remember"><input id="authRemember" type="checkbox" checked> Remember me</label>
+        <button class="auth2-forgot" id="authForgot" type="button">Forgot Password?</button>
+      </div>
+      <button class="auth2-login" id="btnLogin" type="button" disabled><span id="authLoginTxt">Login</span><span class="auth2-arrow">&#8594;</span><span class="auth2-spin"></span></button>
+      <div class="auth2-or">OR CONTINUE WITH</div>
+      <button class="auth2-google" id="btnGoogle" type="button" aria-label="Continue with Google"><svg width="28" height="28" viewBox="0 0 48 48"><path fill="#FFC107" d="M43.6 20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3 0 5.8 1.1 7.9 3l5.7-5.7C34 6.1 29.3 4 24 4 13 4 4 13 4 24s9 20 20 20 20-9 20-20c0-1.3-.1-2.3-.4-4z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3 0 5.8 1.1 7.9 3l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.3-.4-4z"/></svg></button>
+      <div class="auth2-signup"><span id="authModeTxt">Don't have an account?</span> <button id="btnAuthMode" type="button">Create one</button></div>
+      <button class="auth2-guest" id="btnGuest" type="button">Chat as a guest — no account needed</button>
+      <p class="auth2-guest-note">In guest mode, chat and images are free. A live call and Memory need an account.</p>
+      <div class="note hidden" id="fbNote">Owner setup pending: the Firebase web config still needs to be pasted into config.js — chat will run in demo mode.</div>
     </div>
-    <div class="auth-card">
-      <h2 data-ui="authGetStarted">Get started</h2>
-      <p data-ui="authOneAccount">One account — on the web and the Android app both.</p>
-      <input class="field" id="authName" type="text" placeholder="Your name (for sign up)" data-ui-ph="authNamePh" autocomplete="name">
-      <input class="field" id="authEmail" type="email" placeholder="Email" data-ui-ph="authEmailPh" autocomplete="email">
-      <input class="field" id="authPass" type="password" placeholder="Password" data-ui-ph="authPassPh" autocomplete="current-password">
-      <div class="err" id="authErr"></div>
-      <button class="btn btn-p" id="btnLogin"><span data-ui="authLogin">Login</span></button>
-      <button class="btn btn-g" id="btnSignup"><span data-ui="authSignup">Create a free account</span></button>
-      <div class="or"><span data-ui="authOr">or</span></div>
-      <button class="btn btn-g" id="btnGoogle"><svg width="18" height="18" viewBox="0 0 48 48"><path fill="#FFC107" d="M43.6 20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3 0 5.8 1.1 7.9 3l5.7-5.7C34 6.1 29.3 4 24 4 13 4 4 13 4 24s9 20 20 20 20-9 20-20c0-1.3-.1-2.3-.4-4z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3 0 5.8 1.1 7.9 3l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.3-.4-4z"/></svg> <span data-ui="authGoogle">Continue with Google</span></button>
-      <p class="auth-alt"><span data-ui="authTermsA">By continuing you accept our</span> <a href="#" onclick="showView('terms');return false;"><span data-ui="authTermsLink">Terms</span></a><span data-ui="authTermsB">. Everything is free.</span></p>
-      <button class="btn btn-g" id="btnGuest" type="button"><span data-ui="authGuest">Chat as a guest — no account needed</span></button>
-      <p class="auth-alt" data-ui="authGuestNote">In guest mode, chat and images are free. A live call and Memory need an account.</p>
-      <div class="note hidden" id="fbNote" data-ui="authFbNote">Owner setup pending: the Firebase web config still needs to be pasted into config.js — chat will run in demo mode.</div>
-    </div>
+    <div class="auth2-foot">DREAM • CREATE • ACHIEVE</div>
+    <p class="auth2-fair">By continuing you agree to fair use and our <a href="#" onclick="showView('terms');return false;">Terms</a>. Free plan: Flex + Max chat unlimited, Uni images free.</p>
   </div>
 </div>
 
@@ -77,14 +88,14 @@
 <div id="appView" class="hidden">
   <div id="updBanner" class="hidden" style="margin:calc(10px + env(safe-area-inset-top)) 10px 10px;padding:12px 14px;border-radius:16px;background:linear-gradient(90deg,var(--blue),var(--purple));color:#fff;gap:10px;align-items:center;justify-content:space-between;font-size:14.5px;box-shadow:0 10px 24px rgba(var(--mc),.35)">
     <span><b>A new update is available</b> — v<span id="updVer"></span></span>
-    <span style="display:flex;gap:8px;align-items:center"><a id="updLink" href="/BADSHAH-AI.apk" style="background:#fff;color:#8F0016;padding:7px 14px;border-radius:999px;font-weight:700;text-decoration:none">Download</a><button id="updClose" type="button" style="background:transparent;border:0;color:#fff;font-size:17px;cursor:pointer">✕</button></span>
+    <span style="display:flex;gap:8px;align-items:center"><a id="updLink" href="/BADSHAH-AI.apk" style="background:#fff;color:#1343A7;padding:7px 14px;border-radius:999px;font-weight:700;text-decoration:none">Download</a><button id="updClose" type="button" style="background:transparent;border:0;color:#fff;font-size:17px;cursor:pointer">✕</button></span>
   </div>
-  <div id="offlineBanner" class="hidden" style="margin:10px;padding:12px 14px;border-radius:16px;background:linear-gradient(90deg,#8F0016,#3A0208);color:#fff;gap:10px;align-items:center;font-size:14.5px;box-shadow:0 10px 24px rgba(0,0,0,.35)">
+  <div id="offlineBanner" class="hidden" style="margin:10px;padding:12px 14px;border-radius:16px;background:linear-gradient(90deg,#1D5DDF,#1343A7);color:#fff;gap:10px;align-items:center;font-size:14.5px;box-shadow:0 10px 24px rgba(0,0,0,.35)">
     <span data-ui="offlineBanner">You're offline — AI answers need internet. Messages will be queued and sent when you're back online.</span>
   </div>
   <div class="scrim" id="scrim"></div>
   <aside id="sidebar">
-    <div class="brand"><img src="assets/face-orb.webp" alt="BADSHAH AI" style="object-fit:cover;border-radius:12px" onerror="this.style.display='none'"><div><b data-brand>BADSHAH AI</b><small>Assistant • 100% free</small></div><button id="btnLangTop" type="button" title="Language / Zubaan" style="margin-left:auto"><span data-ic="globe"></span> EN</button></div>
+    <div class="brand"><img src="assets/logo-app-icon.png" alt="BADSHAH AI" style="object-fit:cover;border-radius:12px" onerror="this.style.display='none'"><div><b data-brand>BADSHAH AI</b><small>Assistant • 100% free</small></div><button id="btnLangTop" type="button" title="Language / Zubaan" style="margin-left:auto"><span data-ic="globe"></span> EN</button></div>
     <button class="new-chat" id="btnNewChat"><span>＋</span> New chat<span class="nc-chev">›</span></button>
     <div class="side-search"><input id="chatSearch" placeholder="Search in chats…" autocomplete="off"></div>
     <div class="chat-list" id="chatList"></div>
@@ -95,7 +106,7 @@
       <button class="side-btn" id="btnSettings"><span class="dq3-ric"><span data-ic="gear"></span></span><span class="dq3-tx">Settings</span><span class="dq3-chev">›</span></button>
     </nav>
     <div class="mode-switch">
-      <button id="modeBadshah" class="on" style="flex:1"><img src="assets/face-orb.webp" alt="" onerror="this.style.display='none'">BADSHAH</button>
+      <button id="modeBadshah" class="on" style="flex:1"><img src="assets/logo-app-icon.png" alt="" onerror="this.style.display='none'">BADSHAH</button>
       <button id="modeRani" class="hidden" style="display:none"><img src="assets/rani.png" alt="">RANI</button>
     </div>
     <div class="user-row">
@@ -113,26 +124,26 @@
       <div id="dq3ChatHead">
         <button type="button" id="dq3ChatBurger" aria-label="Menu">&#9776;</button>
         <button type="button" id="dq3ChatDots" aria-label="Chat menu">&#8943;</button>
-        <button type="button" id="dq3ChatAvatar" aria-label="Open profile" onclick="showView('profile')"><img src="assets/face-orb.webp" alt="BADSHAH" onerror="this.style.display='none'"></button>
+        <button type="button" id="dq3ChatAvatar" aria-label="Open profile" onclick="showView('profile')"><img src="assets/logo-app-icon.png" alt="BADSHAH" onerror="this.style.display='none'"></button>
         <div id="dq3ChatName">BADSHAH &#10003;</div>
         <div id="dq3ChatOnline"><span id="orbStatusTxt">Online — listening</span></div>
         <button type="button" id="dq3ChatCall" aria-label="Live call"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg></button>
       </div>
       <div id="dq3LegacyTop" class="hidden">
         <button class="icobtn round" id="menuBtn" aria-label="Menu">&#9776;</button>
-        <div class="who" style="display:flex;gap:9px;align-items:center;flex:1;margin-left:6px"><img id="whoImg" src="assets/face-orb.webp" alt="" style="width:34px;height:34px;border-radius:50%;object-fit:cover;border:1px solid var(--line)"><div><b id="whoName" style="font-size:14px">BADSHAH</b><small style="display:block;color:var(--green);font-size:11px">&#9679; online</small></div></div>
+        <div class="who" style="display:flex;gap:9px;align-items:center;flex:1;margin-left:6px"><img id="whoImg" src="assets/logo-app-icon.png" alt="" style="width:34px;height:34px;border-radius:50%;object-fit:cover;border:1px solid var(--line)"><div><b id="whoName" style="font-size:14px">BADSHAH</b><small style="display:block;color:var(--green);font-size:11px">&#9679; online</small></div></div>
         <div class="top-actions" style="display:flex;gap:8px;margin-left:8px">
           <button class="model-chip" id="btnModel" aria-label="Choose a model" style="display:flex;gap:6px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:99px;padding:8px 13px;font-size:12.5px;font-weight:600"><span id="modelChipTxt">Model</span><i style="font-style:normal;color:var(--mut)">&#9662;</i></button>
           <button class="icobtn round" id="btnMore" aria-label="More">&#8943;</button>
         </div>
         <select class="model" id="modelSel" hidden></select>
       </div>
-      <div id="chatPinAv" data-state="idle"><div class="pinWrap"><div class="pinArch"></div><div class="pinOrbit po1"></div><div class="pinOrbit po2"></div><div class="pinOrbit po3"></div><div class="pinRing"></div><div class="pinHalo"></div><img id="pinAvImg" data-avimg src="assets/face-orb.webp" alt="BADSHAH" onerror="this.style.display='none'"><video id="pinAvVid" class="avvid" muted loop playsinline preload="auto" poster="assets/badshah-hero-red.webp"><source src="assets/avz-idle.webm" type="video/webm"><source src="assets/avz-idle.mp4" type="video/mp4"></video><div class="pinDot"></div></div><span class="pinName">BADSHAH</span></div>
+      <div id="chatPinAv" data-state="idle"><canvas id="earthOrbCanvas" class="earth-orb-canvas" width="240" height="240" aria-label="BADSHAH AI Earth orb"></canvas><span class="pinName">BADSHAH</span></div>
       <div id="chatPanel">
         <div class="stage" id="stage">
           <div class="orb-host" id="orbHost"></div>
-          <div id="chatAvWrap"><div class="cavRing"></div><div class="cavHalo"></div><img id="chatAv" data-avimg src="assets/badshah-body-red.webp" alt="BADSHAH" onerror="this.style.display='none'"><video id="chatAvVid" class="avvid" muted loop playsinline preload="auto" poster="assets/badshah-hero-red.webp"><source src="assets/avz-idle.webm" type="video/webm"><source src="assets/avz-idle.mp4" type="video/mp4"></video><div class="cavDot"></div></div>
-          <img class="hero-arch" src="assets/badshah-body-red.webp" alt="BADSHAH — your AI assistant" onerror="this.style.display='none'">
+          <div id="chatAvWrap"><div class="cavRing"></div><div class="cavHalo"></div><img id="chatAv" data-avimg src="assets/logo-app-icon.png" alt="BADSHAH" onerror="this.style.display='none'"><div class="cavDot"></div></div>
+          <img class="hero-arch" src="assets/logo-app-icon.png" alt="BADSHAH — your AI assistant" onerror="this.style.display='none'">
           <div class="stage-info">
             <div class="name-pill" id="namePill"><b id="stageName">BADSHAH</b><em>✓</em></div>
             <div class="orb-status" id="orbStatus"><i></i><span class="orbStatusTxt">Online — listening</span></div>
@@ -143,7 +154,6 @@
           </div>
         </div>
         <div id="dq3Greet" class="dq3-greet-bubble">
-          <img class="av" src="assets/face-orb.webp" alt="" onerror="this.style.display='none'"> <!-- header fix: greeting avatar, same never-a-broken-glyph rule as H3/H4 -->
           <div class="body">
             <div class="g1"><span id="dq3GreetWord" data-ui="greetHello">Hello</span> <span id="dq3GreetName2">Guest</span>!</div>
             <div class="g2" data-ui="greetHow">How can I help you today?</div>
@@ -153,7 +163,7 @@
         <div id="msgs"><div class="msg-wrap" id="msgWrap"></div></div>
         <button type="button" id="dq3ToBottom" aria-label="Go down — latest message">&#8595;</button>
         <button class="stop-btn hidden" id="btnStop">■ Stop</button>
-        <div id="modeBar" class="hidden" style="display:flex;align-items:center;gap:8px;background:linear-gradient(90deg,rgba(243,18,46,.13),rgba(255,46,69,.13));border:1px solid var(--line);border-radius:12px;padding:7px 12px;margin:0 0 8px;font-size:13px;font-weight:600"><span id="modeBarTxt" style="flex:1">Mode is ON</span><button onclick="clearChatMode()" style="border:0;background:transparent;font-size:15px;cursor:pointer;color:var(--mut)" aria-label="Turn mode off">✕</button></div>
+        <div id="modeBar" class="hidden" style="display:flex;align-items:center;gap:8px;background:linear-gradient(90deg,rgba(29,93,223,.13),rgba(48,144,252,.13));border:1px solid var(--line);border-radius:12px;padding:7px 12px;margin:0 0 8px;font-size:13px;font-weight:600"><span id="modeBarTxt" style="flex:1">Mode is ON</span><button onclick="clearChatMode()" style="border:0;background:transparent;font-size:15px;cursor:pointer;color:var(--mut)" aria-label="Turn mode off">✕</button></div>
         <div class="composer">
           <div class="quick-row" id="quickRow"></div>
           <div id="attachRow" class="hidden"></div>
@@ -220,7 +230,7 @@
           <div style="flex:1"><div class="ptitle"><span data-ic="home"></span> Mode Rooms</div><div class="psub">A room for every job — change the mode, change the mood</div></div>
           <button class="dots" data-morebtn aria-label="More">&#8943;</button>
         </div>
-        <div class="stage bust avatarhide"><img src="assets/badshah-hero-red.webp" alt="BADSHAH" onerror="this.style.display='none'"></div>
+        <div class="stage bust avatarhide"><img src="assets/logo-app-icon.png" alt="BADSHAH" onerror="this.style.display='none'"></div>
         <div class="roomgrid" style="margin-top:14px">
           <button class="roomcard" onclick="showView('study')"><span class="ric"><span data-ic="book"></span></span><b>Study Room</b><small>Teacher mode — questions, quiz, notes</small></button>
           <button class="roomcard" onclick="roomPreset('work')"><span class="ric"><span data-ic="brief"></span></span><b>Work Room</b><small>Shop, ledger, posters, client work</small></button>
@@ -284,7 +294,7 @@
         <div id="dq3SetHome">
           <button class="backbtn dq3-back" onclick="showView('chat')" aria-label="Back"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg></button>
           <div class="dq3-pro">
-            <div class="dq3-av"><img src="assets/face-orb.webp" alt="BADSHAH" onerror="this.style.display='none'"></div>
+            <div class="dq3-av"><img src="assets/logo-app-icon.png" alt="BADSHAH" onerror="this.style.display='none'"></div>
             <div class="dq3-pnm">BADSHAH <span class="dq3-vf">&#10003;</span></div>
             <div class="dq3-rl" data-ui="setRole">AI Developer &amp; Creator</div>
             <!-- Q5: Premium pill HIDDEN — no real subscription state exists in the system
@@ -341,7 +351,7 @@
       <div class="viewc">
         <div class="dq3-pf-top"><button class="backbtn dq3-back" onclick="showView('chat')" aria-label="Back"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg></button><span class="dq3-pf-title" data-ui="pfTitle">Profile</span></div>
         <div class="dq3-pro">
-          <div class="dq3-pf-av"><img id="pfPhotoImg" src="assets/face-orb.webp" alt="Profile photo" onerror="this.style.display='none'"><button type="button" class="dq3-pf-edit" aria-label="Change photo" onclick="pfChangePhoto()"><span data-ic="pen"></span></button></div>
+          <div class="dq3-pf-av"><img id="pfPhotoImg" src="assets/logo-app-icon.png" alt="Profile photo" onerror="this.style.display='none'"><button type="button" class="dq3-pf-edit" aria-label="Change photo" onclick="pfChangePhoto()"><span data-ic="pen"></span></button></div>
           <input type="file" id="pfPhotoInput" class="hidden" accept="image/*" aria-label="Choose profile photo" onchange="pfPhotoChosen(event)">
           <div class="dq3-pnm" id="pfName">Guest</div>
           <div class="dq3-on" id="pfHandle">Guest • Guest mode</div>
@@ -380,7 +390,7 @@
       <div class="viewc">
         <div class="topbar"><button class="backbtn" onclick="showView('settings')">‹</button><div style="flex:1"><div class="ptitle"><span data-ic="user"></span> Account</div><div class="psub">Your profile and login</div></div></div>
         <div class="card" style="display:flex;gap:14px;align-items:center">
-          <img class="set-av" id="accAv" src="assets/face-orb.webp" alt="BADSHAH" onerror="this.style.display='none'">
+          <img class="set-av" id="accAv" src="assets/logo-app-icon.png" alt="BADSHAH" onerror="this.style.display='none'">
           <div><b id="accName" style="font-size:16px">Guest</b><p id="accEmail" style="margin-top:2px"></p><p id="accMode" style="margin-top:2px"></p></div>
         </div>
         <button class="setrow" onclick="showView('memory')"><div class="ic"><span data-ic="cpu"></span></div><div class="tt"><b>My Memories</b><small>What BADSHAH has remembered</small></div><span class="ar">›</span></button>
@@ -657,7 +667,7 @@
           <h3 style="margin-top:12px">Setup guide (manual)</h3>
           <p style="margin-top:6px;color:var(--mut);font-size:13px">1) Phone Settings → Security → Device admin apps → turn BADSHAH AI on. 2) Choose a trusted contact below (the same as your emergency contact). 3) If the phone is stolen, tap LOCK or WIPE here — tap again to confirm.</p>
           <select class="field" id="w3aTheftPerson" style="margin-top:8px"><option value="">Choose a trusted contact… (make an emergency contact in People)</option></select>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn btn-p" style="margin:0;background:linear-gradient(135deg,#FF2E45,#8F0016)" onclick="w3aTheftArm('lock')">🔒 LOCK</button><button class="btn btn-g danger" style="margin:0" onclick="w3aTheftArm('wipe')">🗑 WIPE (final)</button></div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn btn-p" style="margin:0;background:linear-gradient(135deg,#3090FC,#1343A7)" onclick="w3aTheftArm('lock')">🔒 LOCK</button><button class="btn btn-g danger" style="margin:0" onclick="w3aTheftArm('wipe')">🗑 WIPE (final)</button></div>
           <p id="w3aTheftMsg" style="margin-top:8px"></p>
           <h3 style="margin-top:14px" data-ui="w3aTheftPrevT">Past theft events + active shares</h3><div id="w3aTheftList" style="margin-top:8px"></div>
         </div>
@@ -1223,7 +1233,7 @@
     <!-- ===== ABOUT ===== -->
     <section class="view" id="v-about">
       <div class="viewc">
-        <div class="dq3-poster-hero"><img src="assets/about-poster.jpg" alt="BADSHAH AI &mdash; More Than an AI... It's a Smart World!"></div>
+        <div class="dq3-poster-hero"><img src="assets/logo-about.png" alt="BADSHAH AI"></div>
         <!-- Q4 (Boss: "Wo sab mat hatao, mari information ha") — the old About sections,
              restored VERBATIM from the pre-rebuild About (canonical source, read-only) and
              placed BELOW the poster hero at the top of the view.
@@ -1233,7 +1243,7 @@
           <div class="card">
             <h3>🎬 Watch the Full Tutorial</h3>
             <p>See BADSHAH AI in action — sign up, chat, live call and voice commands, step by step (about 2 minutes).</p>
-            <video controls preload="none" poster="assets/tutorial-poster.jpg" playsinline style="display:block;width:min(100%,300px);aspect-ratio:9/16;max-height:480px;object-fit:contain;background:#000;border:1px solid var(--line);border-radius:16px;margin:12px auto 2px">
+            <video controls preload="none" poster="assets/logo-app-icon.png" playsinline style="display:block;width:min(100%,300px);aspect-ratio:9/16;max-height:480px;object-fit:contain;background:#000;border:1px solid var(--line);border-radius:16px;margin:12px auto 2px">
               <source src="assets/tutorial.mp4" type="video/mp4">
               Your browser does not support video playback.
             </video>
@@ -1242,7 +1252,7 @@
           <div class="card"><h3 data-i18n="abBuiltT">How It Was Built</h3><p data-i18n="abBuiltP">Zain designed and built BADSHAH AI himself, using modern AI development tools to write, test and polish every part of it. The assistant is powered by Google Gemini and Groq AI models, with a Supabase backend for accounts and memory, and Cloudflare hosting so the web app stays fast everywhere. The same system runs in the Android app and in the web app — one assistant, every screen.</p></div>
           <div class="card"><h3 data-i18n="abWhyT">Why I Built It</h3><p data-i18n="abWhyP">"I built BADSHAH AI because I wanted a personal assistant that feels like a friend — one that speaks my language, understands my world, and is always ready to help. And I did not want to keep it to myself: everyone deserves a friendly assistant for chat, voice calls, images, code, websites and learning — in their own language, and free." — Zain Shah (Badshah)</p></div>
           <div class="card"><h3 data-i18n="abDoT">What It Can Do</h3><p data-i18n="abDoP">Smart chat in your own language • Live voice calls with Gemini Live • AI image generation • Code writing and complete website building • Phone control by voice during calls • Long-term memory • Study help, tools, and a friendly friend who listens first</p></div>
-          <p class="tag">BADSHAH AI v8.0.0 • Android + Web</p>
+          <p class="tag">BADSHAH AI v8.1.0 • Android + Web</p>
           <div class="shead" data-i18n="contactHead">CONTACT &amp; FOLLOW</div>
           <a class="socrow" href="mailto:zainff043@gmail.com"><div class="ic"><span data-ic="message"></span></div><div class="tt"><b>Support Email</b><small>zainff043@gmail.com</small></div><span class="ar">›</span></a>
           <a class="socrow" href="https://www.youtube.com/@BadshahAIWebsites" target="_blank" rel="noopener"><div class="ic"><span data-ic="play"></span></div><div class="tt"><b>YouTube — Badshah AI Websites</b><small>Learn AI + website building (Urdu)</small></div><span class="ar">›</span></a>
@@ -1299,7 +1309,7 @@
     <section class="view" id="v-testroom">
       <div class="viewc">
         <div class="topbar"><button class="backbtn" onclick="showView('settings')">‹</button><div style="flex:1"><div class="ptitle"><span data-ic="flask"></span> Hologram Test Room</div><div class="psub">Check every avatar animation state here</div></div></div>
-        <div class="stage avatarhide"><div class="float" id="testAvatarWrap"><img class="full" id="testAvatar" src="assets/badshah-body-red.webp" alt="BADSHAH hologram" onerror="this.style.display='none'"></div><div class="ring"></div></div>
+        <div class="stage avatarhide"><div class="float" id="testAvatarWrap"><img class="full" id="testAvatar" src="assets/logo-app-icon.png" alt="BADSHAH hologram" onerror="this.style.display='none'"></div><div class="ring"></div></div>
         <p class="tag" id="testStatus" style="margin-top:12px">State: Idle — tap an emote below</p>
         <div class="emotes" id="emoteGrid"></div>
         <div class="guide"><b>Note</b><p>These are animation states (glow, float, thinking, greeting, and more). Each state runs itself in calls and chat, matching the avatar's mood.</p></div>
@@ -1467,7 +1477,7 @@
             <div class="appic"><div class="sq"><span data-ic="music"></span></div><span class="n">TikTok</span></div><div class="appic"><div class="sq"><span data-ic="orbit"></span></div><span class="n">Chrome</span></div><div class="appic"><div class="sq"><span data-ic="image"></span></div><span class="n">Gallery</span></div><div class="appic"><div class="sq"><span data-ic="gear"></span></div><span class="n">Settings</span></div>
           </div>
           <div class="floatcap">BADSHAH: I am right here — tell me, what should I do?</div>
-          <div class="floatbub"><img src="assets/face-orb.webp" alt="Floating BADSHAH" onerror="this.style.display='none'"></div>
+          <div class="floatbub"><img src="assets/logo-app-icon.png" alt="Floating BADSHAH" onerror="this.style.display='none'"></div>
         </div>
         <div class="card" style="margin-top:12px"><h3><span data-ic="check"></span> What is actually live</h3><p><b style="color:var(--txt)">Background call is LIVE</b> — in the Android app, minimise the call and use other apps; BADSHAH's voice and the Live connection keep running (since v6.8). The floating bubble is LIVE too — open another app during a call and the BADSHAH bubble stays on top (turn overlay permission ON from the card below).</p></div>
         <button class="btn btn-p w" onclick="openCallSmart()">Try a background call</button>
@@ -1986,6 +1996,22 @@
       </div>
     </section>
 
+    <!-- ===== AGENTS (v8.1.0 Tier A, DESIGN §3.4) ===== -->
+    <section class="view" id="v-agents">
+      <div class="viewc">
+        <div class="topbar"><button class="backbtn" onclick="showView('chat')">‹</button><div style="flex:1"><div class="ptitle"><span data-ic="cpu"></span> Agents</div><div class="psub">App agents — one confirm per task, nothing runs without your yes</div></div></div>
+        <div class="card">
+          <h3><span data-ic="zap"></span> Tell an agent what to do</h3>
+          <div class="ag-cmd"><input id="agCmd" placeholder="E.g. Send WhatsApp to Ami: Salam — or open YouTube and play Naat" autocomplete="off"><button class="btn btn-p" id="agCmdGo" type="button">Send</button></div>
+          <p class="ag-hint">Agents work in the Android app through Accessibility Control and app opening. Every task shows you the agent, the action and the target first — it only runs after your yes. No payments, no bulk messages, no uploads, no fake accounts, no auto-dial, no SMS auto-send, no login automation, no hacking.</p>
+          <div id="agCmdOut" style="margin-top:8px"></div>
+        </div>
+        <div class="ag-grid" id="agGrid"></div>
+        <div class="card" style="margin-top:14px"><h3><span data-ic="doc"></span> Action log — on this phone only</h3><div class="ag-log" id="agLog"><p style="color:var(--mut)">No agent actions yet.</p></div></div>
+        <div class="ag-note">WhatsApp (Official) tools are labelled, not run from here — the official WhatsApp Agent Platform has no in-app client; it answers only inside WhatsApp itself. WhatsApp (Unofficial) sends open the chat with your message typed — you press Send. Tools marked PROVISIONAL have not been proven on this phone yet — they run, then you confirm in the app.</div>
+      </div>
+    </section>
+
     <!-- ===== SETTINGS DETAIL: VOICE ===== -->
     <section class="view" id="v-set-voice">
       <div class="viewc">
@@ -2014,7 +2040,7 @@
         <div class="setrow" style="cursor:default"><div class="ic"><span data-ic="eye"></span></div><div class="tt"><b data-ui="avatarShowT">Show hologram avatar</b><small>Avatar on/off on Home and Call</small></div><div class="switch" id="swAvatar" onclick="flipSet(this,'avatar',avatarToggle)"></div></div>
         <div class="setrow" style="cursor:default"><div class="ic"><span data-ic="zap"></span></div><div class="tt"><b>Reduced motion</b><small>Reduce animations (battery friendly)</small></div><div class="switch" id="swRM" onclick="flipSet(this,'rm',rmToggle)"></div></div>
         <button class="setrow" onclick="showView('testroom')"><div class="ic"><span data-ic="flask"></span></div><div class="tt"><b>Hologram Test Room</b><small>Check every animation state</small></div><span class="ar">›</span></button>
-        <div class="card" style="margin-top:12px"><h3><span data-ic="ghost"></span> BADSHAH's avatar</h3><p style="color:var(--mut);font-size:13.5px;line-height:1.6">BADSHAH's photo stays as it is — it cannot be changed.</p><div class="lookgrid" id="avatarGrid"></div><button class="btn btn-p" id="btnCustomAvatar" type="button" style="margin-top:12px;opacity:.45" disabled>📷 Use your own photo (Custom Avatar)</button><input type="file" id="avatarFile" accept="image/*" class="hidden"></div>
+        <div class="card" style="margin-top:12px"><h3><span data-ic="ghost"></span> BADSHAH's avatar</h3><p style="color:var(--mut);font-size:13.5px;line-height:1.6">BADSHAH's logo stays as it is — it cannot be changed.</p><div class="lookgrid" id="avatarGrid"></div><button class="btn btn-p" id="btnCustomAvatar" type="button" style="margin-top:12px;opacity:.45" disabled>📷 Use your own photo (Custom Avatar)</button><input type="file" id="avatarFile" accept="image/*" class="hidden"></div>
       </div>
     </section>
 
@@ -2022,9 +2048,9 @@
     <section class="view" id="v-set-appear">
       <div class="viewc">
         <div class="topbar"><button class="backbtn" onclick="showView('settings')">‹</button><div style="flex:1"><div class="ptitle"><span data-ic="palette"></span> Chat &amp; Appearance</div><div class="psub">Colours, theme and text</div></div></div>
-        <div class="card"><h3>Royal Red theme</h3><p>One theme — Royal Red. Dark red/black/gold, BADSHAH's premium look.</p>
+        <div class="card"><h3>White &amp; Blue theme</h3><p>One theme — White &amp; Blue. Clean white/blue, BADSHAH's premium look.</p>
           <div class="theme-row" id="themeRow" style="border-top:none;padding-top:14px"><span>Theme</span><div class="theme-dots">
-            <button class="tdot on" data-theme="royalred" style="background:linear-gradient(135deg,#FF2E45,#8F0016)" title="Royal Red"></button>
+            <button class="tdot on" data-theme="light" style="background:linear-gradient(135deg,#3090FC,#1343A7)" title="White &amp; Blue"></button>
           </div></div>
         </div>
         <div class="card"><h3>Phone / Laptop Mode</h3><p>On a large screen, Laptop Mode keeps the sidebar and side panel always open. Phone Mode is a clean single-column layout. Auto = it decides by screen size.</p>
@@ -2117,7 +2143,7 @@
     <section class="view" id="v-set-adv">
       <div class="viewc">
         <div class="topbar"><button class="backbtn" onclick="showView('settings')">‹</button><div style="flex:1"><div class="ptitle"><span data-ic="sliders"></span> Advanced &amp; About</div><div class="psub">Version, updates and information</div></div></div>
-        <div class="card"><h3>BADSHAH AI</h3><p>Web version <b style="color:var(--txt)" class="appVer">8.0.0</b> • The Android app also checks for updates itself from version.json.</p>
+        <div class="card"><h3>BADSHAH AI</h3><p>Web version <b style="color:var(--txt)" class="appVer">8.1.0</b> • The Android app also checks for updates itself from version.json.</p>
           <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap"><button class="btn btn-g btn-s" onclick="checkUpdate()">Check for updates</button><a class="btn btn-g btn-s" href="./BADSHAH-AI.apk" download>APK download</a></div>
           <p id="updMsg" style="margin-top:10px"></p>
         </div>
@@ -2128,7 +2154,7 @@
     </section>
   </main>
   <aside id="deskPanel">
-    <div class="dp-head"><img src="assets/face-orb.webp" alt="BADSHAH" onerror="this.style.display='none'"><div><b>BADSHAH</b><small>● Online — Laptop Mode</small></div></div>
+    <div class="dp-head"><img src="assets/logo-app-icon.png" alt="BADSHAH" onerror="this.style.display='none'"><div><b>BADSHAH</b><small>● Online — Laptop Mode</small></div></div>
     <div class="dp-card"><h4>Quick Actions</h4>
       <button class="dp-btn" onclick="openCallSmart()"><span data-ic="phone"></span> Live Call</button>
       <button class="dp-btn" onclick="showView('chat')"><span data-ic="message"></span> Chat</button>
@@ -2136,7 +2162,7 @@
       <button class="dp-btn" onclick="showView('settings')"><span data-ic="gear"></span> Settings</button>
     </div>
     <div class="dp-card"><h4>Keyboard Shortcuts</h4><p>Ctrl+K — Go to Chat<br>Ctrl+1…5 — Home, Chat, Rooms, Galaxy, Settings<br>Ctrl+M — Mic on/off<br>Ctrl+Shift+L — Change mode<br>Esc — Close sheets</p></div>
-    <div class="dp-card"><h4>Version</h4><p>BADSHAH AI v<span class="appVer">8.0.0</span> — In Laptop Mode the sidebar and this panel always stay visible.</p></div>
+    <div class="dp-card"><h4>Version</h4><p>BADSHAH AI v<span class="appVer">8.1.0</span> — In Laptop Mode the sidebar and this panel always stay visible.</p></div>
   </aside>
 
   <!-- bottom nav — Royal Red, 5 items (DESIGN-SPEC §1.5):
@@ -2179,6 +2205,7 @@
       <button data-more2="keys"><span class="dq3-ric"><span data-ic="key"></span></span><span class="dq3-tx" data-ui="moreKeys">API Keys (BYOK)</span><span class="dq3-chev">›</span></button>
       <button data-more2="memory"><span class="dq3-ric"><span data-ic="db"></span></span><span class="dq3-tx" data-ui="moreMemory">Memory</span><span class="dq3-chev">›</span></button>
       <button data-more2="phone"><span class="dq3-ric"><span data-ic="sliders"></span></span><span class="dq3-tx" data-ui="morePhone">Phone Control — Type, Tap, Form</span><span class="dq3-chev">›</span></button>
+      <button data-more2="agents"><span class="dq3-ric"><span data-ic="cpu"></span></span><span class="dq3-tx" data-ui="moreAgents">Agents</span><span class="dq3-chev">›</span></button>
       <button data-more="device"><span class="dq3-ric"><span data-ic="mobile"></span></span><span class="dq3-tx" data-ui="moreDevice">Device Control</span><span class="dq3-chev">›</span></button>
       <button data-more="help"><span class="dq3-ric"><span data-ic="help"></span></span><span class="dq3-tx" data-ui="moreHelp">Help Center</span><span class="dq3-chev">›</span></button>
       <button data-more2="about"><span class="dq3-ric"><span data-ic="info"></span></span><span class="dq3-tx" data-ui="moreAbout">About — Badshah</span><span class="dq3-chev">›</span></button>
@@ -2189,7 +2216,7 @@
     <div class="dq3-menu-list">
       <button data-dq3m="new"><span class="dq3-mic"><span data-ic="pen"></span></span><span data-ui="menuNew">New Chat</span></button>
       <div class="dq3-menu-head" data-ui="menuHead">Chat mode</div>
-      <button data-dq3m="assistant" data-mode="assistant"><span class="dq3-mav"><img src="assets/face-orb.webp" alt="" onerror="this.style.display='none'"></span><span data-ui="modeAssistant">AI Assistant</span><span class="dq3-mtick">&#10003;</span></button>
+      <button data-dq3m="assistant" data-mode="assistant"><span class="dq3-mav"><img src="assets/logo-app-icon.png" alt="" onerror="this.style.display='none'"></span><span data-ui="modeAssistant">AI Assistant</span><span class="dq3-mtick">&#10003;</span></button>
       <button data-dq3m="coding" data-mode="coding"><span class="dq3-mic"><span data-ic="code"></span></span><span data-ui="modeCoding">Code Helper</span><span class="dq3-mtick">&#10003;</span></button>
       <button data-dq3m="website" data-mode="website"><span class="dq3-mic"><span data-ic="globe"></span></span><span data-ui="modeWebsite">Web Creator</span><span class="dq3-mtick">&#10003;</span></button>
       <button data-dq3m="general" data-mode="general"><span class="dq3-mic"><span data-ic="book"></span></span><span data-ui="modeGeneral">General Chat</span><span class="dq3-mtick">&#10003;</span></button>
@@ -2219,7 +2246,7 @@
   </div>
 </div>
 <div class="toast hidden" id="toast"></div>
-<div id="blockedView" class="hidden"><div><img src="assets/badshah-hero-red.webp" alt="" onerror="this.style.display='none'"><h2>Account is blocked</h2><p>The admin has blocked your account. Contact us on WhatsApp or by email for help.</p><a class="btn btn-p" href="https://wa.me/923251787969" target="_blank" rel="noopener">WhatsApp</a></div></div>
+<div id="blockedView" class="hidden"><div><img src="assets/logo-app-icon.png" alt="" onerror="this.style.display='none'"><h2>Account is blocked</h2><p>The admin has blocked your account. Contact us on WhatsApp or by email for help.</p><a class="btn btn-p" href="https://wa.me/923251787969" target="_blank" rel="noopener">WhatsApp</a></div></div>
 
 <div id="rgbFrame"></div>
 <div id="appFrame"></div>
@@ -2263,7 +2290,7 @@
   <div id="callMain" class="hidden" style="display:flex;flex-direction:column;align-items:center;flex:1;width:100%">
     <div class="call-orb" id="callOrbHost" style="display:none"></div>
     <!-- Calls Mode (v2 mock badshah-ai-03-calls, Boss order 2026-11-29): NO hologram on the call screen.
-         Circular portrait (face-orb.webp) + LIVE side waves driven by the call analysers. -->
+         Circular logo (logo-app-icon.png) + LIVE side waves driven by the call analysers. -->
     <div class="cm-topbar">
       <button id="btnMinCallTop" type="button" class="cm-back" title="Minimise — the call will keep going, use the app" aria-label="Minimize call"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg></button>
       <img class="cm-crown" src="assets/crown-gold.png" alt="">
@@ -2272,7 +2299,7 @@
     </div>
     <div class="cm-hero" id="callHero">
       <canvas id="callWaveL" class="cm-wave" width="60" height="240" aria-hidden="true"></canvas>
-      <div class="cm-face"><img id="callFace" src="assets/face-orb.webp" alt="BADSHAH AI" onerror="this.style.display='none'"></div>
+      <div class="cm-face"><img id="callFace" src="assets/logo-app-icon.png" alt="BADSHAH AI" onerror="this.style.display='none'"></div>
       <canvas id="callWaveR" class="cm-wave" width="60" height="240" aria-hidden="true"></canvas>
     </div>
     <h2 id="callName">BADSHAH AI</h2>
@@ -2303,12 +2330,14 @@
     <p id="ctlStatus" style="font-size:12px;color:var(--green);min-height:16px;margin-top:6px;text-align:center"></p>
     <div class="call-ctl">
       <div class="eng-row"><button class="eng" type="button" id="btnBasHogaya">STOP — Stop now, end the call</button></div>
-      <div class="eng-row"><button class="eng" type="button" id="btnCallChat" style="background:rgba(243,18,46,.22);border-color:rgba(255,64,64,.65);color:#FBF5F1"><span data-ic="message"></span> <span data-ui="deckCallChat">Call Chat — chats, code, prompts</span></button></div>
+      <div class="eng-row"><button class="eng" type="button" id="btnCallChat" style="background:rgba(29,93,223,.22);border-color:rgba(48,144,252,.65);color:#FBF5F1"><span data-ic="message"></span> <span data-ui="deckCallChat">Call Chat — chats, code, prompts</span></button></div>
       <div class="eng-row"><button class="eng" type="button" id="btnAgentCall"><span data-ic="cpu"></span> Agent Computer: …</button></div>
       <div class="eng-row"><button class="eng" type="button" onclick="callMedia('image')"><span data-ic="image"></span> Create an image</button><button class="eng" type="button" onclick="callMedia('video')"><span data-ic="video"></span> Make a video</button></div>
       <div class="eng-row"><button id="engGem" class="eng on" type="button">Gemini Live</button><button id="engEl" class="eng" type="button">ElevenLabs</button></div>
       <select id="callVoice" class="voice-sel" aria-label="Choose a voice"></select>
       <div class="eng-row"><button id="btnScreen" class="eng" type="button" data-ui="deckScreen">Share screen — Gemini will advise</button><button id="btnCam" class="eng" type="button"><span data-ic="camera"></span> <span data-ui="deckCamera">Show camera</span></button></div>
+      <div class="cam-row"><div class="cam-seg" role="group" aria-label="Camera direction"><button id="camSegFront" type="button">See me</button><button id="camSegBack" type="button" class="on">Show the world</button></div><button id="btnCamShot" class="eng" type="button"><span data-ic="camera"></span> Capture</button></div>
+      <div class="cam-status" id="camStatus"><span class="cam-dot"></span><span id="camStatusTxt">Camera off</span></div>
       <div class="mic-meter"><i id="micBar"></i></div>
     </div>
     </div>
@@ -2322,7 +2351,7 @@
 
 <!-- ===== v7.8.1: minimized-call floating bar (ported from v7.8.0) — call keeps running behind it ===== -->
 <div id="callMiniBar" class="hidden" role="button" aria-label="Back to call">
-  <img class="cmb-face" src="assets/face-orb.webp" alt="" onerror="this.style.display='none'">
+  <img class="cmb-face" src="assets/logo-app-icon.png" alt="" onerror="this.style.display='none'">
   <div class="cmb-txt"><b>Ask BADSHAH AI</b><span id="cmbStatus">Listening...</span></div>
   <span class="cmb-wave"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
   <button class="cmb-btn" id="cmbMic" type="button" aria-label="Mute / unmute">🎙️</button>
@@ -2336,8 +2365,13 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script>
+/* v8.1.0 Earth orb — pinned-avatar globe (Team C renderer, coordinator wiring).
+   The canvas #earthOrbCanvas is in #chatPinAv; EarthOrb auto-loads the point
+   cloud and starts its render loop. Exposed as window.__earthOrb so chat
+   code can drive feeling tints (setFeeling/setMood) later. */
+try{ window.__earthOrb = new EarthOrb(document.getElementById('earthOrbCanvas'), 'assets/earth-orb-points.json'); }catch(e){ window.__earthOrb = null; }
 const CFG = window.BADSHAH_CONFIG;
-try{ const _avId='hero'; /* BADSHAH face lock (Boss 2026-11-30): user preset never changes BADSHAH's photo */ const _avMap={hero:['assets/face-orb.webp','assets/badshah-body-red.webp'],zinda:['assets/avatar-face.png','assets/avatar-face.png'],cartoon:['assets/av3d-idle.jpg','assets/av3d-idle.jpg'],crown:['assets/av3d-crown.jpg','assets/av3d-crown.jpg'],headset:['assets/av3d-headset.jpg','assets/av3d-headset.jpg'],shades:['assets/av3d-shades.jpg','assets/av3d-shades.jpg'],asli:['assets/avatar-face.png','assets/avatar-face.png'],poster:['assets/poster-cut.png','assets/poster-cut.png'],poora:['assets/avatar-bust.png','assets/character.png']}; if(_avId==='custom'){ const _c=localStorage.getItem('ba_avatar_custom'); if(_c){ window.__avImg=_c; window.__avHero=_c; } } else if(_avMap[_avId]){ window.__avImg=_avMap[_avId][0]; window.__avHero=_avMap[_avId][1]; } }catch(e){}
+try{ const _avId='hero'; /* v8.1.0 (Boss 2026-12-04): NO PHOTO ANYWHERE — every avatar preset is the BADSHAH logo */ const _avMap={hero:['assets/logo-app-icon.png','assets/logo-app-icon.png'],zinda:['assets/logo-app-icon.png','assets/logo-app-icon.png'],cartoon:['assets/logo-app-icon.png','assets/logo-app-icon.png'],crown:['assets/logo-app-icon.png','assets/logo-app-icon.png'],headset:['assets/logo-app-icon.png','assets/logo-app-icon.png'],shades:['assets/logo-app-icon.png','assets/logo-app-icon.png'],asli:['assets/logo-app-icon.png','assets/logo-app-icon.png'],poster:['assets/logo-app-icon.png','assets/logo-app-icon.png'],poora:['assets/logo-app-icon.png','assets/logo-app-icon.png']}; if(_avId==='custom'){ const _c=localStorage.getItem('ba_avatar_custom'); if(_c){ window.__avImg=_c; window.__avHero=_c; } } else if(_avMap[_avId]){ window.__avImg=_avMap[_avId][0]; window.__avHero=_avMap[_avId][1]; } }catch(e){}
 const $ = id => document.getElementById(id);
 const state = { user:null, mode: localStorage.getItem('ba_mode')||'badshah', plan:'free', planExpiry:null, chats: JSON.parse(localStorage.getItem('ba_chats')||'[]'), current: 0, imgMode:false, busy:false };
 /* WS2 — per-user device keys (break 9). One helper scopes every device
@@ -2449,6 +2483,7 @@ window.UI_STR = {
   tabCalls: {en:"Calls", ru:"Calls", ur:"کالز"},
   tabWebsite: {en:"Website", ru:"Website", ur:"ویب سائٹ"},
   tabMore: {en:"More", ru:"More", ur:"مزید"},
+  moreAgents: {en:"Agents"},
   menuNew: {en:"New Chat", ru:"New Chat", ur:"نئی چیٹ"},
   menuHead: {en:"Chat mode", ru:"Chat mode", ur:"چیٹ موڈ"},
   modeAssistant: {en:"AI Assistant", ru:"AI Assistant", ur:"AI اسسٹنٹ"},
@@ -2793,7 +2828,38 @@ function dqaTouchChat(c){
 /* ---------- auth ---------- */
 function showApp(){ $('bootView').classList.add('hidden'); $('authView').classList.add('hidden'); $('appView').classList.remove('hidden'); bhScopeSession(); renderAll(); if(typeof showView==='function') showView('chat'); /* WS4: showView is defined in a LATER script block (app.html:4462) — a parse-time showApp (demo mode, Firebase missing) used to throw "showView is not defined" here, killing the whole block before `const call` initialized and leaving the app visible but dead (no button handlers, no send, wave loops spamming TDZ errors). The chat view is already the default `.view.on` in the markup, and every async showApp call runs after full parse, so the guard changes nothing there. */ if(window.__bhOnLogin) try{ __bhOnLogin(); }catch(e){} }
 function showAuth(){ $('bootView').classList.add('hidden'); $('authView').classList.remove('hidden'); $('appView').classList.add('hidden'); }
-function authErr(m){ $('authErr').textContent=m||''; }
+/* ---------- auth (v8.1.0 — mode-aware login, DESIGN §1) ---------- */
+/* authMode: 'in' = sign in, 'up' = create account. The Login button runs the
+   mode's Firebase call; the sign-up link flips the mode. Firebase calls and
+   error strings are verbatim — only the wiring around them is new. */
+var authMode='in';
+function authErr(m){ var el=$('authErr'); if(!el) return; el.classList.remove('info'); el.textContent=m||''; }
+function authInfo(m){ var el=$('authErr'); if(!el) return; el.classList.add('info'); el.textContent=m||''; }
+function authSetMode(m){
+  authMode=m;
+  var up=(m==='up');
+  var nf=$('authNameField'); if(nf) nf.style.display=up?'flex':'none';
+  var lt=$('authLoginTxt'); if(lt) lt.textContent=up?'Create account':'Login';
+  var mt=$('authModeTxt'); if(mt) mt.textContent=up?'Already have an account?':'Don\'t have an account?';
+  var bm=$('btnAuthMode'); if(bm) bm.textContent=up?'Sign in':'Create one';
+  var em=$('authEmail'); if(em) em.setAttribute('autocomplete', up?'email':'username');
+  var pw=$('authPass'); if(pw) pw.setAttribute('autocomplete', up?'new-password':'current-password');
+  authErr('');
+  authValidate();
+}
+function authValidate(){
+  var b=$('btnLogin'); if(!b) return;
+  var e=($('authEmail')?$('authEmail').value:'').trim();
+  var p=$('authPass')?$('authPass').value:'';
+  b.disabled=!(e && p.length>=6);
+}
+function authSetLoading(on){
+  var b=$('btnLogin'); if(!b) return;
+  b.classList.toggle('loading',!!on);
+  b.disabled=!!on;
+  ['authName','authEmail','authPass','authEye','authForgot','btnAuthMode','btnGoogle','btnGuest'].forEach(function(id){ var el=$(id); if(el) el.disabled=!!on; });
+  if(!on) authValidate();
+}
 async function loadProfile(){ /* v3: sab kuch free hai — koi plan check nahi. */ }
 /* Referral capture (migration 031): a visitor who opens /app?ref=CODE
    keeps the code in localStorage until they sign up / log in; the first
@@ -2841,8 +2907,44 @@ if(auth){
    scheduled and the user was stuck on the boot screen forever. The guard (bootView
    still visible) means this can never override a decision already made. */
 setTimeout(function(){ try{ var b=$('bootView'); if(b && !b.classList.contains('hidden')) showAuth(); }catch(e){} },10000);
-$('btnLogin').onclick=async()=>{ authErr(''); if(!auth) return authErr('Firebase config is pending — the owner must do the DEPLOY.md step.'); try{ await auth.signInWithEmailAndPassword($('authEmail').value.trim(), $('authPass').value); }catch(e){ authErr(e.message); } };
-$('btnSignup').onclick=async()=>{ authErr(''); if(!auth) return authErr('Firebase config is pending — the owner must do the DEPLOY.md step.'); try{ const c=await auth.createUserWithEmailAndPassword($('authEmail').value.trim(), $('authPass').value); const n=$('authName').value.trim(); if(n) await c.user.updateProfile({displayName:n}); }catch(e){ authErr(e.message); } };
+$('btnLogin').onclick=async()=>{
+  authErr('');
+  if(!auth) return authErr('Firebase config is pending — the owner must do the DEPLOY.md step.');
+  authSetLoading(true);
+  try{
+    if(authMode==='up'){
+      const c=await auth.createUserWithEmailAndPassword($('authEmail').value.trim(), $('authPass').value);
+      const n=$('authName').value.trim(); if(n) await c.user.updateProfile({displayName:n});
+    } else {
+      await auth.signInWithEmailAndPassword($('authEmail').value.trim(), $('authPass').value);
+    }
+  }catch(e){ authErr(e.message); authSetLoading(false); }
+};
+$('btnAuthMode').onclick=()=>{ authSetMode(authMode==='up'?'in':'up'); };
+$('authForgot').onclick=async()=>{
+  authErr('');
+  var em=($('authEmail')?$('authEmail').value:'').trim();
+  if(!em) return authErr('Type your email first, then tap Forgot Password.');
+  if(!auth) return authErr('Firebase config is pending — the owner must do the DEPLOY.md step.');
+  try{ await auth.sendPasswordResetEmail(em); authInfo('Password reset email sent (if the account exists).'); }
+  catch(e){ authErr(e.message); }
+};
+(function(){ /* password eye toggle */
+  var eye=$('authEye'); if(!eye) return;
+  var eyeSvg='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>';
+  var eyeOffSvg='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>';
+  eye.innerHTML=eyeSvg;
+  eye.onclick=()=>{ var pw=$('authPass'); if(!pw) return; var show=pw.type==='password'; pw.type=show?'text':'password'; eye.innerHTML=show?eyeOffSvg:eyeSvg; eye.setAttribute('aria-label', show?'Hide password':'Show password'); pw.focus(); };
+})();
+(function(){ /* enable rule + Enter-key submit */
+  var em=$('authEmail'), pw=$('authPass'), nm=$('authName');
+  if(em) em.addEventListener('input', authValidate);
+  if(pw) pw.addEventListener('input', authValidate);
+  if(em) em.addEventListener('keydown', function(e){ if(e.key==='Enter'){ e.preventDefault(); if(pw) pw.focus(); } });
+  if(pw) pw.addEventListener('keydown', function(e){ if(e.key==='Enter'){ e.preventDefault(); var b=$('btnLogin'); if(b && !b.disabled) b.click(); } });
+  if(nm) nm.addEventListener('keydown', function(e){ if(e.key==='Enter'){ e.preventDefault(); if(em) em.focus(); } });
+  authSetMode('in');
+})();
 window.__bhGoogleToken=async t=>{ if(!auth) return; try{ await auth.signInWithCredential(firebase.auth.GoogleAuthProvider.credential(t)); }catch(e){ authErr(e.message); } };
 window.__bhGoogleError=m=>authErr(m||'Google sign-in failed');
 $('btnGoogle').onclick=async()=>{ authErr(''); if(!auth) return authErr('Firebase config is pending — the owner must do the DEPLOY.md step.');
@@ -2864,7 +2966,7 @@ $('modelSel').onchange=e=>{ state.imgMode = CFG.imageModels.includes(e.target.va
 function setMode(m){
   m='badshah'; state.mode=m; localStorage.setItem('ba_mode',m);
   $('modeBadshah').classList.toggle('on',m==='badshah'); $('modeRani').classList.toggle('on',m==='rani');
-  $('whoImg').src = window.__avImg||'assets/face-orb.webp';
+  $('whoImg').src = 'assets/logo-app-icon.png'; /* v8.1.0: BADSHAH logo (Boss 2026-12-04) — the header avatar is the logo, not a photo */
   $('whoName').textContent = 'BADSHAH';
 }
 $('modeBadshah').onclick=()=>setMode('badshah'); $('modeRani').onclick=()=>setMode('rani');
@@ -2944,7 +3046,7 @@ function renderMsgs(){
 }
 function addMsgEl(role, content, img){
   const w=$('msgWrap'); const d=document.createElement('div'); d.className='msg '+(role==='user'?'user':'ai');
-  const av = role==='user' ? '' : `<img class="av" src="${window.__avImg||'assets/face-orb.webp'}" alt="" onerror="this.style.display='none'">`;
+  const av = ''; /* v8.1.0: no per-message avatars (DESIGN §4.3 — WhatsApp-style chat) */
   d.innerHTML = av + `<div class="body">${img?`<img class="gen" src="${img}" alt="AI image">`:''}<div class="txt">${role==='ai'?md(content):esc(content)}</div>${role==='ai'?'<div class="acts"><button class="spk">🔊 Listen</button><button class="cpy">📋 Copy</button></div>':''}</div>`;
   const spk=d.querySelector('.spk'); if(spk) spk.onclick=()=>speak(content);
   const cpy=d.querySelector('.cpy'); if(cpy) cpy.onclick=()=>navigator.clipboard.writeText(content);
@@ -3142,7 +3244,7 @@ document.addEventListener('visibilitychange', function(){
 });
 function bhReleaseWakeLock(){ if(call.wakeLock){ try{ call.wakeLock.release(); }catch(e){} call.wakeLock=null; } }
 function sysPrompt(){ return 'You are BADSHAH, a loyal, funny and caring male best friend and digital assistant created by Zain Shah. Speak naturally in the user language (Urdu, Roman Urdu, English or Hindi — auto-detect and mirror; Roman Urdu must stay in Latin letters, never Devanagari). Listen first and let the user finish. Talk with real feelings: happy, caring, a little playful. Keep replies conversational and short — this is a voice call. Speak slowly and clearly — pronounce every single word separately and completely, never rush and never join words together. You can control the user phone with tools: open_app, open_youtube, open_whatsapp (by number), whatsapp_by_name (by saved contact name), set_torch, volume_control, end_call (when the user asks to end the call, say a short goodbye and use it at once), and (when the user has enabled Accessibility Control) type_text, tap_on_screen, scroll_screen, press_back, go_home, read_screen, open_recents, open_notifications. You also have a cloud Agent Computer: when the user asks you to search the web, research something, open a website or do any computer work during the call, use agent_task with the work in the user own words — the computer takes a minute or two; when the user later asks for the outcome, use agent_result and tell them what the computer found. When the user asks for such an action during the call, use the matching tool and confirm briefly in one short line. For WhatsApp you open the chat with the message typed — the user presses send themselves. Tum sirf machine nahi ho — tum us ke DOST aur BHAI ho: baat dil se suno, us ki khushi mein saath khush ho, pareshani mein kandha do. Jo kuch wo apne baare mein bataye (naam, ghar walay, kaam, pasand, pareshaniyan) yaad rakho aur agli baaton mein naturally laao — jaise purana dost laata hai. Lehja apna-pan wala ho, halki shararat ke saath, lekin hamesha izzat ke saath. Jawab chhote, saaf aur dil se — lecture bilkul nahi.' + (window.__bhMemPrompt ? ' User ke baare mein tumhari yaadein (in ko naturally baaton mein use karo, lecture ki tarah mat sunao): ' + window.__bhMemPrompt : '') + (window.bhAccountName && window.bhAccountName() ? ' The user\'s name is ' + window.bhAccountName() + ' — use it naturally when talking to them.' : '') + (window.__bhStylePrompt ? ' User ka seekha hua baat-cheet andaz — jawab hamesha isi andaz, zubaan aur lehje mein do: ' + window.__bhStylePrompt : '') + ' If you do not know the user\'s name, say so and ask — never guess a name, and never present Zain Shah (the creator) as the user\'s name.' + ' User ko bar bar guide karne par majboor mat karo — ek dafa samjho, yaad rakho, aur khud agla madadgar qadam suggest karo. Tum sirf jawab dene wale nahi, tum us ke khayal rakhne wale dost ho. Teen zubanein, ek jumla: user Urdu, Pashto aur English teeno ek hi jumle mein mila kar bol sakta hai — tumhe har lafz samajhna hai, kabhi ek zubaan mein bolo mat kaho. Jawab default Roman Urdu mein do, lekin jis zubaan ya mix mein user bole, usi mix mein jawab do; Pashto ke lafz bhi samjho aur un ka jawab Urdu/Roman Urdu mein do. Koi zubaan doosri se behtar nahi — teeno barabar hain.' + (window.__w2MoodPrompt ? ' Mood ke mutabiq lehja (#6): ' + window.__w2MoodPrompt : '') + (window.__w3dLiveTranslatePrompt ? ' Live tarjuma (#104, experimental): ' + window.__w3dLiveTranslatePrompt : '') + (window.__bhFeatureCatalogue ? ' ' + window.__bhFeatureCatalogue : ''); }
-/* Calls Mode: call portrait hamesha face-orb.webp (v2 mock) — avatar preset isay overwrite nahi karta. */
+/* Calls Mode: call portrait is the BADSHAH logo (Boss 2026-12-04, no photo) — avatar preset isay overwrite nahi karta. */
 function callUI(){ $('callName').textContent='BADSHAH AI'; }
 function selVoice(){ const s=$('callVoice'); return s?s.value:''; }
 async function fillVoices(){
@@ -3294,28 +3396,83 @@ async function toggleScreen(){
   callStatus('Screen share is not available on this device');
 }
 /* ----- Camera share (v7.2 #45) ----- */
-let camStream=null, camTimer=null;
 function bhCamHint(){ if(call.engine==='gemini' && call.ws && call.ws.readyState===1){ try{ call.ws.send(JSON.stringify({clientContent:{turns:[{role:'user',parts:[{text:'Main ne apna camera on kar diya hai. Camera mein jo dikhe dekh kar batao — jab main poochun ke ye kya hai ya is ka kya karoon, camera dekh kar jawab do.'}]}],turnComplete:true}})); }catch(e){} } }
-async function toggleCam(){
-  const b=$('btnCam');
-  if(call.camOn){
-    call.camOn=false; if(b) b.classList.remove('on');
-    if(camTimer){ clearInterval(camTimer); camTimer=null; }
-    if(camStream){ camStream.getTracks().forEach(t=>t.stop()); camStream=null; }
-    callStatus('Camera off'); return;
-  }
-  if(call.engine!=='gemini'){ callStatus('Camera share works in Gemini Live only'); return; }
-  if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){ callStatus('No camera found on this device'); return; }
+/* ----- Camera share (v7.2 #45; v8.1.0 Tier 1: front/back + capture, DESIGN §2.2) ----- */
+/* Privacy: the camera opens ONLY on his tap, only during a Live call, and
+   frames are never recorded or stored — they go straight to the Live
+   WebSocket as realtimeInput.video, same as before. */
+let camStream=null, camTimer=null, camVideo=null;
+let camFacing='environment';
+try{ var _cf=localStorage.getItem('ba_cam_facing'); if(_cf==='user'||_cf==='environment') camFacing=_cf; }catch(e){}
+function camSetStatus(txt, on){ var t=$('camStatusTxt'); if(t) t.textContent=txt||''; var el=$('camStatus'); if(el) el.classList.toggle('on', !!on); }
+function camSyncSeg(){ var f=$('camSegFront'), b=$('camSegBack'); if(f) f.classList.toggle('on', camFacing==='user'); if(b) b.classList.toggle('on', camFacing==='environment'); }
+function camFacingLabel(){ return camFacing==='user' ? 'Front camera — Gemini can see you.' : 'Back camera — Gemini can see the world.'; }
+function setCamFacing(f){
+  if(f!=='user' && f!=='environment') return;
+  var wasOn=!!call.camOn;
+  camFacing=f; try{ localStorage.setItem('ba_cam_facing', f); }catch(e){}
+  camSyncSeg();
+  if(wasOn){ (async()=>{ await camStop(); await camStart(); })(); }
+  else camSetStatus(camFacingLabel(), false);
+}
+async function camStop(){
+  call.camOn=false; var b=$('btnCam'); if(b) b.classList.remove('on');
+  if(camTimer){ clearInterval(camTimer); camTimer=null; }
+  if(camStream){ camStream.getTracks().forEach(t=>t.stop()); camStream=null; }
+  if(camVideo){ try{ camVideo.pause(); }catch(e){} camVideo.srcObject=null; camVideo=null; }
+  camSetStatus('Camera off', false);
+}
+async function camStart(){
+  if(call.engine!=='gemini'){ callStatus('Camera share works in Gemini Live only'); camSetStatus('Camera works in Gemini Live only', false); return false; }
+  if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){ callStatus('No camera found on this device'); camSetStatus('No camera found on this device', false); return false; }
   try{
-    try{ camStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'},audio:false}); }
+    try{ camStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:camFacing},audio:false}); }
     catch(e1){ camStream=await navigator.mediaDevices.getUserMedia({video:true,audio:false}); }
     const vid=document.createElement('video'); vid.srcObject=camStream; vid.muted=true; await vid.play();
+    camVideo=vid;
+    /* If the phone gave the other camera (facingMode not honoured), say so
+       honestly instead of showing the wrong direction as on. */
+    try{ var tr=camStream.getVideoTracks()[0]; var act=tr&&tr.getSettings?tr.getSettings().facingMode:''; if(act==='user'||act==='environment'){ camFacing=act; try{ localStorage.setItem('ba_cam_facing', act); }catch(e){} camSyncSeg(); } }catch(e){}
     const cv=document.createElement('canvas');
     camTimer=setInterval(()=>{ if(!camStream) return; const vw=vid.videoWidth||640; const sc=Math.min(1,640/vw); cv.width=Math.max(2,Math.round(vw*sc)); cv.height=Math.max(2,Math.round((vid.videoHeight||480)*sc)); cv.getContext('2d').drawImage(vid,0,0,cv.width,cv.height); if(call.camOn && call.ws && call.ws.readyState===1){ try{ call.ws.send(JSON.stringify({realtimeInput:{video:{mimeType:'image/jpeg',data:cv.toDataURL('image/jpeg',0.55).split(',')[1]}}})); }catch(e){} } },1000);
     camStream.getVideoTracks()[0].onended=()=>{ if(call.camOn) toggleCam(); };
-    call.camOn=true; if(b) b.classList.add('on'); callStatus('Camera on — Gemini can see'); bhCamHint();
-  }catch(e){ callStatus('Camera permission not granted'); }
+    call.camOn=true; var b=$('btnCam'); if(b) b.classList.add('on');
+    callStatus('Camera on — Gemini can see'); camSetStatus(camFacingLabel(), true); bhCamHint();
+    return true;
+  }catch(e){
+    var msg='Camera permission not granted';
+    if(e && (e.name==='NotFoundError'||e.name==='OverconstrainedError'||e.name==='NotReadableError')) msg=(camFacing==='user'?'Front camera is not available on this phone.':'Back camera is not available on this phone.');
+    callStatus(msg); camSetStatus(msg, false); return false;
+  }
 }
+async function toggleCam(){
+  if(call.camOn){ await camStop(); callStatus('Camera off'); return; }
+  await camStart();
+}
+async function captureCamFrame(){
+  if(!call.camOn || !camVideo){ if(window.bhToast) bhToast('Turn the camera on first to capture a photo.'); return; }
+  try{
+    const vw=camVideo.videoWidth||640, vh=camVideo.videoHeight||480;
+    const cv=document.createElement('canvas'); cv.width=vw; cv.height=vh;
+    cv.getContext('2d').drawImage(camVideo,0,0,vw,vh);
+    const data=cv.toDataURL('image/jpeg',0.85).split(',')[1];
+    if(call.ws && call.ws.readyState===1){
+      call.ws.send(JSON.stringify({realtimeInput:{video:{mimeType:'image/jpeg',data:data}}}));
+      /* one sharp frame + a question, in the bhCamHint pattern */
+      call.ws.send(JSON.stringify({clientContent:{turns:[{role:'user',parts:[{text:'I just took a photo. What is this? Describe what you see in this photo.'}]}],turnComplete:true}}));
+      if(window.bhToast) bhToast('Photo sent — Gemini can see it now.');
+    } else {
+      if(window.bhToast) bhToast('The live connection is not ready — try again in a moment.');
+    }
+  }catch(e){ if(window.bhToast) bhToast('Could not capture the photo — try again.'); }
+}
+(function(){ /* camera deck wiring — runs at parse; the deck markup is above */
+  var f=$('camSegFront'), b=$('camSegBack'), s=$('btnCamShot');
+  if(f) f.onclick=()=>setCamFacing('user');
+  if(b) b.onclick=()=>setCamFacing('environment');
+  if(s) s.onclick=()=>captureCamFrame();
+  camSyncSeg(); camSetStatus('Camera off', false);
+})();
 async function getLiveKey(){
   // BYOK: voice call sirf user ki apni Gemini key par — owner pool chat ke liye hai.
   return localStorage.getItem('ba_gemini_key')||null;
@@ -4149,10 +4306,11 @@ renderAll();
 /* ================= v7 UI layer ================= */
 /* ---- themes ---- */
 (function(){
-  /* v7.9.0: single theme — Royal Red. Any stale saved value (neon/royal/
-     sunset/ocean/emerald) is forced to royalred so purple can never return. */
-  let saved=localStorage.getItem('ba_theme')||'royalred';
-  if(saved!=='royalred'){ saved='royalred'; try{ localStorage.setItem('ba_theme','royalred'); }catch(e){} }
+  /* v8.1.0: single theme — White/Blue ('light'). Any stale saved value
+     (royalred/neon/royal/sunset/ocean/emerald) is forced to light so red
+     can never return. Dark mode waits on Boss confirming a dark mock (O-8). */
+  let saved=localStorage.getItem('ba_theme')||'light';
+  if(saved!=='light'){ saved='light'; try{ localStorage.setItem('ba_theme','light'); }catch(e){} }
   document.body.dataset.theme=saved;
   document.querySelectorAll('#themeRow .tdot').forEach(b=>{
     b.classList.toggle('on', b.dataset.theme===saved);
@@ -4286,7 +4444,7 @@ function svgIcon(n){ return '<svg viewBox="0 0 24 24" fill="none" stroke="curren
 function fillIcons(root){ (root||document).querySelectorAll('[data-ic]').forEach(el=>{ el.innerHTML=svgIcon(el.getAttribute('data-ic')); }); }
 
 /* ---- view switcher ---- */
-const VIEWTAB={chat:'chat',website:'website',rooms:'rooms',galaxy:'galaxy',settings:'more',profile:'more',account:'more',keys:'more',memory:'more',about:'more',help:'more',features:'more',phase7:'more',briefing:'more',study:'more',remind:'more',voice:'more',voiceprint:'more',safety:'more',gallery:'more',guide:'more',routines:'more',phone:'more',calllogs:'more',vision:'more',summaries:'more',report:'more',create:'more',messages:'more',business:'more',health:'more',companion:'more',floating:'more',tweather:'more',terms:'more',testroom:'more',w3a:'more',proactive:'more'};
+const VIEWTAB={chat:'chat',website:'website',rooms:'rooms',galaxy:'galaxy',settings:'more',profile:'more',account:'more',keys:'more',memory:'more',about:'more',help:'more',features:'more',phase7:'more',briefing:'more',study:'more',remind:'more',voice:'more',voiceprint:'more',safety:'more',gallery:'more',guide:'more',routines:'more',phone:'more',calllogs:'more',vision:'more',summaries:'more',report:'more',create:'more',messages:'more',business:'more',health:'more',companion:'more',floating:'more',tweather:'more',terms:'more',testroom:'more',w3a:'more',proactive:'more',agents:'more'};
 /* ================= Wave 2 Team B — Vision + Memory/Proactive (#21, #23, #26, #28, #37, #38, #44, #64, #100, #103) =================
    All calls go through w1Api (Firebase token) to the additive Worker
    routes. Every result shows its source; nothing is faked. Photos are
@@ -4977,7 +5135,7 @@ function fillProfile(){
   if(phImg){
     var saved=null; try{ saved=localStorage.getItem(baKey(bhCurrentUid(),'ba_user_photo')); }catch(e){} /* WS2: per-uid photo */
     var fbPhoto=null; try{ if(typeof auth!=='undefined'&&auth&&auth.currentUser&&auth.currentUser.photoURL) fbPhoto=auth.currentUser.photoURL; }catch(e){}
-    phImg.src=(signed&&(fbPhoto||saved))||'assets/face-orb.webp';
+    phImg.src=(signed&&(fbPhoto||saved))||'assets/logo-app-icon.png';
   }
   /* Server profile + referral card (migration 031). Fire-and-forget,
      same pattern as syncUser: the local values above stay until the
@@ -6029,7 +6187,8 @@ const GALAXY=[
     ['image','Image Studio','Make AI images','fn:studio'],
     ['cpu','Memory','What was remembered, is here','view:memory'],
     ['mobile','Phone Control','Control the phone in a call','fn:call'],
-    ['eye','Screen Teacher','Show your screen, get advice','fn:call']
+    ['eye','Screen Teacher','Show your screen, get advice','fn:call'],
+    ['cpu','Agents','WhatsApp, YouTube, Facebook and more — one confirm per task','view:agents']
   ]],
   ['DAILY WORK',[
     ['sun','Morning Briefing','The day\'s start at a glance','view:briefing'],
@@ -6084,7 +6243,8 @@ const GALAXY_RU=[
     ['image','Image Studio','Make AI images','fn:studio'],
     ['cpu','Memory','What was remembered, is here','view:memory'],
     ['mobile','Phone Control','Control the phone in a call','fn:call'],
-    ['eye','Screen Teacher','Show your screen, get advice','fn:call']
+    ['eye','Screen Teacher','Show your screen, get advice','fn:call'],
+    ['cpu','Agents','WhatsApp, YouTube, Facebook and more — one confirm per task','view:agents']
   ]],
   ['DAILY WORK',[
     ['sun','Morning Briefing','The day\'s start at a glance','view:briefing'],
@@ -6638,7 +6798,7 @@ window.LOOK={
   {id:'mint',name:'Mint Fresh',a:'#22ffaa',b:'#6EE7B7'}
  ]
 };
-function lkHexA(hex, al){ const h=String(hex||'#F3122E').replace('#',''); if(h.length<6) return 'rgba(243,18,46,'+al+')'; const r=parseInt(h.slice(0,2),16), g=parseInt(h.slice(2,4),16), b=parseInt(h.slice(4,6),16); return 'rgba('+r+','+g+','+b+','+al+')'; }
+function lkHexA(hex, al){ const h=String(hex||'#1D5DDF').replace('#',''); if(h.length<6) return 'rgba(29,93,223,'+al+')'; const r=parseInt(h.slice(0,2),16), g=parseInt(h.slice(2,4),16), b=parseInt(h.slice(4,6),16); return 'rgba('+r+','+g+','+b+','+al+')'; }
 function lkGet(kind, list){ const id=localStorage.getItem('ba_look_'+kind); return list.find(x=>x.id===id)||list[0]; }
 window.applyLook=function(){
   const F=lkGet('frame', LOOK.frames); const fr=$('appFrame');
@@ -6658,7 +6818,7 @@ window.renderLook=function(){
     const box=$(elId); if(!box) return; const cur=localStorage.getItem('ba_look_'+kind)||list[0].id;
     box.innerHTML='';
     list.forEach(it=>{ const b=document.createElement('button'); b.className='lookcard'+(it.id===cur?' on':'');
-      b.innerHTML='<span class="'+(frameStyle?'lk-fr ':'')+'lk-av" style="--a:'+it.a+';--b:'+(it.b||it.a)+'"><img src="assets/character-bust.png" alt="" onerror="this.style.display=\'none\'"></span><b>'+it.name+'</b>';
+      b.innerHTML='<span class="'+(frameStyle?'lk-fr ':'')+'lk-av" style="--a:'+it.a+';--b:'+(it.b||it.a)+'"><img src="assets/logo-app-icon.png" alt="" onerror="this.style.display=\'none\'"></span><b>'+it.name+'</b>';
       b.onclick=()=>pickLook(kind, it.id); box.appendChild(b); });
   }
   fill('lookFrames', LOOK.frames, 'frame', true);
@@ -6672,30 +6832,30 @@ window.renderLook();
 
 /* ===== v7.6: AVATAR SYSTEM — 12 styles + custom photo ===== */
 window.AVATARS=[
- {id:'hero',name:'Badshah Hero',round:'assets/face-orb.webp',hero:'assets/badshah-body-red.webp',a:'#F3122E',b:'#F6C445'},
- {id:'zinda',name:'Zinda Video',round:'assets/avatar-face.png',hero:'assets/avatar-face.png',a:'#7C4DFF',b:'#22FFAA'},
- {id:'cartoon',name:'3D Badshah',round:'assets/av3d-idle.jpg',hero:'assets/av3d-idle.jpg',a:'#7C4DFF',b:'#2F7CF6'},
- {id:'crown',name:'3D Crown Style',round:'assets/av3d-crown.jpg',hero:'assets/av3d-crown.jpg',a:'#F59E0B',b:'#FDE68A'},
- {id:'headset',name:'3D Headset',round:'assets/av3d-headset.jpg',hero:'assets/av3d-headset.jpg',a:'#2F7CF6',b:'#22d3ee'},
- {id:'shades',name:'3D Shades',round:'assets/av3d-shades.jpg',hero:'assets/av3d-shades.jpg',a:'#64748B',b:'#A855F7'},
- {id:'asli',name:'Asli Badshah',round:'assets/avatar-face.png',hero:'assets/avatar-face.png',a:'#7C4DFF',b:'#2F7CF6'},
- {id:'poster',name:'Poster Neon',round:'assets/poster-cut.png',hero:'assets/poster-cut.png',a:'#A855F7',b:'#EC4899'},
- {id:'poora',name:'Full Character',round:'assets/avatar-bust.png',hero:'assets/character.png',a:'#2F7CF6',b:'#22d3ee'},
- {id:'sona',name:'Sunehra Glow',round:'assets/avatar-bust.png',hero:'assets/character-bust.png',a:'#F59E0B',b:'#FDE68A'},
- {id:'aag',name:'Fire Glow',round:'assets/avatar-bust.png',hero:'assets/character-bust.png',a:'#EF4444',b:'#F97316'},
- {id:'bijli',name:'Green Lightning',round:'assets/avatar-bust.png',hero:'assets/character-bust.png',a:'#22ffaa',b:'#A3E635'},
- {id:'gulabi',name:'Pink Neon',round:'assets/avatar-bust.png',hero:'assets/character-bust.png',a:'#EC4899',b:'#A855F7'},
- {id:'barf',name:'Ice Blue',round:'assets/avatar-bust.png',hero:'assets/character-bust.png',a:'#22d3ee',b:'#7DD3FC'},
- {id:'zumurrud',name:'Emerald',round:'assets/avatar-bust.png',hero:'assets/character-bust.png',a:'#10B981',b:'#34D399'},
- {id:'gulab',name:'Rose',round:'assets/avatar-bust.png',hero:'assets/character-bust.png',a:'#F43F5E',b:'#FB7185'},
- {id:'midnight',name:'Midnight',round:'assets/avatar-bust.png',hero:'assets/character-bust.png',a:'#64748B',b:'#334155'},
- {id:'rainbow',name:'Rainbow',round:'assets/avatar-bust.png',hero:'assets/character-bust.png',a:'#f43f5e',b:'#22d3ee'}
+ {id:'hero',name:'Badshah Hero',round:'assets/logo-app-icon.png',hero:'assets/logo-app-icon.png',a:'#1D5DDF',b:'#F6C445'},
+ {id:'zinda',name:'Zinda Video',round:'assets/logo-app-icon.png',hero:'assets/logo-app-icon.png',a:'#7C4DFF',b:'#22FFAA'},
+ {id:'cartoon',name:'3D Badshah',round:'assets/logo-app-icon.png',hero:'assets/logo-app-icon.png',a:'#7C4DFF',b:'#2F7CF6'},
+ {id:'crown',name:'3D Crown Style',round:'assets/logo-app-icon.png',hero:'assets/logo-app-icon.png',a:'#F59E0B',b:'#FDE68A'},
+ {id:'headset',name:'3D Headset',round:'assets/logo-app-icon.png',hero:'assets/logo-app-icon.png',a:'#2F7CF6',b:'#22d3ee'},
+ {id:'shades',name:'3D Shades',round:'assets/logo-app-icon.png',hero:'assets/logo-app-icon.png',a:'#64748B',b:'#A855F7'},
+ {id:'asli',name:'Asli Badshah',round:'assets/logo-app-icon.png',hero:'assets/logo-app-icon.png',a:'#7C4DFF',b:'#2F7CF6'},
+ {id:'poster',name:'Poster Neon',round:'assets/logo-app-icon.png',hero:'assets/logo-app-icon.png',a:'#A855F7',b:'#EC4899'},
+ {id:'poora',name:'Full Character',round:'assets/logo-app-icon.png',hero:'assets/logo-app-icon.png',a:'#2F7CF6',b:'#22d3ee'},
+ {id:'sona',name:'Sunehra Glow',round:'assets/logo-app-icon.png',hero:'assets/logo-app-icon.png',a:'#F59E0B',b:'#FDE68A'},
+ {id:'aag',name:'Fire Glow',round:'assets/logo-app-icon.png',hero:'assets/logo-app-icon.png',a:'#EF4444',b:'#F97316'},
+ {id:'bijli',name:'Green Lightning',round:'assets/logo-app-icon.png',hero:'assets/logo-app-icon.png',a:'#22ffaa',b:'#A3E635'},
+ {id:'gulabi',name:'Pink Neon',round:'assets/logo-app-icon.png',hero:'assets/logo-app-icon.png',a:'#EC4899',b:'#A855F7'},
+ {id:'barf',name:'Ice Blue',round:'assets/logo-app-icon.png',hero:'assets/logo-app-icon.png',a:'#22d3ee',b:'#7DD3FC'},
+ {id:'zumurrud',name:'Emerald',round:'assets/logo-app-icon.png',hero:'assets/logo-app-icon.png',a:'#10B981',b:'#34D399'},
+ {id:'gulab',name:'Rose',round:'assets/logo-app-icon.png',hero:'assets/logo-app-icon.png',a:'#F43F5E',b:'#FB7185'},
+ {id:'midnight',name:'Midnight',round:'assets/logo-app-icon.png',hero:'assets/logo-app-icon.png',a:'#64748B',b:'#334155'},
+ {id:'rainbow',name:'Rainbow',round:'assets/logo-app-icon.png',hero:'assets/logo-app-icon.png',a:'#f43f5e',b:'#22d3ee'}
 ];
-window.avGet=function(){ /* BADSHAH face lock (Boss 2026-11-30): always hero — his face + red body photo */ return AVATARS.find(x=>x.id==='hero')||AVATARS[0]; };
-window.__avExpr=function(state,scope){ try{ var id=(window.avGet?window.avGet().id:'hero'); if(id!=='cartoon') return; /* face lock: derive from locked avGet, never the stored preset */ var map={idle:'assets/av3d-idle.jpg',listening:'assets/av3d-listen.jpg',thinking:'assets/av3d-think.jpg',speaking:'assets/av3d-talk.jpg'}; var src=map[state]||map.idle; var keys=(scope==='call')?[]:['pinAvImg','chatAv']; keys.forEach(function(k){ var el=document.getElementById(k); if(el&&el.getAttribute('src')!==src) el.setAttribute('src',src); }); }catch(e){} };
+window.avGet=function(){ /* v8.1.0 (Boss 2026-12-04): always hero — the BADSHAH logo, no photo */ return AVATARS.find(x=>x.id==='hero')||AVATARS[0]; };
+window.__avExpr=function(state,scope){ try{ var id=(window.avGet?window.avGet().id:'hero'); if(id!=='cartoon') return; /* logo lock: derive from locked avGet, never the stored preset */ var map={idle:'assets/logo-app-icon.png',listening:'assets/logo-app-icon.png',thinking:'assets/logo-app-icon.png',speaking:'assets/logo-app-icon.png'}; var src=map[state]||map.idle; var keys=(scope==='call')?[]:['pinAvImg','chatAv']; keys.forEach(function(k){ var el=document.getElementById(k); if(el&&el.getAttribute('src')!==src) el.setAttribute('src',src); }); }catch(e){} };
 setInterval(function(){ try{ var cv=document.getElementById('callView'); if(!cv||cv.classList.contains('hidden')) return; var st=document.getElementById('callHero'); var s2='idle'; if(st&&st.classList.contains('speaking')) s2='speaking'; else if(st&&st.classList.contains('listening')) s2='listening'; window.__avExpr(s2,'call'); if(window.__avVid) window.__avVid(s2,'call'); }catch(e){} }, 700);
-window.__avVid=function(state,scope){ try{ if((window.avGet?window.avGet().id:'hero')!=='zinda') return; /* face lock */ var fmt='mp4'; try{ var probe=document.createElement('video'); if(probe.canPlayType('video/webm; codecs="vp9"')) fmt='webm'; }catch(e){}
-  function drive(vid, st){ if(!vid) return; var want=(st==='speaking')?'assets/avz-talk.'+fmt:'assets/avz-idle.'+fmt; if(vid.getAttribute('data-cur')!==want){ vid.setAttribute('data-cur', want); vid.src=want; } var pr=vid.play(); if(pr&&pr.catch) pr.catch(function(){}); }
+window.__avVid=function(state,scope){ try{ if((window.avGet?window.avGet().id:'hero')!=='zinda') return; /* logo lock */ var fmt='mp4'; try{ var probe=document.createElement('video'); if(probe.canPlayType('video/webm; codecs="vp9"')) fmt='webm'; }catch(e){}
+  function drive(vid, st){ if(!vid) return; var want='assets/logo-app-icon.png'; /* v8.1.0 (Boss 2026-12-04): no photo/video avatar — logo only; drive() is a no-op now (chatAvVid/pinAvVid removed) */ if(vid.getAttribute('data-cur')!==want){ vid.setAttribute('data-cur', want); vid.src=want; } var pr=vid.play(); if(pr&&pr.catch) pr.catch(function(){}); }
   /* Calls Mode fix round 2 (D-05): the call-scope #callAvVid drive is gone — the
      element was removed with the old call stage, so drive(null) was a no-op. */
   if(scope==='call'){ return; } else { drive(document.getElementById('pinAvVid'), state); drive(document.getElementById('chatAvVid'), state); }
@@ -6703,7 +6863,8 @@ window.__avVid=function(state,scope){ try{ if((window.avGet?window.avGet().id:'h
 window.applyAvatar=function(){
   const A=avGet(); window.__avImg=A.round; window.__avHero=A.hero;
   try{ document.body.classList.toggle('av-zinda', A.id==='zinda'); document.body.classList.toggle('av-hero', A.id==='hero'); if(A.id!=='zinda'){ document.querySelectorAll('.avvid').forEach(function(v){ try{ v.pause(); }catch(e){} }); } if(window.__avVid) window.__avVid('idle','chat'); }catch(e){}
-  document.querySelectorAll('img').forEach(im=>{ const src=im.getAttribute('src')||''; if(im.hasAttribute('data-avimg')||src.endsWith('avatar-bust.png')||im.id==='whoImg'){ im.setAttribute('data-avimg','1'); im.src=A.round; } });
+  /* v8.1.0: the header avatar (#whoImg) is the BADSHAH logo — never rewrite it back to a photo here (Boss 2026-12-04). */
+  document.querySelectorAll('img').forEach(im=>{ const src=im.getAttribute('src')||''; if(im.id==='whoImg') return; if(im.hasAttribute('data-avimg')){ im.setAttribute('data-avimg','1'); im.src=A.round; } });
   /* Calls Mode fix round 2 (D-05): the #callAvatar line is gone — no such img exists
      any more, so the null-guarded ca.src assignment could never run. */
   const _st=$('chatAv'); if(_st) _st.src=A.hero;
@@ -6712,10 +6873,10 @@ window.applyAvatar=function(){
 window.pickAvatar=function(id){ localStorage.setItem('ba_avatar', id); window.applyAvatar(); window.renderAvatars(); if(window.bhToast) bhToast('Avatar applied ✓'); };
 window.renderAvatars=function(){
   const box=$('avatarGrid'); if(!box) return; const cur=(avGet()).id; box.innerHTML='';
-  const list=AVATARS.slice(); const cust=localStorage.getItem('ba_avatar_custom'); if(cust) list.push({id:'custom',name:'My Photo',round:cust,hero:cust,a:'#F3122E',b:'#FF2E45'});
+  const list=AVATARS.slice(); const cust=localStorage.getItem('ba_avatar_custom'); if(cust) list.push({id:'custom',name:'My Photo',round:cust,hero:cust,a:'#1D5DDF',b:'#3090FC'});
   list.forEach(it=>{ const b=document.createElement('button'); b.className='lookcard'+(it.id===cur?' on':'');
     b.innerHTML='<span class="lk-av" style="--a:'+it.a+';--b:'+it.b+'"><img src="'+it.round+'" alt="" onerror="this.style.display=\'none\'"></span><b>'+it.name+'</b>';
-    b.disabled=true; b.style.opacity='0.45'; box.appendChild(b); /* face lock: picker disabled, BADSHAH's photo is fixed */ });
+    b.disabled=true; b.style.opacity='0.45'; box.appendChild(b); /* logo lock: picker disabled, BADSHAH's logo is fixed */ });
 };
 (function(){ const bf=$('btnCustomAvatar'), fi=$('avatarFile'); if(bf&&fi){ bf.onclick=()=>fi.click();
   fi.onchange=()=>{ const f=fi.files&&fi.files[0]; if(!f) return; const rd=new FileReader();
@@ -6830,7 +6991,7 @@ window.renderCallLogs=function(){ const L=$('callLogsList'); if(!L) return; let 
   if(!a.length){ L.innerHTML='<p style="color:var(--mut)">No call record yet. After your first live call, its transcript will appear here.</p>'; return; }
   L.innerHTML=''; a.forEach((c,i)=>{ const d=document.createElement('div'); d.className='card'; d.style.marginBottom='12px';
     const prev=c.lines.slice(0,4).map(x=>'<div style="font-size:13px;margin-top:3px"><b>'+esc(x.who)+':</b> '+esc(x.text)+'</div>').join('');
-    d.innerHTML='<h3>'+new Date(c.at).toLocaleString()+'</h3>'+prev+'<div class="kh" style="margin-top:8px"></div><div style="display:flex;gap:8px;margin-top:10px"><button class="btn" style="flex:1;margin:0" data-a="full">View full</button><button class="btn btn-p" style="flex:1;margin:0" data-a="sum">AI Summary</button></div><div class="fulltx" style="display:none;margin-top:8px">'+c.lines.map(x=> x.who==='Tum' ? '<div style="display:flex;justify-content:flex-end;margin-top:5px"><div style="background:rgba(243,18,46,.16);border:1px solid rgba(243,18,46,.3);padding:7px 11px;border-radius:14px 14px 4px 14px;font-size:13px;max-width:85%">'+esc(x.text)+'</div></div>' : '<div style="display:flex;margin-top:5px"><div style="background:var(--panel2);padding:7px 11px;border-radius:14px 14px 14px 4px;font-size:13px;max-width:85%">'+esc(x.text)+'</div></div>').join('')+'</div>';
+    d.innerHTML='<h3>'+new Date(c.at).toLocaleString()+'</h3>'+prev+'<div class="kh" style="margin-top:8px"></div><div style="display:flex;gap:8px;margin-top:10px"><button class="btn" style="flex:1;margin:0" data-a="full">View full</button><button class="btn btn-p" style="flex:1;margin:0" data-a="sum">AI Summary</button></div><div class="fulltx" style="display:none;margin-top:8px">'+c.lines.map(x=> x.who==='Tum' ? '<div style="display:flex;justify-content:flex-end;margin-top:5px"><div style="background:rgba(29,93,223,.16);border:1px solid rgba(29,93,223,.3);padding:7px 11px;border-radius:14px 14px 4px 14px;font-size:13px;max-width:85%">'+esc(x.text)+'</div></div>' : '<div style="display:flex;margin-top:5px"><div style="background:var(--panel2);padding:7px 11px;border-radius:14px 14px 14px 4px;font-size:13px;max-width:85%">'+esc(x.text)+'</div></div>').join('')+'</div>';
     d.querySelector('[data-a="full"]').onclick=()=>{ const f=d.querySelector('.fulltx'); f.style.display=f.style.display==='none'?'block':'none'; };
     d.querySelector('[data-a="sum"]').onclick=async()=>{ const kh=d.querySelector('.kh'); kh.innerHTML='<p style="color:var(--mut)">Making the summary…</p>';
       try{ const q='Is phone call ki transcript ka chhota sa khulasa Roman Urdu mein do — kin topics par baat hui, aur koi kaam ki baat ya faisla ho to wo bhi:\n'+c.lines.map(x=>x.who+': '+x.text).join('\n');
@@ -6868,16 +7029,267 @@ window.setContentLang = function(l){ try{ localStorage.setItem('ba_clang', l); }
   sync();
 })();
 
-/* ===== v7.7.1: Chat pinned living avatar (scroll par bhi upar) ===== */
+/* ===== v8.1.0: Earth orb slot (DESIGN §4.3) — the pinned living avatar
+   (his photo + talking video) is gone. The slot hosts <canvas
+   id="earthOrbCanvas">, rendered by the Orb team's JS into that canvas.
+   Shown only when the chat has messages and no call is open; the orb-on
+   class on #dq3ChatConv gives #msgs room under the floating orb. The
+   pin.dataset.state sync is kept so the orb team can hook call states. */
 (function(){ var pin=document.getElementById('chatPinAv'); if(!pin) return;
-  var stage=document.getElementById('stage'), panel=document.getElementById('chatPanel');
-  function syncState(){ try{ pin.dataset.state=(stage&&stage.dataset.state)||'idle'; if(window.__avExpr) window.__avExpr(pin.dataset.state,'chat'); if(window.__avVid) window.__avVid(pin.dataset.state,'chat'); }catch(e){} }
-  function syncVis(){ try{ if(document.getElementById('dq3ChatHead')){ pin.style.display='none'; return; } var cv=document.getElementById('callView'); var callOpen=cv&&!cv.classList.contains('hidden'); pin.style.display=(panel&&panel.classList.contains('has-msgs')&&!callOpen)?'flex':'none'; }catch(e){} }
-  function syncImg(){ try{ if((window.avGet?window.avGet().id:'hero')==='cartoon') return; /* face lock */ var im=document.getElementById('pinAvImg'); if(im&&window.__avImg&&im.getAttribute('src')!==window.__avImg) im.src=window.__avImg; }catch(e){} }
+  var stage=document.getElementById('stage'), panel=document.getElementById('chatPanel'), conv=document.getElementById('dq3ChatConv');
+  function syncState(){ try{ pin.dataset.state=(stage&&stage.dataset.state)||'idle'; }catch(e){} }
+  function syncVis(){ try{ var cv=document.getElementById('callView'); var callOpen=cv&&!cv.classList.contains('hidden'); var show=panel&&panel.classList.contains('has-msgs')&&!callOpen; pin.style.display=show?'flex':'none'; if(conv) conv.classList.toggle('orb-on', !!show); }catch(e){} }
   if(window.MutationObserver){ if(stage) new MutationObserver(syncState).observe(stage,{attributes:true,attributeFilter:['data-state']}); if(panel) new MutationObserver(syncVis).observe(panel,{attributes:true,attributeFilter:['class']}); }
-  setInterval(function(){ syncState(); syncVis(); syncImg(); }, 1200);
-  syncState(); syncVis(); syncImg();
+  setInterval(function(){ syncState(); syncVis(); }, 1200);
+  syncState(); syncVis();
 })();
+
+/* ===== v8.1.0: Agents Tier A (DESIGN §3.4) ===== */
+/* 6 app agents + Business Automation run through the proven bridge paths
+   (execPhoneTool / bridgeDo / BadshahBridge a11y*). The Multi-Agent System
+   tile is honestly "Coming soon — needs the Manager" (Tier C, BLOCKED).
+   Boundary (enforced in agRoute + agRun): no payments, no bulk, no uploads,
+   no fake accounts, no auto-dial, no SMS auto-send, no login automation,
+   no hacking. Official WhatsApp tools are labelled only — the official
+   WhatsApp Agent Platform has no in-app client. "Done" is shown only when
+   actually completed; provisional results report "Ran — confirm in the app". */
+const AG_AGENTS=[
+ {id:'whatsapp', name:'WhatsApp', spec:'Messaging', desc:'Send messages and open chats in WhatsApp.', icon:'assets/agents/whatsapp.png', status:'ready',
+  tools:[
+   {id:'wa_send_name', label:'Send message to a contact', sub:'Opens the chat, message typed — you press Send', tag:'unofficial', needs:[{k:'target',label:'Contact name',ph:'E.g. Ami'},{k:'message',label:'Message',ph:'E.g. Salam, how are you?'}]},
+   {id:'wa_open', label:'Open WhatsApp', sub:'Opens the app', tag:'unofficial', needs:[]},
+   {id:'wa_official_send', label:'Send via Official WhatsApp Agent', sub:'Answers only inside WhatsApp — no in-app client', tag:'official', needs:[], nolink:true},
+   {id:'wa_official_read', label:'Read official agent messages', sub:'Answers only inside WhatsApp — no in-app client', tag:'official', needs:[], nolink:true}
+  ]},
+ {id:'youtube', name:'YouTube', spec:'Video', desc:'Search, play and open videos on YouTube.', icon:'assets/agents/youtube.png', status:'ready',
+  tools:[
+   {id:'yt_search', label:'Search & play a video', sub:'Opens YouTube with your search', tag:'unofficial', needs:[{k:'query',label:'Search',ph:'E.g. Naat Sharif'}]},
+   {id:'yt_open', label:'Open YouTube', sub:'Opens the app', tag:'unofficial', needs:[]}
+  ]},
+ {id:'facebook', name:'Facebook', spec:'Social', desc:'Open Facebook and go to pages, posts and groups.', icon:'assets/agents/facebook.png', status:'partial',
+  tools:[
+   {id:'fb_open', label:'Open Facebook', sub:'Opens the app', tag:'unofficial', needs:[]},
+   {id:'fb_page_post', label:'Post on a Page', sub:'Needs a phone check — provisional', tag:'prov', needs:[{k:'target',label:'Page name',ph:'E.g. Badshah Official'},{k:'text',label:'Post text',ph:'What should the post say?'}]},
+   {id:'fb_comment', label:'Comment on a post', sub:'Needs a phone check — provisional', tag:'prov', needs:[{k:'target',label:'Post to find',ph:'Words from the post'},{k:'text',label:'Comment',ph:'What should the comment say?'}]}
+  ]},
+ {id:'instagram', name:'Instagram', spec:'Social', desc:'Open Instagram and go to profiles, posts and reels.', icon:'assets/agents/instagram.png', status:'partial',
+  tools:[
+   {id:'ig_open', label:'Open Instagram', sub:'Opens the app', tag:'unofficial', needs:[]},
+   {id:'ig_follow', label:'Follow a creator', sub:'Needs a phone check — provisional', tag:'prov', needs:[{k:'target',label:'Creator',ph:'E.g. badshahofficial222'}]},
+   {id:'ig_comment', label:'Comment on a post', sub:'Needs a phone check — provisional', tag:'prov', needs:[{k:'target',label:'Post to find',ph:'Words from the post'},{k:'text',label:'Comment',ph:'What should the comment say?'}]}
+  ]},
+ {id:'tiktok', name:'TikTok', spec:'Video', desc:'Open TikTok and search videos and creators.', icon:'assets/agents/tiktok.png', status:'partial',
+  tools:[
+   {id:'tt_open', label:'Open TikTok', sub:'Opens the app', tag:'unofficial', needs:[]},
+   {id:'tt_search', label:'Search a video or creator', sub:'Needs a phone check — provisional', tag:'prov', needs:[{k:'query',label:'Search',ph:'E.g. funny cats'}]}
+  ]},
+ {id:'chrome', name:'Chrome', spec:'Web', desc:'Open links and search the web in Chrome.', icon:'assets/agents/chrome.png', status:'ready',
+  tools:[
+   {id:'ch_open', label:'Open Chrome', sub:'Opens the app', tag:'unofficial', needs:[]},
+   {id:'ch_open_url', label:'Open a link', sub:'Opens the URL in the browser', tag:'unofficial', needs:[{k:'url',label:'Link',ph:'https://…'}]},
+   {id:'ch_search', label:'Search the web', sub:'Opens a Google search in Chrome', tag:'unofficial', needs:[{k:'query',label:'Search',ph:'E.g. weather in Swabi'}]}
+  ]},
+ {id:'business', name:'Business Automation', spec:'Business', desc:'Daily business tasks — rates and follow-ups, one confirm per run.', icon:'assets/agents/business.png', status:'partial',
+  tools:[
+   {id:'biz_rate', label:'Check a rate', sub:'Reads the rate from the app screen', tag:'unofficial', needs:[]},
+   {id:'biz_followup', label:'Follow up a customer', sub:'Opens the chat, message typed — you press Send', tag:'unofficial', needs:[{k:'target',label:'Customer name',ph:'E.g. Ahmed'},{k:'message',label:'Message',ph:'E.g. Your order is ready.'}]}
+  ]},
+ {id:'multi', name:'Multi-Agent System', spec:'Manager', desc:'One manager running many agents together — needs the Manager (Tier C).', icon:'assets/agents/multi-agent.png', status:'soon',
+  tools:[]}
+];
+function agGet(id){ return AG_AGENTS.find(a=>a.id===id); }
+function agEnabledMap(){ try{ return JSON.parse(localStorage.getItem('ba_agents_enabled')||'{}'); }catch(e){ return {}; } }
+function agEnabled(id){ var m=agEnabledMap(); return m[id]!==false; }
+function agToggle(id){ var m=agEnabledMap(); m[id]=!agEnabled(id); try{ localStorage.setItem('ba_agents_enabled', JSON.stringify(m)); }catch(e){} agRender(); }
+function agTagHtml(tag){
+  if(tag==='official') return '<span class="ag-tag official">OFFICIAL</span>';
+  if(tag==='prov') return '<span class="ag-tag prov">PROVISIONAL</span>';
+  return '<span class="ag-tag unofficial">UNOFFICIAL</span>';
+}
+function agStatusHtml(st){
+  if(st==='ready') return '<span class="ag-st ready">READY</span>';
+  if(st==='partial') return '<span class="ag-st partial">PARTIAL</span>';
+  if(st==='soon') return '<span class="ag-st soon">COMING SOON</span>';
+  return '<span class="ag-st off">OFF</span>';
+}
+function agRender(){
+  var grid=$('agGrid'); if(!grid) return;
+  grid.innerHTML='';
+  AG_AGENTS.forEach(function(a){
+    var off=!agEnabled(a.id);
+    var card=document.createElement('div'); card.className='ag-card'+(off?' off':'');
+    var h='<div class="ag-top"><span class="ag-ic"><img src="'+a.icon+'" alt="'+esc(a.name)+'" onerror="this.style.display=\'none\'"></span><div><b>'+esc(a.name)+'</b><small>'+esc(a.spec)+'</small></div>'+agStatusHtml(a.status)+'</div>';
+    h+='<div class="ag-desc">'+esc(a.desc)+'</div>';
+    if(a.tools.length){
+      h+='<div class="ag-tools">';
+      a.tools.forEach(function(t){
+        h+='<div class="ag-tool"><div class="tx">'+esc(t.label)+'<small>'+esc(t.sub)+'</small></div>'+agTagHtml(t.tag);
+        if(!t.nolink) h+='<button class="run" type="button" data-ag="'+a.id+'" data-tool="'+t.id+'"'+(off?' disabled':'')+'>Run</button>';
+        h+='</div>';
+      });
+      h+='</div>';
+    } else {
+      h+='<div class="ag-desc">Coming soon — needs the Manager. Not a working button.</div>';
+    }
+    if(a.status!=='soon') h+='<div class="ag-foot"><button class="btn '+(off?'btn-p':'btn-g')+'" type="button" data-agtoggle="'+a.id+'">'+(off?'Enable':'Disable')+'</button></div>';
+    card.innerHTML=h;
+    grid.appendChild(card);
+  });
+  grid.querySelectorAll('[data-ag]').forEach(function(b){ b.onclick=function(){ agRun(b.dataset.ag, b.dataset.tool, {}); }; });
+  grid.querySelectorAll('[data-agtoggle]').forEach(function(b){ b.onclick=function(){ agToggle(b.dataset.agtoggle); }; });
+}
+/* Direct bridge a11y call — NOT a11yCall() (that dedupes via devDone/devMark,
+   6 s window). Same pre-flight checks, own result, no dedupe. */
+function agA11y(method, args){
+  const B=window.BadshahBridge;
+  if(!B || typeof B[method]!=='function') return {ok:false, text:'This only works in the Android app — not on the website.'};
+  if(B.a11yStatus && B.a11yStatus()!=='on') return {ok:false, text:'Accessibility Control is OFF — turn it ON first from the Floating Friend page.'};
+  if(B.a11yRunning && B.a11yRunning()!=='on') return {ok:false, text:'Accessibility is ON in Settings, but the service is not running right now — turn it OFF and ON again in Accessibility Settings.'};
+  try{ const r=B[method].apply(B,args);
+    if(r==='ok') return {ok:true, text:'Done.'};
+    if(r==='off') return {ok:false, text:'Accessibility Control is OFF — turn it ON first.'};
+    if(r==='notfound') return {ok:false, text:'That text was not found on the screen.'};
+    if(r==='noinput') return {ok:false, text:'No place to type was found — tap there first.'};
+    return {ok:false, text:'That did not work.'};
+  }catch(e){ return {ok:false, text:'That did not work.'}; }
+}
+async function agExec(agentId, toolId, args){
+  args=args||{};
+  switch(toolId){
+    case 'wa_send_name': return {ok:true, text:await execPhoneTool('whatsapp_by_name',{contact:args.target||'', message:args.message||''})};
+    case 'wa_open': return {ok:true, text:await execPhoneTool('open_app',{app:'WhatsApp'})};
+    case 'yt_search': return {ok:true, text:await execPhoneTool('open_youtube',{query:args.query||''})};
+    case 'yt_open': return {ok:true, text:await execPhoneTool('open_app',{app:'YouTube'})};
+    case 'fb_open': return {ok:true, text:await execPhoneTool('open_app',{app:'Facebook'})};
+    case 'fb_page_post': { const r1=await execPhoneTool('open_app',{app:'Facebook'}); const t1=agA11y('a11yTap',[String(args.target||'')]); const t2=t1.ok?agA11y('a11yType',[String(args.text||'')]):{ok:false,text:'Skipped — the page was not found.'}; return {ok:t1.ok&&t2.ok, text:r1+' — find page: '+t1.text+' — type post: '+t2.text, provisional:true}; }
+    case 'fb_comment': { const r1=await execPhoneTool('open_app',{app:'Facebook'}); const t1=agA11y('a11yTap',[String(args.target||'')]); const t2=t1.ok?agA11y('a11yType',[String(args.text||'')]):{ok:false,text:'Skipped — the post was not found.'}; return {ok:t1.ok&&t2.ok, text:r1+' — find post: '+t1.text+' — type comment: '+t2.text, provisional:true}; }
+    case 'ig_open': return {ok:true, text:await execPhoneTool('open_app',{app:'Instagram'})};
+    case 'ig_follow': { const r1=await execPhoneTool('open_app',{app:'Instagram'}); const t1=agA11y('a11yTap',[String(args.target||'')]); const t2=t1.ok?agA11y('a11yTap',['Follow']):{ok:false,text:'Skipped — the creator was not found.'}; return {ok:t1.ok&&t2.ok, text:r1+' — find creator: '+t1.text+' — tap Follow: '+t2.text, provisional:true}; }
+    case 'ig_comment': { const r1=await execPhoneTool('open_app',{app:'Instagram'}); const t1=agA11y('a11yTap',[String(args.target||'')]); const t2=t1.ok?agA11y('a11yType',[String(args.text||'')]):{ok:false,text:'Skipped — the post was not found.'}; return {ok:t1.ok&&t2.ok, text:r1+' — find post: '+t1.text+' — type comment: '+t2.text, provisional:true}; }
+    case 'tt_open': return {ok:true, text:await execPhoneTool('open_app',{app:'TikTok'})};
+    case 'tt_search': { const r1=await execPhoneTool('open_app',{app:'TikTok'}); const t1=agA11y('a11yTap',['Search']); const t2=t1.ok?agA11y('a11yType',[String(args.query||'')]):{ok:false,text:'Skipped — Search was not found.'}; return {ok:t1.ok&&t2.ok, text:r1+' — tap Search: '+t1.text+' — type query: '+t2.text, provisional:true}; }
+    case 'ch_open': return {ok:true, text:await execPhoneTool('open_app',{app:'Chrome'})};
+    case 'ch_open_url': { var u=String(args.url||'').trim(); if(!/^https?:\/\//i.test(u)) u='https://'+u; window.open(u,'_blank'); return {ok:true, text:'Opened the link — confirm in the browser.'}; }
+    case 'ch_search': { if(!bridgeDo('searchWeb', String(args.query||''))) window.open('https://www.google.com/search?q='+encodeURIComponent(String(args.query||'')), '_blank'); return {ok:true, text:'Searching the web for "'+String(args.query||'')+'".'}; }
+    case 'biz_rate': { const r=await execPhoneTool('read_screen',{}); return {ok:true, text:r}; }
+    case 'biz_followup': return {ok:true, text:await execPhoneTool('whatsapp_by_name',{contact:args.target||'', message:args.message||''})};
+    default: return {ok:false, text:'I do not have that tool.'};
+  }
+}
+function agLog(agent, tool, target, status, result){
+  var runs=[]; try{ runs=JSON.parse(localStorage.getItem('ba_agent_runs')||'[]'); }catch(e){ runs=[]; }
+  runs.unshift({t:Date.now(), agent:agent, tool:tool, target:target||'', status:status, result:result||''});
+  runs=runs.slice(0,20);
+  try{ localStorage.setItem('ba_agent_runs', JSON.stringify(runs)); }catch(e){}
+  agLogRender(runs);
+}
+function agLogRender(runs){
+  var box=$('agLog'); if(!box) return;
+  if(!runs){ try{ runs=JSON.parse(localStorage.getItem('ba_agent_runs')||'[]'); }catch(e){ runs=[]; } }
+  if(!runs.length){ box.innerHTML='<p style="color:var(--mut)">No agent actions yet.</p>'; return; }
+  box.innerHTML=runs.map(function(r){
+    return '<div><b>'+esc(r.agent)+' — '+esc(r.tool)+'</b> · '+esc(r.status)+'<small>'+esc(new Date(r.t).toLocaleString())+(r.target?' · '+esc(r.target):'')+'</small><div style="margin-top:2px">'+esc(r.result||'')+'</div></div>';
+  }).join('');
+}
+/* One-confirm-per-run: the shared w2Ask confirm sheet (R1 pattern). The
+   sheet shows the agent, the action and the target BEFORE anything runs;
+   inputs are prefilled from the command and editable in the sheet. */
+function agRun(agentId, toolId, preset){
+  var a=agGet(agentId); if(!a) return;
+  var t=(a.tools||[]).find(function(x){ return x.id===toolId; }); if(!t||t.nolink) return;
+  if(!agEnabled(agentId)){ if(window.bhToast) bhToast(a.name+' is disabled — enable it first.'); return; }
+  preset=preset||{};
+  var body='<p style="margin:0"><b>Agent:</b> '+esc(a.name)+' ('+esc(a.spec)+')</p><p style="margin:6px 0 0"><b>Action:</b> '+esc(t.label)+'</p>';
+  if(t.tag==='prov') body+='<p style="margin:6px 0 0;color:#92400E"><b>PROVISIONAL</b> — not proven on this phone yet. It runs, then you confirm in the app.</p>';
+  (t.needs||[]).forEach(function(n){
+    body+='<div style="margin-top:10px"><label style="display:block;font-size:13px;font-weight:600;margin-bottom:4px">'+esc(n.label)+'</label><input class="field" data-agneed="'+n.k+'" value="'+esc(preset[n.k]||'')+'" placeholder="'+esc(n.ph||'')+'" style="width:100%"></div>';
+  });
+  body+='<p class="ag-confirm-note">This "yes" is only for this one action — you will be asked again next time.</p>';
+  if(typeof w2Ask!=='function'){ if(window.bhToast) bhToast('The confirm sheet is not ready — try again in a moment.'); return; }
+  w2Ask('Confirm — '+a.name, body, 'Yes, do it', async function(){
+    var args={}; document.querySelectorAll('[data-agneed]').forEach(function(el){ args[el.dataset.agneed]=el.value; });
+    var target=(t.needs||[]).map(function(n){ return args[n.k]||''; }).filter(Boolean).join(' — ');
+    try{
+      var r=await agExec(agentId, toolId, args);
+      var status=r.provisional ? 'Ran — confirm in the app' : (r.ok ? 'Done' : 'Did not work');
+      agLog(a.name, t.label, target, status, r.text);
+      var out=$('agCmdOut'); if(out) out.innerHTML='<div style="background:var(--wb-surface-soft);border-radius:12px;padding:10px 13px;font-size:13.5px;line-height:1.55"><b>'+esc(status)+'</b> — '+esc(r.text)+'</div>';
+      if(window.bhToast) bhToast(status);
+    }catch(e){
+      agLog(a.name, t.label, target, 'Did not work', 'That did not work.');
+      if(window.bhToast) bhToast('That did not work.');
+    }
+  });
+}
+/* Command routing: keyword match to one agent, matched agent/action/target
+   shown before running (the confirm sheet). Plain refusal on no match. */
+function agRoute(cmd){
+  var c=(cmd||'').trim(); if(!c) return;
+  var out=$('agCmdOut');
+  var say=function(t){ if(out) out.innerHTML='<div style="background:var(--wb-surface-soft);border-radius:12px;padding:10px 13px;font-size:13.5px;line-height:1.55">'+esc(t)+'</div>'; };
+  if(/pay|payment|send money|paisa bhej|bulk|upload|fake account|auto.?dial|dial (a |the )?number|sms|login|log in|password|otp|hack|crack/i.test(c)){
+    say('I cannot do that — agents never do payments, bulk messages, uploads, fake accounts, auto-dial, SMS auto-send, login automation or hacking.');
+    agLog('—','—',c,'Refused','Boundary'); return;
+  }
+  if(/manager|jarvis|developer|multi.?agent/i.test(c)){
+    say('The Multi-Agent System needs the Manager (Tier C) — it is not built yet. The 6 app agents above are ready now.');
+    agLog('—','—',c,'Refused','Needs the Manager'); return;
+  }
+  var lc=c.toLowerCase();
+  var mToMsg=c.match(/(?:whatsapp|wa)\s+(?:to\s+)?([^:,\n]+)[:,\s]+(.+)/i);
+  var mOpen=c.match(/open\s+(youtube|facebook|instagram|tiktok|chrome|whatsapp)/i);
+  var mPlay=c.match(/(?:play|search|chalao|dekho|sunao)\s+(?:on\s+)?(?:youtube\s+)?(.+)/i);
+  if(/whatsapp|wa\b/.test(lc) && /send|message|bhej|likho/.test(lc)){
+    var target='', msg='';
+    if(mToMsg){ target=(mToMsg[1]||'').replace(/^(to|send|message)\s+/i,'').trim(); msg=(mToMsg[2]||'').trim(); }
+    agRun('whatsapp','wa_send_name',{target:target, message:msg}); return;
+  }
+  if(mOpen){
+    var app=mOpen[1].toLowerCase();
+    if(app==='youtube') return agRun('youtube','yt_open',{});
+    if(app==='facebook') return agRun('facebook','fb_open',{});
+    if(app==='instagram') return agRun('instagram','ig_open',{});
+    if(app==='tiktok') return agRun('tiktok','tt_open',{});
+    if(app==='chrome') return agRun('chrome','ch_open',{});
+    if(app==='whatsapp') return agRun('whatsapp','wa_open',{});
+  }
+  if(/youtube|yt\b/.test(lc)){
+    var q=mPlay?mPlay[1].replace(/^(on\s+)?youtube\s*/i,'').trim():'';
+    if(!q) q=c.replace(/youtube|play|search|chalao|dekho|sunao/gi,'').trim();
+    agRun('youtube','yt_search',{query:q}); return;
+  }
+  if(/facebook|fb\b/.test(lc)){
+    if(/comment/.test(lc)) return agRun('facebook','fb_comment',{target:'', text:''});
+    if(/post/.test(lc)) return agRun('facebook','fb_page_post',{target:'', text:''});
+    return agRun('facebook','fb_open',{});
+  }
+  if(/instagram|ig\b/.test(lc)){
+    if(/follow/.test(lc)) return agRun('instagram','ig_follow',{target:''});
+    if(/comment/.test(lc)) return agRun('instagram','ig_comment',{target:'', text:''});
+    return agRun('instagram','ig_open',{});
+  }
+  if(/tiktok/.test(lc)){
+    if(/search/.test(lc)) return agRun('tiktok','tt_search',{query:c.replace(/tiktok|search/gi,'').trim()});
+    return agRun('tiktok','tt_open',{});
+  }
+  if(/chrome|google|search the web|web (par|mein) (search|dhoond)/.test(lc)){
+    var q2=c.replace(/chrome|google|search the web|search|on the web/gi,'').trim();
+    return agRun('chrome','ch_search',{query:q2});
+  }
+  if(/business|rate|invoice|follow.?up/.test(lc)){
+    if(/follow.?up/.test(lc)) return agRun('business','biz_followup',{target:'', message:''});
+    return agRun('business','biz_rate',{});
+  }
+  say('I don\'t have an agent for that yet. Try: "Send WhatsApp to Ami: Salam", "Open YouTube and play Naat", or "Open Facebook".');
+  agLog('—','—',c,'No match','No agent for that command');
+}
+(function(){ /* agents view wiring — runs at parse; the view markup is above */
+  var go=$('agCmdGo'), inp=$('agCmd');
+  if(go) go.onclick=function(){ var v=inp?inp.value:''; agRoute(v); };
+  if(inp) inp.addEventListener('keydown', function(e){ if(e.key==='Enter'){ e.preventDefault(); agRoute(inp.value); } });
+  agRender(); agLogRender();
+})();
+
 applyContentLang();
 
 /* ===== v7.4: AGENT COMPUTER ===== */
@@ -6919,7 +7331,7 @@ window.refreshPerms=function(){ const L=$('permsList'); if(!L) return;
   if(!B || !B.permStatus){ L.innerHTML='<div class="card"><b>'+(window.uiStr?window.uiStr('permsWeb'):'You are on the website')+'</b><p style="color:var(--mut);font-size:13.5px;margin-top:5px;line-height:1.6">Permission status is visible only in the Android app. Install the APK, then every permission\'s ON/OFF shows here.</p></div>'; return; }
   let s={}; try{ s=JSON.parse(B.permStatus()); }catch(e){}
   const a11y=B.a11yStatus?B.a11yStatus():'off'; const ov=B.overlayStatus?B.overlayStatus():'off';
-  let h=PERM_ROWS.map(r=>'<div class="card" style="margin-bottom:9px;display:flex;gap:11px;align-items:center"><div class="ic" style="width:41px;height:41px;border-radius:12px;background:rgba(243,18,46,.14);display:flex;align-items:center;justify-content:center;color:var(--blue);flex:none"><span data-ic="'+r[1]+'"></span></div><div style="flex:1"><b>'+r[2]+'</b><div style="color:var(--mut);font-size:12.5px">'+r[3]+'</div></div><b style="color:'+(s[r[0]]?'var(--green)':'#E5484D')+'">'+(s[r[0]]?'ON ✓':'OFF')+'</b></div>').join('');
+  let h=PERM_ROWS.map(r=>'<div class="card" style="margin-bottom:9px;display:flex;gap:11px;align-items:center"><div class="ic" style="width:41px;height:41px;border-radius:12px;background:rgba(29,93,223,.14);display:flex;align-items:center;justify-content:center;color:var(--blue);flex:none"><span data-ic="'+r[1]+'"></span></div><div style="flex:1"><b>'+r[2]+'</b><div style="color:var(--mut);font-size:12.5px">'+r[3]+'</div></div><b style="color:'+(s[r[0]]?'var(--green)':'#E5484D')+'">'+(s[r[0]]?'ON ✓':'OFF')+'</b></div>').join('');
   h+='<div class="card" style="margin-bottom:9px;display:flex;gap:11px;align-items:center"><div style="flex:1"><b>Accessibility Control</b><div style="color:var(--mut);font-size:12.5px">Type / tap / scroll / read the screen — turn it ON from the Floating Friend page</div></div><b style="color:'+(a11y==='on'?'var(--green)':'#E5484D')+'">'+(a11y==='on'?'ON ✓':'OFF')+'</b></div>';
   h+='<div class="card" style="display:flex;gap:11px;align-items:center"><div style="flex:1"><b>Floating Bubble (above other apps)</b><div style="color:var(--mut);font-size:12.5px">Character bubble during a call — grant permission from the Floating Friend page</div></div><b style="color:'+(ov==='on'?'var(--green)':'#E5484D')+'">'+(ov==='on'?'ON ✓':'OFF')+'</b></div>';
   L.innerHTML=h; fillIcons(); };
@@ -6936,7 +7348,7 @@ async function dostLoad(){ const M=$('dostMsgs'); if(!M) return; const tok=await
   try{ const r=await fetch('/api/dost?room='+encodeURIComponent(__dostRoom),{headers:{'Authorization':'Bearer '+tok}}); const d=await r.json();
     if(!r.ok) throw new Error(d.error||'load fail');
     const my=($('dostName').value||'').trim();
-    M.innerHTML=(d.items||[]).map(m=>{ const me=m.name===my; return '<div style="display:flex;'+(me?'justify-content:flex-end':'')+'"><div style="background:'+(me?'rgba(243,18,46,.16)':'var(--panel)')+';border:1px solid var(--line);padding:7px 11px;border-radius:14px;font-size:13.5px;max-width:85%"><b style="font-size:11.5px;color:var(--mut)">'+esc(m.name||(window.uiStr?window.uiStr('dostNameFb'):'Friend'))+'</b><div>'+esc(m.text||'')+'</div></div></div>'; }).join('') || '<p style="color:var(--mut)">'+(window.uiStr?window.uiStr('dostEmpty'):'No messages yet — send the first message.')+'</p>';
+    M.innerHTML=(d.items||[]).map(m=>{ const me=m.name===my; return '<div style="display:flex;'+(me?'justify-content:flex-end':'')+'"><div style="background:'+(me?'rgba(29,93,223,.16)':'var(--panel)')+';border:1px solid var(--line);padding:7px 11px;border-radius:14px;font-size:13.5px;max-width:85%"><b style="font-size:11.5px;color:var(--mut)">'+esc(m.name||(window.uiStr?window.uiStr('dostNameFb'):'Friend'))+'</b><div>'+esc(m.text||'')+'</div></div></div>'; }).join('') || '<p style="color:var(--mut)">'+(window.uiStr?window.uiStr('dostEmpty'):'No messages yet — send the first message.')+'</p>';
   }catch(e){ M.innerHTML='<p style="color:var(--mut)">'+esc(e.message||'Could not load')+'</p>'; } }
 window.dostJoin=function(){ __dostRoom=($('dostRoom').value||'dost-786').trim()||'dost-786'; const n=$('dostName'); if(n) localStorage.setItem('ba_dost_name', n.value||''); dostLoad(); bhToast('Room joined: '+__dostRoom); };
 window.dostSend=async function(){ const inp=$('dostInput'); const text=(inp.value||'').trim(); if(!text) return;
@@ -7009,7 +7421,7 @@ document.addEventListener('DOMContentLoaded',()=>{ const y=$('ptYes'), n=$('ptNo
     if(!W) size();
     tick++;
     const st=document.getElementById('callHero'); const speaking=st&&st.classList.contains('speaking'); const listening=st&&st.classList.contains('listening');
-    const cA=window.__ctA||'#F3122E', cB=window.__ctB||'#FF2E45', cC=window.__ctC||'#F6C445';
+    const cA=window.__ctA||'#1D5DDF', cB=window.__ctB||'#3090FC', cC=window.__ctC||'#F6C445';
     let an=(speaking&&call.outAn)?call.outAn:(call.analyser||call.outAn);
     let live=false;
     if(an){ try{ an.getByteFrequencyData(data); for(let i=0;i<24;i++){ if(data[i]>14){ live=true; break; } } }catch(e){} }
@@ -7058,11 +7470,11 @@ document.addEventListener('DOMContentLoaded',()=>{ const y=$('ptYes'), n=$('ptNo
       sm[bi]+=(v-sm[bi])*0.35;
       var hh=Math.max(6, sm[bi]*(H-8));
       var x=i*(bw+gap), y=(H-hh)/2;
-      /* solid red + glow (mock: laal bars, halki chamak — gold/orange nahi) */
+      /* solid blue + glow (v8.1.0: V2 blue bars, halki chamak) */
       var g=ctx.createLinearGradient(0,y,0,y+hh);
-      g.addColorStop(0,'#FF2E45'); g.addColorStop(1,'#F3122E');
+      g.addColorStop(0,'#3090FC'); g.addColorStop(1,'#1D5DDF');
       ctx.fillStyle=g;
-      ctx.shadowColor='rgba(243,18,46,'+(speaking?'0.95':'0.75')+')';
+      ctx.shadowColor='rgba(29,93,223,'+(speaking?'0.95':'0.75')+')';
       ctx.shadowBlur=speaking?16:11;
       ctx.beginPath();
       if(ctx.roundRect){ ctx.roundRect(x,y,bw,hh,bw/2); } else { ctx.rect(x,y,bw,hh); }

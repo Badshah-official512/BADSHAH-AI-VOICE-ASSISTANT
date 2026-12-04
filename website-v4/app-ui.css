@@ -1,8 +1,9 @@
 /* ============================================================
-   BADSHAH AI v7.9.0 — Royal Red theme (Wave 1).
-   Dark-only: bg0 #060202, red #F3122E / #FF2E45, gold #F6C445.
-   The old light theme and the royal/sunset/ocean/neon variants are
-   REMOVED (DESIGN-SPEC §1.1, ARCH §3.1). Layout is unchanged from v7.8.3.
+   BADSHAH AI v8.1.0 — White/Blue theme (V2, DESIGN §0.2).
+   Light is the ONLY theme (O-8: dark mode waits on Boss confirming a
+   dark mock). Tokens: --wb-* (V2) + the legacy --* names mapped to
+   white/blue. Red survives ONLY for destructive / error / critical.
+   NO-BLUR: no backdrop-filter / filter: blur() anywhere in the app UI.
    ============================================================ */
 /* Bundled local fonts (assets/fonts/) — loaded after the Google Fonts
    link in app.html, so these local faces win over the CDN ones. */
@@ -14,28 +15,36 @@
 @font-face{font-family:'Inter';font-style:normal;font-weight:800;font-display:swap;src:url('assets/fonts/inter-800.woff2') format('woff2');}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 :root{
-  /* Royal Red tokens — DESIGN-SPEC §1.1 (exact). */
-  --bg0:#060202; --bg1:#0D0606; --panel:#1B1010; --panel2:#251616;
-  --line:rgba(255,64,64,.22); --line2:rgba(255,64,64,.38);
-  --red:#F3122E; --red2:#FF2E45; --reddeep:#A8001B;
+  /* v8.1.0 White/Blue tokens (V2, DESIGN §0.2). */
+  --wb-bg:linear-gradient(180deg,#E8EEFA,#DBE4F5);
+  --wb-surface:#FFFFFF; --wb-surface-soft:#EDF2FC;
+  --wb-ink:#0A1128; --wb-black:#0A0A0A; --wb-muted:#414C68; --wb-placeholder:#55617A;
+  --wb-blue:#1D5DDF; --wb-blue-bright:#3090FC; --wb-blue-deep:#1343A7;
+  --wb-blue-grad:linear-gradient(135deg,#3090FC,#1D5DDF 55%,#1343A7);
+  --wb-link:#3162E3; --wb-checkbox:#2B6CFD; --wb-line:#D8E0F2;
+  --wb-shadow-dark:rgba(163,177,198,.55); --wb-shadow-light:rgba(255,255,255,.95);
+  --wb-btn-glow:rgba(29,93,223,.45);
+  --wb-error:#F3122E; --wb-success:#22C55E; --wb-amber:#F59E0B; --wb-gold:#F6C445;
+  /* Mapped legacy names (used all over the file) -> White/Blue. */
+  --bg0:#E8EEFA; --bg1:#DBE4F5; --panel:#FFFFFF; --panel2:#EDF2FC;
+  --line:#D8E0F2; --line2:#C4D0EA;
+  --red:#F3122E; --red2:#1D5DDF; --reddeep:#1343A7;
   --gold:#F6C445; --gold2:#C9962A;
-  --ink:#FBF5F1; --mut:#B39E97; --mut2:#8A7871; --green:#22C55E;
-  /* Mapped legacy names (used all over the file) -> Royal Red. */
-  --bg:#060202; --bg2:#0D0606; --txt:#FBF5F1;
+  --ink:#0A1128; --mut:#414C68; --mut2:#55617A; --green:#22C55E;
+  --bg:linear-gradient(180deg,#E8EEFA,#DBE4F5); --bg2:#FFFFFF; --txt:#0A1128;
   --fs:15.5px;
-  --blue:#F3122E; --purple:#FF2E45; --yellow:#F6C445;
-  --mc:243,18,46;
-  --stage1:#060202; --stage2:#1B1010;
-  --sh:0 1px 2px rgba(0,0,0,.4),0 10px 30px rgba(0,0,0,.5);
+  --blue:#1D5DDF; --purple:#3090FC; --yellow:#F6C445;
+  --mc:29,93,223;
+  --stage1:#FFFFFF; --stage2:#EDF2FC;
+  --sh:0 1px 2px rgba(16,24,40,.06),0 10px 30px rgba(16,24,40,.10);
   --rad:26px;
-  --btn-grad:linear-gradient(135deg,#FF2E45,#C40020 55%,#8F0016);
+  --btn-grad:linear-gradient(135deg,#3090FC,#1D5DDF 55%,#1343A7);
   --gold-grad:linear-gradient(135deg,#FFE08A,#F6C445 45%,#B8860B);
 }
-/* v7.9.0: light theme + royal/sunset/ocean/neon variants DELETED.
-   Royal Red is the only theme. Guard: any stale ba_theme value saved in
-   localStorage (royal/sunset/ocean/neon/emerald/…) is forced back to the
-   red tokens, so no purple/light theme can ever re-apply. */
-body[data-theme]{ --blue:#F3122E; --purple:#FF2E45; --mc:243,18,46; }
+/* v8.1.0: White/Blue is the only theme. The old royalred guard is gone —
+   any stale ba_theme value is migrated to 'light' by the theme init in
+   app.html, so no red theme can ever re-apply. Dark tokens live under
+   body[data-theme="dark"] (derived, DESIGN §0.2 — O-8, not yet enabled). */
 html,body{height:100%}
 body{
   font-family:"Inter","Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;
@@ -123,25 +132,57 @@ h3 [data-ic]{color:var(--blue)}
 .btn [data-ic] svg{width:18px;height:18px}
 .ctlchip [data-ic] svg{width:15px;height:15px}
 
-/* ---------- auth ---------- */
-#authView{min-height:100dvh;display:flex;align-items:center;justify-content:center;padding:calc(26px + env(safe-area-inset-top)) 16px 40px;background:var(--bg)} /* safe-area top (2026-11-30): full-viewport sign-in screen — on a phone the single-column hero+card overflows, so its top (orb) reaches 26px from the viewport top; the inset keeps it clear of the status bar */
-.auth-wrap{width:100%;max-width:1020px;display:grid;grid-template-columns:1fr 1fr;gap:34px;align-items:center}
-@media(max-width:860px){ .auth-wrap{grid-template-columns:1fr;gap:20px} }
-.auth-hero{text-align:center;padding:8px}
-.auth-hero h1{font-size:32px;font-weight:800;letter-spacing:.2px;color:var(--ink)}
-.auth-hero h1 span{background:var(--gold-grad);-webkit-background-clip:text;background-clip:text;color:transparent}
-.auth-hero p{color:var(--mut);font-size:16px;margin:10px auto 0;max-width:420px}
-.auth-feats{list-style:none;display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:16px}
-.auth-feats li{background:var(--bg2);border:1px solid var(--line);border-radius:999px;padding:7px 13px;font-size:13.5px;font-weight:600;color:var(--txt)}
-.auth-orb{width:128px;height:128px;margin:0 auto 10px}
-.auth-card{background:var(--bg2);border:1px solid var(--line);border-radius:24px;padding:24px;box-shadow:var(--sh)}
-.auth-card h2{font-size:23px;color:var(--ink)}
-.auth-card p{color:var(--mut);font-size:14.5px;margin:5px 0 14px}
-.auth-card .btn{margin-top:9px}
-.auth-card .field{margin-top:9px}
-.auth-card .or{display:flex;align-items:center;gap:12px;color:var(--mut);font-size:13px;margin:14px 0 2px}
-.auth-card .or::before,.auth-card .or::after{content:"";flex:1;height:1px;background:var(--line)}
-.auth-alt{font-size:13px;color:var(--mut);text-align:center;margin-top:12px;line-height:1.5}
+/* ---------- auth (v8.1.0 — professional neomorphic login, DESIGN §1) ---------- */
+#authView{min-height:100dvh;display:flex;align-items:center;justify-content:center;padding:calc(20px + env(safe-area-inset-top)) 16px 32px;background:var(--wb-bg);position:relative;overflow:hidden}
+#authView::before{content:'';position:absolute;top:-140px;left:-140px;width:340px;height:340px;border-radius:50%;background:#C9D6F2;pointer-events:none}
+#authView::after{content:'';position:absolute;bottom:-160px;right:-160px;width:380px;height:380px;border-radius:50%;background:#D8E4FA;pointer-events:none}
+.auth2-wrap{position:relative;z-index:1;width:100%;max-width:420px;display:flex;flex-direction:column;align-items:center}
+.auth2-logo{width:96px;height:96px;border-radius:28px;background:#0A0A0A;box-shadow:8px 8px 16px var(--wb-shadow-dark),-8px -8px 16px var(--wb-shadow-light);display:grid;place-items:center;overflow:hidden;flex:none}
+.auth2-logo img{width:100%;height:100%;object-fit:cover;display:block}
+@media(min-width:861px){ .auth2-logo{width:112px;height:112px} }
+.auth2-title{font-family:"Baloo 2";font-weight:800;font-size:30px;color:var(--wb-ink);text-align:center;margin-top:20px;line-height:1.15}
+@media(min-width:861px){ .auth2-title{font-size:36px} }
+.auth2-sub{font-size:14px;letter-spacing:.18em;text-transform:uppercase;color:var(--wb-muted);text-align:center;margin-top:6px}
+.auth2-desc{font-size:14px;color:var(--wb-muted);text-align:center;margin-top:10px;line-height:1.55;max-width:340px}
+.auth2-card{width:100%;background:var(--wb-surface);border-radius:28px;box-shadow:8px 8px 20px var(--wb-shadow-dark),-8px -8px 20px var(--wb-shadow-light);padding:24px;margin-top:24px}
+.auth2-field{display:flex;align-items:center;gap:10px;height:52px;background:var(--wb-surface);border-radius:999px;box-shadow:inset 4px 4px 8px rgba(163,177,198,.35),inset -4px -4px 8px rgba(255,255,255,.9),4px 4px 10px rgba(163,177,198,.25);padding:0 10px 0 16px;margin-top:12px;border:1px solid transparent}
+.auth2-field:first-child{margin-top:0}
+.auth2-field:focus-within{border-color:var(--wb-blue);box-shadow:0 0 0 3px rgba(29,93,223,.18)}
+.auth2-field.err{border-color:var(--wb-error);box-shadow:0 0 0 3px rgba(243,18,46,.15)}
+.auth2-field .auth2-ic{flex:none;display:inline-flex;color:var(--wb-ink)}
+.auth2-field .auth2-ic svg{width:20px;height:20px}
+.auth2-field input{flex:1;min-width:0;border:0;outline:none;background:transparent;font-size:16px;color:var(--wb-ink)}
+.auth2-field input::placeholder{color:var(--wb-placeholder)}
+.auth2-eye{flex:none;width:36px;height:36px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;color:var(--wb-muted);margin-right:-4px}
+.auth2-eye svg{width:20px;height:20px}
+.auth2-err{min-height:18px;font-size:13.5px;color:var(--wb-ink);margin:8px 2px 0;line-height:1.45}
+.auth2-err:not(:empty)::before{content:'!';display:inline-flex;align-items:center;justify-content:center;width:17px;height:17px;border-radius:50%;background:var(--wb-error);color:#fff;font-size:12px;font-weight:800;margin-right:6px;vertical-align:1px}
+.auth2-err.info:not(:empty)::before{content:'\2713';background:#16A34A}
+.auth2-row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:8px}
+.auth2-remember{display:inline-flex;align-items:center;gap:8px;font-size:15px;font-weight:500;color:var(--wb-ink);cursor:pointer;white-space:nowrap}
+.auth2-remember input{width:22px;height:22px;accent-color:var(--wb-checkbox);margin:0;flex:none}
+.auth2-forgot{font-size:15px;font-weight:600;color:var(--wb-link);background:none;border:0;padding:0;cursor:pointer;white-space:nowrap}
+.auth2-login{width:100%;height:52px;border-radius:999px;background:var(--wb-blue-grad);color:#fff;font-size:17px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:10px;margin-top:20px;box-shadow:0 12px 32px var(--wb-btn-glow),inset 0 1px 0 rgba(255,255,255,.35);border:0;cursor:pointer}
+.auth2-login .auth2-arrow{width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,.22);display:inline-flex;align-items:center;justify-content:center;flex:none;font-size:17px}
+.auth2-login:disabled{background:var(--wb-surface-soft);color:var(--wb-placeholder);box-shadow:none;cursor:not-allowed}
+.auth2-login:disabled .auth2-arrow{display:none}
+.auth2-login .auth2-spin{width:18px;height:18px;border-radius:50%;border:2px solid rgba(255,255,255,.4);border-top-color:#fff;animation:auth2Spin .8s linear infinite;display:none}
+.auth2-login.loading .auth2-spin{display:inline-block}
+.auth2-login.loading .auth2-arrow{display:none}
+@keyframes auth2Spin{to{transform:rotate(360deg)}}
+.auth2-or{display:flex;align-items:center;gap:12px;color:var(--wb-muted);font-size:12px;letter-spacing:.14em;margin:24px 0 0}
+.auth2-or::before,.auth2-or::after{content:"";flex:1;height:1px;background:var(--wb-line)}
+.auth2-google{margin:20px auto 0;width:72px;height:72px;border-radius:24px;background:var(--wb-surface);box-shadow:6px 6px 14px var(--wb-shadow-dark),-6px -6px 14px var(--wb-shadow-light);display:flex;align-items:center;justify-content:center;border:0;cursor:pointer;padding:0;flex:none}
+.auth2-google svg{width:28px;height:28px}
+.auth2-google:disabled{opacity:.6;cursor:not-allowed}
+@media(min-width:861px){ .auth2-google{width:88px;height:88px} .auth2-google svg{width:32px;height:32px} }
+.auth2-signup{margin-top:20px;text-align:center;font-size:15px;color:var(--wb-muted)}
+.auth2-signup button{color:var(--wb-link);font-weight:600;font-size:15px;background:none;border:0;padding:0;cursor:pointer}
+.auth2-guest{width:100%;height:52px;border-radius:999px;background:var(--wb-surface);border:1px solid var(--wb-line);color:var(--wb-ink);font-size:15.5px;font-weight:600;margin-top:14px;box-shadow:4px 4px 12px var(--wb-shadow-dark);cursor:pointer}
+.auth2-guest-note{font-size:13px;color:var(--wb-muted);text-align:center;margin-top:12px;line-height:1.5}
+.auth2-foot{margin-top:28px;text-align:center;font-size:12px;letter-spacing:.18em;color:var(--wb-muted)}
+.auth2-fair{margin-top:8px;font-size:12.5px;color:var(--wb-muted);text-align:center;line-height:1.55}
+.auth2-fair a{color:var(--wb-link)}
 .note{background:#FFF7E8;border:1px solid #F0DFAE;color:#7A5410;border-radius:12px;padding:10px 12px;font-size:13.5px;margin-top:12px}
 
 
@@ -167,7 +208,7 @@ main{flex:1;display:flex;flex-direction:column;min-height:0}
 .viewc{width:100%}
 .topbar{
   position:sticky;top:0;z-index:40;display:flex;align-items:center;gap:8px;
-  padding:calc(12px + env(safe-area-inset-top)) 2px 10px;background:rgba(247,247,244,.85);backdrop-filter:blur(10px);
+  padding:calc(12px + env(safe-area-inset-top)) 2px 10px;background:rgba(247,247,244,.85);
 } /* safe-area top (2026-11-30, N1 companion): the sticky bar sticks at the viewport top when a view scrolls — one rule covers the headers of all 59 .topbar views (rooms/galaxy/website/account/keys/memory/…); 0px at 0 inset (no-op) */
 /* WS1 M11: Rooms/Galaxy/Website headers are dark views — set the dark bar
    explicitly (was light in the base rule, only masked by the royalred override). */
@@ -202,7 +243,7 @@ main{flex:1;display:flex;flex-direction:column;min-height:0}
    Thin line SVG icons only, never emoji. */
 #tabbar{
   position:fixed;left:0;right:0;bottom:0;z-index:60;display:flex;justify-content:space-around;align-items:flex-end;
-  background:rgba(13,6,6,.97);backdrop-filter:blur(12px);
+  background:rgba(13,6,6,.97);
   border-top:1px solid transparent;
   border-image:linear-gradient(90deg,transparent,rgba(243,18,46,.65),transparent) 1;
   padding:11px 6px calc(13px + env(safe-area-inset-bottom));
@@ -570,7 +611,7 @@ details.acc p{padding:0 16px 14px;color:var(--mut);font-size:14px;line-height:1.
 .floatcap{position:absolute;left:16px;bottom:16px;background:rgba(255,255,255,.92);border:1px solid var(--line);border-radius:12px;padding:8px 12px;font-size:12.5px;color:var(--txt);max-width:60%}
 
 /* ---------- accessibility / prefs ---------- */
-body.hc{--mut:#D8B9B2;--line:rgba(255,64,64,.55);--txt:#FBF5F1}
+body.hc{--mut:#0A1128;--line:rgba(29,93,223,.55);--txt:#0A1128}
 body.rm *,body.rm *::before,body.rm *::after{animation-duration:.01s!important;transition-duration:.01s!important}
 body.noavatar .avatarhide{display:none!important}
 
@@ -584,28 +625,28 @@ body.noavatar .avatarhide{display:none!important}
 #callStage{position:relative;overflow:hidden}
 .rgbglow{position:absolute;inset:0;overflow:hidden;z-index:1;background:radial-gradient(120% 90% at 50% 0%,rgba(243,18,46,.30),rgba(6,2,2,0) 62%),radial-gradient(90% 70% at 85% 100%,rgba(246,196,69,.14),transparent 60%),#060202;animation:bgBreathe 16s ease-in-out infinite alternate}
 @keyframes bgBreathe{from{transform:scale(1)}to{transform:scale(1.07)}}
-.rgbglow i{position:absolute;border-radius:50%;filter:blur(46px);opacity:.3;mix-blend-mode:screen}
+.rgbglow i{position:absolute;border-radius:50%;opacity:.3;mix-blend-mode:screen}
 .rgbglow .g1{width:55%;height:38%;background:#F6C445;left:-8%;top:-6%;animation:glowDrift 11s ease-in-out infinite}
 .rgbglow .g2{width:60%;height:42%;background:#EF4444;right:-10%;bottom:-8%;animation:glowDrift 13s ease-in-out infinite reverse}
 .rgbglow .g3{width:52%;height:40%;background:#F3122E;left:26%;top:32%;animation:glowPulse 8s ease-in-out infinite}
 @keyframes glowDrift{0%,100%{transform:translate(0,0) scale(1)}50%{transform:translate(36px,22px) scale(1.15)}}
 @keyframes glowPulse{0%,100%{opacity:.35;transform:scale(1)}50%{opacity:.62;transform:scale(1.2)}}
 .callHero{position:relative;width:100%;height:242px;margin-top:8px;z-index:4;flex:none;display:flex;align-items:flex-end;justify-content:center}
-.callHeroRing{position:absolute;top:2px;left:50%;margin-left:-112px;width:224px;height:224px;border-radius:50%;background:conic-gradient(from 0deg,var(--ct-a,#F3122E),var(--ct-b,#F3122E),var(--ct-c,#F6C445),var(--ct-a,#F3122E));opacity:.38;animation:heroSpin 26s linear infinite;filter:saturate(1.1);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 4px),#000 calc(100% - 3px));mask:radial-gradient(farthest-side,transparent calc(100% - 4px),#000 calc(100% - 3px))}
+.callHeroRing{position:absolute;top:2px;left:50%;margin-left:-112px;width:224px;height:224px;border-radius:50%;background:conic-gradient(from 0deg,var(--ct-a,#1D5DDF),var(--ct-b,#3090FC),var(--ct-c,#F6C445),var(--ct-a,#1D5DDF));opacity:.38;animation:heroSpin 26s linear infinite;filter:saturate(1.1);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 4px),#000 calc(100% - 3px));mask:radial-gradient(farthest-side,transparent calc(100% - 4px),#000 calc(100% - 3px))}
 @keyframes heroSpin{to{transform:rotate(360deg)}}
-.callHeroHalo{position:absolute;top:14px;left:50%;margin-left:-135px;width:270px;height:270px;border-radius:50%;background:radial-gradient(circle,rgba(243,18,46,.42),rgba(243,18,46,.15) 55%,transparent 72%);background:radial-gradient(circle,color-mix(in srgb,var(--ct-a,#F3122E) 24%,transparent),color-mix(in srgb,var(--ct-b,#F3122E) 9%,transparent) 55%,transparent 72%);animation:heroPulse 4.6s ease-in-out infinite;z-index:0;filter:blur(4px)}
+.callHeroHalo{position:absolute;top:14px;left:50%;margin-left:-135px;width:270px;height:270px;border-radius:50%;background:radial-gradient(circle,rgba(243,18,46,.42),rgba(243,18,46,.15) 55%,transparent 72%);background:radial-gradient(circle,color-mix(in srgb,var(--ct-a,#1D5DDF) 24%,transparent),color-mix(in srgb,var(--ct-b,#3090FC) 9%,transparent) 55%,transparent 72%);animation:heroPulse 4.6s ease-in-out infinite;z-index:0}
 @keyframes heroPulse{0%,100%{transform:scale(1);opacity:.85}50%{transform:scale(1.07);opacity:1}}
-.callPedestal{position:absolute;bottom:0;left:50%;margin-left:-120px;width:240px;height:30px;border-radius:50%;background:radial-gradient(ellipse,rgba(243,18,46,.55),rgba(243,18,46,.22) 55%,transparent 75%);background:radial-gradient(ellipse,color-mix(in srgb,var(--ct-b,#F3122E) 68%,transparent),color-mix(in srgb,var(--ct-a,#F3122E) 30%,transparent) 55%,transparent 78%);z-index:1}
-#callAvatar{position:relative;z-index:2;height:234px;width:auto;max-width:82%;object-fit:contain;display:block;filter:drop-shadow(0 12px 28px rgba(140,4,20,.5));filter:drop-shadow(0 12px 28px color-mix(in srgb,var(--av-a,#F3122E) 55%,transparent));transition:filter .3s ease;-webkit-mask-image:linear-gradient(to bottom,#000 68%,transparent 96%);mask-image:linear-gradient(to bottom,#000 68%,transparent 96%)}
+.callPedestal{position:absolute;bottom:0;left:50%;margin-left:-120px;width:240px;height:30px;border-radius:50%;background:radial-gradient(ellipse,rgba(243,18,46,.55),rgba(243,18,46,.22) 55%,transparent 75%);background:radial-gradient(ellipse,color-mix(in srgb,var(--ct-b,#3090FC) 68%,transparent),color-mix(in srgb,var(--ct-a,#1D5DDF) 30%,transparent) 55%,transparent 78%);z-index:1}
+#callAvatar{position:relative;z-index:2;height:234px;width:auto;max-width:82%;object-fit:contain;display:block;filter:drop-shadow(0 12px 28px rgba(140,4,20,.5));filter:drop-shadow(0 12px 28px color-mix(in srgb,var(--av-a,#1D5DDF) 55%,transparent));transition:filter .3s ease;-webkit-mask-image:linear-gradient(to bottom,#000 68%,transparent 96%);mask-image:linear-gradient(to bottom,#000 68%,transparent 96%)}
 #callStage.speaking .callHeroRing{animation-duration:9s;opacity:.65}
-#callStage.speaking #callAvatar{filter:drop-shadow(0 12px 32px rgba(34,255,170,.55));filter:drop-shadow(0 12px 32px color-mix(in srgb,var(--av-a,#F3122E) 65%,transparent))}
-#callStage.listening .callHeroRing{background:conic-gradient(from 0deg,var(--ct-c,#F6C445),var(--ct-b,#F3122E),var(--ct-a,#F3122E),var(--ct-c,#F6C445))}
-#callStage.listening #callAvatar{filter:drop-shadow(0 12px 32px rgba(243,18,46,.6));filter:drop-shadow(0 12px 32px color-mix(in srgb,var(--av-a,#F3122E) 60%,transparent))}
-#callStage::after{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:3;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ct-a,#F3122E) 34%,transparent),inset 0 0 42px color-mix(in srgb,var(--ct-a,#F3122E) 12%,transparent)}
-#callStage[data-cf="double"]::after{box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--ct-a,#F3122E) 70%,transparent),inset 0 0 0 7px rgba(255,255,255,.10),inset 0 0 46px color-mix(in srgb,var(--ct-b,#F3122E) 22%,transparent)}
-#callStage[data-cf="dashed"]::after{box-shadow:none;border:1.5px dashed color-mix(in srgb,var(--ct-b,#F3122E) 75%,transparent)}
-#callStage[data-cf="beam"]::after{box-shadow:inset 0 0 0 4px color-mix(in srgb,var(--ct-a,#F3122E) 80%,transparent),inset 0 0 64px color-mix(in srgb,var(--ct-a,#F3122E) 35%,transparent)}
-#callStage[data-cf="aura"]::after{box-shadow:inset 0 0 90px color-mix(in srgb,var(--ct-a,#F3122E) 38%,transparent)}
+#callStage.speaking #callAvatar{filter:drop-shadow(0 12px 32px rgba(34,255,170,.55));filter:drop-shadow(0 12px 32px color-mix(in srgb,var(--av-a,#1D5DDF) 65%,transparent))}
+#callStage.listening .callHeroRing{background:conic-gradient(from 0deg,var(--ct-c,#F6C445),var(--ct-b,#3090FC),var(--ct-a,#1D5DDF),var(--ct-c,#F6C445))}
+#callStage.listening #callAvatar{filter:drop-shadow(0 12px 32px rgba(243,18,46,.6));filter:drop-shadow(0 12px 32px color-mix(in srgb,var(--av-a,#1D5DDF) 60%,transparent))}
+#callStage::after{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:3;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ct-a,#1D5DDF) 34%,transparent),inset 0 0 42px color-mix(in srgb,var(--ct-a,#1D5DDF) 12%,transparent)}
+#callStage[data-cf="double"]::after{box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--ct-a,#1D5DDF) 70%,transparent),inset 0 0 0 7px rgba(255,255,255,.10),inset 0 0 46px color-mix(in srgb,var(--ct-b,#3090FC) 22%,transparent)}
+#callStage[data-cf="dashed"]::after{box-shadow:none;border:1.5px dashed color-mix(in srgb,var(--ct-b,#3090FC) 75%,transparent)}
+#callStage[data-cf="beam"]::after{box-shadow:inset 0 0 0 4px color-mix(in srgb,var(--ct-a,#1D5DDF) 80%,transparent),inset 0 0 64px color-mix(in srgb,var(--ct-a,#1D5DDF) 35%,transparent)}
+#callStage[data-cf="aura"]::after{box-shadow:inset 0 0 90px color-mix(in srgb,var(--ct-a,#1D5DDF) 38%,transparent)}
 #callStage[data-cf="sharp"]{border-radius:8px}
 #callStage[data-cf="sharp"]::after{box-shadow:inset 0 0 0 1px rgba(255,255,255,.5)}
 #callStage[data-cf="rainbow"]::after{box-shadow:none;border:2.5px solid transparent;border-image:linear-gradient(90deg,#f43f5e,#f59e0b,#F6C445,#FF2E45,#F3122E,#f43f5e) 1}
@@ -616,12 +657,12 @@ body.noavatar .avatarhide{display:none!important}
 #callStage[data-cf="ice"]::after{box-shadow:inset 0 0 0 2px rgba(165,243,252,.6),inset 0 0 52px rgba(34,211,238,.28)}
 #callStage[data-cf="gold"]::after{box-shadow:inset 0 0 0 2px rgba(245,158,11,.7),inset 0 0 0 6px rgba(253,230,138,.14),inset 0 0 46px rgba(245,158,11,.22)}
 .callChips{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:16px;z-index:4}
-.cchip{font-family:inherit;font-size:10px;font-weight:700;letter-spacing:1.8px;color:#FBF5F1;background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.11);padding:6px 12px;border-radius:999px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.cchip{font-family:inherit;font-size:10px;font-weight:700;letter-spacing:1.8px;color:#FBF5F1;background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.11);padding:6px 12px;border-radius:999px}
 .cchip.live{color:#7EF0C1;border-color:rgba(126,240,193,.32)}
 #callStateChip[data-s="speaking"]{color:#FF8A8E;border-color:rgba(255,46,69,.4)}
 #callStateChip[data-s="listening"]{color:#7EF0C1;border-color:rgba(126,240,193,.4)}
 .callPanels{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;width:100%;margin-top:14px;z-index:4}
-.cpanel{background:rgba(13,6,6,.58);border:1px solid rgba(255,255,255,.11);border-radius:16px;padding:10px 12px;text-align:left;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.cpanel{background:rgba(13,6,6,.58);border:1px solid rgba(255,255,255,.11);border-radius:16px;padding:10px 12px;text-align:left}
 .cpanel b{display:block;font-family:inherit;font-size:9.5px;font-weight:700;letter-spacing:1.8px;color:rgba(179,158,151,.72);margin-bottom:4px}
 .cpanel span{font-size:13.5px;color:#FBF5F1;font-weight:600}
 #callWave{position:relative;width:100%;height:46px;z-index:4;pointer-events:none;opacity:.85;margin-top:12px;flex:none}
@@ -663,7 +704,7 @@ body.rm .rgbglow i{animation:none!important}
 .eq i{width:4px;height:7px;border-radius:99px;background:linear-gradient(180deg,#FF2E45,#FF2E45);transition:height .16s}
 .call-ctl{margin-top:auto;padding-top:14px}
 .eng-row{display:flex;gap:8px;justify-content:center;margin-bottom:11px}
-.eng{display:inline-flex;align-items:center;justify-content:center;gap:8px;background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.12);color:#FBF5F1;border-radius:999px;min-height:44px;padding:0 16px;font-size:14px;font-weight:600;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.eng{display:inline-flex;align-items:center;justify-content:center;gap:8px;background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.12);color:#FBF5F1;border-radius:999px;min-height:44px;padding:0 16px;font-size:14px;font-weight:600}
 .eng [data-ic] svg{width:18px;height:18px}
 .eng.on{background:#F3122E;border-color:#F3122E;color:#fff}
 .voice-sel{display:block;margin:0 auto 11px;background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.12);color:#FBF5F1;border-radius:12px;padding:10px 13px;font-size:14px;max-width:320px;width:100%}
@@ -793,10 +834,10 @@ body.rm #msgs img.av[class*="emo-"]{animation:none}
 .clang-btn.on{background:var(--purple);border-color:var(--purple);color:#fff}
 
 /* ===== v7.6: App screen frame (Settings se badla jata hai) ===== */
-#appFrame{position:fixed;inset:0;pointer-events:none;z-index:490;border:3px solid var(--fr-a,#F3122E);box-shadow:inset 0 0 30px var(--fr-glow,rgba(243,18,46,.35));opacity:0;transition:opacity .3s}
+#appFrame{position:fixed;inset:0;pointer-events:none;z-index:490;border:3px solid var(--fr-a,#1D5DDF);box-shadow:inset 0 0 30px var(--fr-glow,rgba(29,93,223,.35));opacity:0;transition:opacity .3s}
 #appFrame.on{opacity:1}
 #appFrame.af-flow{animation:afFlow 5s linear infinite}
-@keyframes afFlow{0%,100%{border-color:var(--fr-a,#F3122E);box-shadow:inset 0 0 30px var(--fr-glow,rgba(243,18,46,.35))}50%{border-color:var(--fr-b,#F3122E);box-shadow:inset 0 0 42px var(--fr-glow,rgba(243,18,46,.35))}}
+@keyframes afFlow{0%,100%{border-color:var(--fr-a,#1D5DDF);box-shadow:inset 0 0 30px var(--fr-glow,rgba(29,93,223,.35))}50%{border-color:var(--fr-b,#3090FC);box-shadow:inset 0 0 42px var(--fr-glow,rgba(29,93,223,.35))}}
 #appFrame.af-pulse{animation:afPulse 2.8s ease-in-out infinite}
 @keyframes afPulse{0%,100%{opacity:.55}50%{opacity:1}}
 #appFrame.af-rainbow{border:3px solid transparent;border-image:linear-gradient(90deg,#f43f5e,#f59e0b,#F6C445,#FF2E45,#F3122E,#f43f5e) 1}
@@ -805,22 +846,22 @@ body.rm #msgs img.av[class*="emo-"]{animation:none}
 .lookcard{background:var(--panel);border:1.5px solid var(--line);border-radius:16px;padding:12px 6px 10px;display:flex;flex-direction:column;align-items:center;gap:8px;cursor:pointer;color:var(--txt)}
 .lookcard.on{border-color:var(--blue);box-shadow:0 0 0 2px color-mix(in srgb,var(--blue) 35%,transparent)}
 .lookcard b{font-size:12px;text-align:center;line-height:1.35}
-.lk-av{width:52px;height:52px;border-radius:50%;padding:3px;background:conic-gradient(from 0deg,var(--a,#F3122E),var(--b,#F3122E),var(--a,#F3122E));flex:none}
+.lk-av{width:52px;height:52px;border-radius:50%;padding:3px;background:conic-gradient(from 0deg,var(--a,#1D5DDF),var(--b,#3090FC),var(--a,#1D5DDF));flex:none}
 .lk-av img{width:100%;height:100%;border-radius:50%;object-fit:cover;display:block;background:#060202}
-.lk-fr{border-radius:14px;padding:3px;background:none;border:3px solid var(--a,#F3122E);box-shadow:inset 0 0 14px var(--a,#F3122E)}
+.lk-fr{border-radius:14px;padding:3px;background:none;border:3px solid var(--a,#1D5DDF);box-shadow:inset 0 0 14px var(--a,#1D5DDF)}
 .lk-fr .lk-av{background:none;padding:0}
 .looksec{font-size:13px;font-weight:800;letter-spacing:.6px;color:var(--mut);margin:18px 0 2px;text-transform:uppercase}
 /* ===== v7.6: Chat theme + frame ===== */
-body.chat-on .msg.user .body{background:linear-gradient(135deg,var(--ch-a,#F3122E),var(--ch-b,#F3122E));border-color:transparent;color:#fff}
-body.chat-on .msg .av{box-shadow:0 0 0 2px var(--ch-a,#F3122E),0 0 14px var(--ch-a,#F3122E)}
-#msgs[data-chf="neon"]{box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--ch-a,#F3122E) 55%,transparent),inset 0 0 34px color-mix(in srgb,var(--ch-a,#F3122E) 16%,transparent)}
-#msgs[data-chf="glow"]{box-shadow:inset 0 0 54px color-mix(in srgb,var(--ch-a,#F3122E) 20%,transparent)}
-#msgs[data-chf="double"]{box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--ch-a,#F3122E) 60%,transparent),inset 0 0 0 6px rgba(127,127,127,.12)}
-#msgs[data-chf="dashed"]{box-shadow:none;border:1.5px dashed color-mix(in srgb,var(--ch-a,#F3122E) 60%,transparent)}
-#msgs[data-chf="beam"]{box-shadow:inset 0 0 0 3.5px color-mix(in srgb,var(--ch-a,#F3122E) 70%,transparent),inset 0 0 44px color-mix(in srgb,var(--ch-a,#F3122E) 20%,transparent)}
+body.chat-on .msg.user .body{background:linear-gradient(135deg,var(--ch-a,#1D5DDF),var(--ch-b,#3090FC));border-color:transparent;color:#fff}
+body.chat-on .msg .av{box-shadow:0 0 0 2px var(--ch-a,#1D5DDF),0 0 14px var(--ch-a,#1D5DDF)}
+#msgs[data-chf="neon"]{box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--ch-a,#1D5DDF) 55%,transparent),inset 0 0 34px color-mix(in srgb,var(--ch-a,#1D5DDF) 16%,transparent)}
+#msgs[data-chf="glow"]{box-shadow:inset 0 0 54px color-mix(in srgb,var(--ch-a,#1D5DDF) 20%,transparent)}
+#msgs[data-chf="double"]{box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--ch-a,#1D5DDF) 60%,transparent),inset 0 0 0 6px rgba(127,127,127,.12)}
+#msgs[data-chf="dashed"]{box-shadow:none;border:1.5px dashed color-mix(in srgb,var(--ch-a,#1D5DDF) 60%,transparent)}
+#msgs[data-chf="beam"]{box-shadow:inset 0 0 0 3.5px color-mix(in srgb,var(--ch-a,#1D5DDF) 70%,transparent),inset 0 0 44px color-mix(in srgb,var(--ch-a,#1D5DDF) 20%,transparent)}
 #msgs[data-chf="glass"]{box-shadow:inset 0 0 0 1px rgba(255,64,64,.4);background:linear-gradient(160deg,rgba(255,64,64,.08),transparent 45%)}
 #msgs[data-chf="pulse"]{animation:chfPulse 2.8s ease-in-out infinite}
-@keyframes chfPulse{0%,100%{box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--ch-a,#F3122E) 35%,transparent)}50%{box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--ch-a,#F3122E) 75%,transparent),inset 0 0 40px color-mix(in srgb,var(--ch-a,#F3122E) 20%,transparent)}}
+@keyframes chfPulse{0%,100%{box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--ch-a,#1D5DDF) 35%,transparent)}50%{box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--ch-a,#1D5DDF) 75%,transparent),inset 0 0 40px color-mix(in srgb,var(--ch-a,#1D5DDF) 20%,transparent)}}
 #msgs[data-chf="royal"]{box-shadow:inset 0 0 0 2px rgba(245,158,11,.65),inset 0 0 0 6px rgba(253,230,138,.13),inset 0 0 36px rgba(245,158,11,.16)}
 #msgs[data-chf="mint"]{box-shadow:inset 0 0 0 2px rgba(34,255,170,.5),inset 0 0 40px rgba(34,255,170,.14)}
 
@@ -828,21 +869,21 @@ body.chat-on .msg .av{box-shadow:0 0 0 2px var(--ch-a,#F3122E),0 0 14px var(--ch
 #stage .orb-host{display:none}
 #chatAvWrap{position:relative;width:104px;height:104px;margin:2px auto 4px;flex:none}
 #chatAvWrap .cavRing{position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 0deg,var(--blue),var(--purple),#F6C445,var(--blue));-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 5px),#000 calc(100% - 4px));mask:radial-gradient(farthest-side,transparent calc(100% - 5px),#000 calc(100% - 4px));animation:cavSpin 14s linear infinite;opacity:.85}
-#chatAvWrap .cavHalo{position:absolute;inset:-12px;border-radius:50%;background:radial-gradient(circle,rgba(243,18,46,.30),rgba(243,18,46,.12) 55%,transparent 72%);animation:cavHaloPulse 3.4s ease-in-out infinite;pointer-events:none}
-#chatAv{position:absolute;inset:7px;width:90px;height:90px;border-radius:50%;object-fit:cover;display:block;animation:cavBreath 3.4s ease-in-out infinite;box-shadow:0 8px 22px rgba(140,4,20,.35)}
+#chatAvWrap .cavHalo{position:absolute;inset:-12px;border-radius:50%;background:radial-gradient(circle,rgba(29,93,223,.30),rgba(29,93,223,.12) 55%,transparent 72%);animation:cavHaloPulse 3.4s ease-in-out infinite;pointer-events:none}
+#chatAv{position:absolute;inset:7px;width:90px;height:90px;border-radius:50%;object-fit:cover;display:block;animation:cavBreath 3.4s ease-in-out infinite;box-shadow:0 8px 22px rgba(29,93,223,.35)}
 #chatAvWrap .cavDot{position:absolute;right:5px;bottom:7px;width:13px;height:13px;border-radius:50%;background:#22c55e;border:2.5px solid #fff;z-index:2;animation:cavHaloPulse 2.2s ease-in-out infinite}
 @keyframes cavSpin{to{transform:rotate(360deg)}}
 @keyframes cavBreath{0%,100%{transform:scale(1)}50%{transform:scale(1.035)}}
 @keyframes cavHaloPulse{0%,100%{opacity:.65;transform:scale(1)}50%{opacity:1;transform:scale(1.07)}}
 @keyframes cavNod{0%,100%{transform:rotate(0deg) translateY(0)}30%{transform:rotate(-2.4deg) translateY(1.5px)}65%{transform:rotate(2.4deg) translateY(0)}}
 @keyframes cavTalk{0%,100%{transform:translateY(0) scale(1)}25%{transform:translateY(-2.5px) scale(1.02)}55%{transform:translateY(1px) scale(.995)}}
-#stage[data-state="listening"] .cavRing{background:conic-gradient(from 0deg,#F3122E,#FF6B7A,#F3122E);animation-duration:5s}
+#stage[data-state="listening"] .cavRing{background:conic-gradient(from 0deg,#1D5DDF,#3090FC,#1D5DDF);animation-duration:5s}
 #stage[data-state="listening"] #chatAv{animation:cavBreath 1.6s ease-in-out infinite}
-#stage[data-state="listening"] .cavDot{background:#F3122E}
+#stage[data-state="listening"] .cavDot{background:#1D5DDF}
 #stage[data-state="thinking"] .cavRing{animation-duration:2.2s;background:conic-gradient(from 0deg,var(--purple),#F6C445,var(--blue),var(--purple))}
 #stage[data-state="thinking"] #chatAv{animation:cavNod 1.15s ease-in-out infinite}
 #stage[data-state="thinking"] .cavDot{background:#F6C445}
-#stage[data-state="speaking"] .cavRing{background:conic-gradient(from 0deg,#22FFAA,#F3122E,var(--purple),#22FFAA);animation-duration:6s}
+#stage[data-state="speaking"] .cavRing{background:conic-gradient(from 0deg,#22FFAA,#1D5DDF,#3090FC,#22FFAA);animation-duration:6s}
 #stage[data-state="speaking"] #chatAv{animation:cavTalk .9s ease-in-out infinite}
 #stage[data-state="speaking"] .cavDot{background:#22FFAA}
 
@@ -859,40 +900,29 @@ img[data-avimg], #whoImg, .dp-head img, .stage.bust img, .floatbub img{animation
 #v-chat{position:relative}
 @keyframes cavSway{0%,100%{transform:rotate(-1.6deg)}50%{transform:rotate(1.6deg)}}
 #chatAvWrap{animation:cavSway 7.5s ease-in-out infinite}
-#chatPinAv{position:fixed;top:64px;left:50%;transform:translateX(-50%);z-index:200;display:none;flex-direction:column;align-items:center;pointer-events:none}
-#chatPinAv .pinWrap{position:relative;width:88px;height:88px;animation:cavSway 7.5s ease-in-out infinite}
-/* v7.7.3 ORBIT CIRCLE (user-approved mock): gold arch over the top + 3 tilted orbit
-   rings (gold / teal / red) with glowing travelling dots, red bloom all round */
-#chatPinAv .pinArch{position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 202deg,transparent 0deg,#E9B64C 42deg,#FFE9A8 90deg,#E9B64C 138deg,transparent 172deg);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 9px),#000 calc(100% - 8px));mask:radial-gradient(farthest-side,transparent calc(100% - 9px),#000 calc(100% - 8px));filter:drop-shadow(0 0 7px rgba(245,197,66,.75));z-index:3;pointer-events:none}
-#chatPinAv .pinOrbit{position:absolute;left:50%;top:50%;border-radius:50%;pointer-events:none;z-index:2}
-#chatPinAv .pinOrbit::after{content:'';position:absolute;right:-4px;top:50%;width:7px;height:7px;margin-top:-3.5px;border-radius:50%}
-#chatPinAv .po1{width:110px;height:48px;margin:-24px 0 0 -55px;border:1.5px solid rgba(245,197,66,.8);animation:pinOrb1 9s linear infinite}
-#chatPinAv .po1::after{background:#FFD76A;box-shadow:0 0 9px 2px rgba(255,215,106,.85)}
-#chatPinAv .po2{width:102px;height:66px;margin:-33px 0 0 -51px;border:1.5px solid rgba(45,226,198,.75);animation:pinOrb2 12s linear infinite}
-#chatPinAv .po2::after{background:#5FF2DA;box-shadow:0 0 9px 2px rgba(45,226,198,.85)}
-#chatPinAv .po3{width:114px;height:58px;margin:-29px 0 0 -57px;border:1.5px solid rgba(255,46,69,.75);animation:pinOrb3 15s linear infinite}
-#chatPinAv .po3::after{background:#FF8A8E;box-shadow:0 0 9px 2px rgba(255,46,69,.85)}
-@keyframes pinOrb1{from{transform:rotate(-18deg)}to{transform:rotate(342deg)}}
-@keyframes pinOrb2{from{transform:rotate(42deg)}to{transform:rotate(-318deg)}}
-@keyframes pinOrb3{from{transform:rotate(96deg)}to{transform:rotate(456deg)}}
-#chatPinAv .pinRing{position:absolute;inset:11px;border-radius:50%;background:conic-gradient(from 0deg,var(--blue),var(--purple),#F6C445,var(--blue));-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 4px),#000 calc(100% - 3px));mask:radial-gradient(farthest-side,transparent calc(100% - 4px),#000 calc(100% - 3px));animation:cavSpin 12s linear infinite;opacity:.9;z-index:2;box-shadow:0 0 18px rgba(243,18,46,.45)}
-#chatPinAv .pinHalo{position:absolute;inset:-11px;border-radius:50%;background:radial-gradient(circle,rgba(243,18,46,.32),rgba(243,18,46,.10) 55%,transparent 72%);animation:cavHaloPulse 3.2s ease-in-out infinite;pointer-events:none}
-#pinAvImg{position:absolute;inset:16px;width:56px;height:56px;border-radius:50%;object-fit:cover;object-position:center 20%;display:block;animation:cavBreath 3.4s ease-in-out infinite;box-shadow:0 6px 16px rgba(140,4,20,.35);z-index:2}
-#chatPinAv .pinDot{position:absolute;right:12px;bottom:13px;width:11px;height:11px;border-radius:50%;background:#22c55e;border:2px solid #fff;z-index:4}
-#chatPinAv .pinName{margin-top:5px;background:rgba(13,6,6,.85);color:#fff;font-size:10.5px;font-weight:800;letter-spacing:1.4px;padding:3px 11px;border-radius:99px;box-shadow:0 4px 12px rgba(0,0,0,.3)}
-#chatPinAv[data-state="listening"] .pinRing{background:conic-gradient(from 0deg,#F3122E,#FF6B7A,#F3122E);animation-duration:4.5s}
-#chatPinAv[data-state="listening"] #pinAvImg{animation:cavBreath 1.6s ease-in-out infinite}
-#chatPinAv[data-state="listening"] .pinDot{background:#F3122E}
-#chatPinAv[data-state="thinking"] .pinRing{background:conic-gradient(from 0deg,#F3122E,#F6C445,#F3122E);animation-duration:2s}
-#chatPinAv[data-state="thinking"] #pinAvImg{animation:cavNod 1.15s ease-in-out infinite}
-#chatPinAv[data-state="thinking"] .pinDot{background:#F6C445}
-#chatPinAv[data-state="speaking"] .pinRing{background:conic-gradient(from 0deg,#22FFAA,#F3122E,#F3122E,#22FFAA);animation-duration:5s}
-#chatPinAv[data-state="speaking"] #pinAvImg{animation:cavTalk .8s ease-in-out infinite}
-#chatPinAv[data-state="speaking"] .pinDot{background:#22FFAA}
+/* v8.1.0 — Earth orb slot (DESIGN §4.3): the pinned avatar (his photo +
+   talking video) is gone. The slot hosts <canvas id="earthOrbCanvas">,
+   rendered by the Orb team's JS. Shown when the chat has messages; hidden
+   in the empty state and during a call (see the orb-slot IIFE in app.html).
+   The canvas itself is 120px (96px on phones); Team C renders into it. */
+#chatPinAv{position:fixed;top:calc(176px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:200;display:none;flex-direction:column;align-items:center;pointer-events:none}
+#chatPinAv .earth-orb-canvas{width:120px;height:120px;display:block}
+#chatPinAv .pinName{margin-top:5px;background:var(--wb-surface);color:var(--wb-ink);font-size:10.5px;font-weight:800;letter-spacing:1.4px;padding:3px 11px;border-radius:99px;box-shadow:0 4px 12px rgba(16,24,40,.12)}
+@media(max-width:480px){
+  #chatPinAv{top:calc(140px + env(safe-area-inset-top))}
+  #chatPinAv .earth-orb-canvas{width:96px;height:96px}
+}
+#dq3ChatConv.orb-on #msgs{padding-top:250px}
+@media(max-width:480px){ #dq3ChatConv.orb-on #msgs{padding-top:200px} }
 .callHero{height:264px}
 .callHeroRing{width:246px;height:246px}
 #callAvatar{width:218px;height:218px;max-width:72vw;border-radius:50%;object-fit:cover;object-position:center 20%;-webkit-mask-image:none;mask-image:none;border:3px solid var(--red);box-shadow:0 0 0 4px rgba(243,18,46,.35),0 0 34px rgba(243,18,46,.55),0 18px 44px rgba(0,0,0,.5)}
 #chatPanel.has-msgs .stage{display:none}
+/* FIX (QA#2): #dq3Greet is a sibling of .stage, not inside it — the .stage hide
+   above never hid the greeting, so the fixed orb pin (top 140–262) overlapped
+   it on seeded chats (greeting 155–275). Hide it whenever messages exist,
+   mirroring the .stage rule. Empty state unaffected (no has-msgs → shown). */
+#chatPanel.has-msgs #dq3Greet{display:none}
 
 
 /* ===== ZINDA VIDEO AVATAR ===== */
@@ -920,106 +950,108 @@ body.av-hero #callStage.speaking #callChar{animation:heroTalk .85s ease-in-out i
 body.av-hero #callStage.listening #callChar{animation:heroBreath 1.5s ease-in-out infinite}
 body.av-hero .callHero{min-height:min(50vh,470px);justify-content:flex-end;padding-bottom:4px}
 body.av-hero .callShadow{display:none}
-body.av-hero #chatAvWrap{width:150px;height:174px;border-radius:80px 80px 26px 26px}
+body.av-hero #chatAvWrap{width:150px;height:150px;border-radius:50%}
 body.av-hero #chatAvWrap::after{display:none}
-body.av-hero #chatAv{inset:auto;left:50%;bottom:0;transform:translateX(-50%);width:136px;height:160px;border-radius:0;object-fit:contain;box-shadow:none}
+body.av-hero #chatAv{inset:7px;left:auto;bottom:auto;transform:none;width:136px;height:136px;border-radius:50%;object-fit:cover;box-shadow:0 8px 22px rgba(29,93,223,.35)}
 
 /* Calls Mode fix round 2 (D-05): the #callHeroArt rules + the v7.8.1/D3-3 comment above
    are deleted — the element was removed from the call stage, so the rules styled nothing.
-   (avatar-full.webp itself stays in assets; it is not referenced by the call screen.) */
+   (Fix round 2026-12-04: avatar-full.webp deleted from assets with the other
+   unreferenced photo files — NO PHOTO ANYWHERE; it was never referenced by the call screen.) */
 body.av-hero #callChar{display:none}
 body.av-hero .callHeroRing,body.av-hero .callHeroHalo,body.av-hero .callPedestal{display:none}
 
 /* ============================================================
-   v7.9.0 — Royal Red dark palette (re-hued v7.8.1 dark block).
-   The v7.8.1 block was scoped to body[data-theme="royalred"]; it is now
-   scoped to body[data-theme="royalred"] and every purple/blue value
+   v8.1.0 — dark mode (derived tokens, DESIGN §0.2). Unreachable until Boss
+   confirms a dark mock (O-8); the block is kept so dark mode stays coherent.
+   The v7.8.1 block was scoped to body[data-theme="dark"]; it is now
+   scoped to body[data-theme="dark"] and every purple/blue value
    inside it is re-pointed to the §1.1 red/gold tokens. The block's
    structure (which base rules it overrides) is unchanged, so the
    dark-theme fixes it carries keep working exactly as before.
    ============================================================ */
-body[data-theme="royalred"]{
-  --bg:#060202; --bg2:#0D0606; --panel:#1B1010; --panel2:#251616;
-  --ink:#FFFFFF; --txt:#FBF5F1; --mut:#B39E97;
-  --line:rgba(255,64,64,.22); --line2:rgba(255,64,64,.38);
-  --blue:#FF6B7A; --purple:#F3122E; --mc:243,18,46;
+body[data-theme="dark"]{
+  --bg:#0A1128; --bg2:#0A1128; --panel:#141D33; --panel2:#1B2745;
+  --ink:#FFFFFF; --txt:#F4F7FE; --mut:#A6B2CC;
+  --line:rgba(48,144,252,.22); --line2:rgba(48,144,252,.38);
+  --blue:#7FB3FF; --purple:#1D5DDF; --mc:29,93,223;
   --green:#22C55E; --yellow:#F6C445;
-  --sh:0 10px 30px rgba(60,4,12,.35);
-  --stage1:#060202; --stage2:#1B1010;
-  /* --red (#F3122E) and --rad (26px) intentionally NOT re-declared:
+  --sh:0 10px 30px rgba(10,17,40,.35);
+  --stage1:#0A1128; --stage2:#141D33;
+  /* --red (#1D5DDF) and --rad (26px) intentionally NOT re-declared:
      the :root values already work on the dark palette. */
 }
-body[data-theme="royalred"]{
-  background:radial-gradient(120% 60% at 50% 0%,#1B1010 0%,#060202 55%,#060202 100%);
+body[data-theme="dark"]{
+  background:radial-gradient(120% 60% at 50% 0%,#141D33 0%,#0A1128 55%,#0A1128 100%);
   background-attachment:fixed;
 }
 
 /* --- v7.8.1 scoped fixes: hard-coded light colours that break on dark --- */
 /* Sticky chrome: light translucent bars would wash out over the dark page */
-body[data-theme="royalred"] .topbar{background:rgba(6,2,2,.85)}
-body[data-theme="royalred"] #tabbar{background:rgba(6,2,2,.96)}
+body[data-theme="dark"] .topbar{background:rgba(10,17,40,.85)}
+body[data-theme="dark"] #tabbar{background:rgba(10,17,40,.96)}
 /* Ink-filled controls: --ink is now #FFFFFF, so var(--ink) bg + #fff text = white-on-white */
-body[data-theme="royalred"] .btn-p,
-body[data-theme="royalred"] .icobtn.send,
-body[data-theme="royalred"] .new-chat,
-body[data-theme="royalred"] .quick-row button.on,
-body[data-theme="royalred"] .catchip.on,
-body[data-theme="royalred"] .toast{background:linear-gradient(135deg,#F3122E,#FF2E45);color:#fff;border-color:rgba(255,64,64,.5)}
-body[data-theme="royalred"] .btn-p:hover{background:#C40020}
-/* Beige hover/focus borders (#3A2024) — wrong hue, near-invisible on dark */
-body[data-theme="royalred"] .btn-g:hover,
-body[data-theme="royalred"] .icobtn:hover{border-color:rgba(255,64,64,.6);background:var(--panel2)}
-body[data-theme="royalred"] .stage-cards button:hover,
-body[data-theme="royalred"] .setrow:hover,
-body[data-theme="royalred"] .roomcard:hover{border-color:rgba(255,64,64,.6)}
-body[data-theme="royalred"] .comp-in:focus-within{border-color:rgba(255,64,64,.6)}
-/* Placeholders: warm light grey #8A7871 reads muddy on dark panels; donor uses muted violet */
-body[data-theme="royalred"] .field::placeholder,
-body[data-theme="royalred"] .comp-in textarea::placeholder,
-body[data-theme="royalred"] .searchbar input::placeholder{color:#8A7871}
+body[data-theme="dark"] .btn-p,
+body[data-theme="dark"] .icobtn.send,
+body[data-theme="dark"] .new-chat,
+body[data-theme="dark"] .quick-row button.on,
+body[data-theme="dark"] .catchip.on,
+body[data-theme="dark"] .toast{background:linear-gradient(135deg,#1D5DDF,#3090FC);color:#fff;border-color:rgba(48,144,252,.5)}
+body[data-theme="dark"] .btn-p:hover{background:#1343A7}
+/* Beige hover/focus borders (#24365E) — wrong hue, near-invisible on dark */
+body[data-theme="dark"] .btn-g:hover,
+body[data-theme="dark"] .icobtn:hover{border-color:rgba(48,144,252,.6);background:var(--panel2)}
+body[data-theme="dark"] .stage-cards button:hover,
+body[data-theme="dark"] .setrow:hover,
+body[data-theme="dark"] .roomcard:hover{border-color:rgba(48,144,252,.6)}
+body[data-theme="dark"] .comp-in:focus-within{border-color:rgba(48,144,252,.6)}
+/* Placeholders: warm light grey #7C8AA8 reads muddy on dark panels; donor uses muted violet */
+body[data-theme="dark"] .field::placeholder,
+body[data-theme="dark"] .comp-in textarea::placeholder,
+body[data-theme="dark"] .searchbar input::placeholder{color:#7C8AA8}
 /* White / pale selected & focused surfaces with (now) light text on top */
-body[data-theme="royalred"] .side-search input:focus{background:var(--panel2)}
-body[data-theme="royalred"] .chat-row.on{background:rgba(243,18,46,.22)}
-body[data-theme="royalred"] .seg button.on,
-body[data-theme="royalred"] .mode-switch button.on{background:rgba(243,18,46,.45);color:#fff;box-shadow:0 1px 4px rgba(60,4,12,.35)}
-body[data-theme="royalred"] .model-list button:hover,
-body[data-theme="royalred"] .model-list button.on{background:rgba(243,18,46,.22)}
-body[data-theme="royalred"] .emote.on{background:rgba(243,18,46,.20)}
-/* Pale-blue icon chips (#2A1214) — bright patches on dark cards */
-body[data-theme="royalred"] .setrow .ic,
-body[data-theme="royalred"] .socrow .ic,
-body[data-theme="royalred"] .conncard .ic,
-body[data-theme="royalred"] .termslist .no,
-body[data-theme="royalred"] .roomcard .ric{background:rgba(243,18,46,.18)}
-/* User chat bubble: #2A1214 bg + light --txt would be light-on-light */
-body[data-theme="royalred"] .msg.user .body{background:#2A1214;border-color:#3A2024;color:#FBF5F1} /* BG v4.2 (Boss 08:48): SOLID — the rgba .28 let the face bleed through the bubble (looked like blur) */
+body[data-theme="dark"] .side-search input:focus{background:var(--panel2)}
+body[data-theme="dark"] .chat-row.on{background:rgba(29,93,223,.22)}
+body[data-theme="dark"] .seg button.on,
+body[data-theme="dark"] .mode-switch button.on{background:rgba(29,93,223,.45);color:#fff;box-shadow:0 1px 4px rgba(10,17,40,.35)}
+body[data-theme="dark"] .model-list button:hover,
+body[data-theme="dark"] .model-list button.on{background:rgba(29,93,223,.22)}
+body[data-theme="dark"] .emote.on{background:rgba(29,93,223,.20)}
+/* Pale-blue icon chips (#1B2745) — bright patches on dark cards */
+body[data-theme="dark"] .setrow .ic,
+body[data-theme="dark"] .socrow .ic,
+body[data-theme="dark"] .conncard .ic,
+body[data-theme="dark"] .termslist .no,
+body[data-theme="dark"] .roomcard .ric{background:rgba(29,93,223,.18)}
+/* User chat bubble: #1B2745 bg + light --txt would be light-on-light */
+body[data-theme="dark"] .msg.user .body{background:#1B2745;border-color:#24365E;color:#F4F7FE} /* BG v4.2 (Boss 08:48): SOLID — the rgba .28 let the face bleed through the bubble (looked like blur) */
 /* Tags: pale pills with dark-blue / dark-amber text */
-body[data-theme="royalred"] .tag{background:rgba(255,46,69,.14);color:#FF6B7A;border-color:rgba(255,46,69,.4)}
-body[data-theme="royalred"] .tag.p7{background:rgba(245,197,66,.14);color:#F6C445;border-color:rgba(245,197,66,.4)}
+body[data-theme="dark"] .tag{background:rgba(48,144,252,.14);color:#7FB3FF;border-color:rgba(48,144,252,.4)}
+body[data-theme="dark"] .tag.p7{background:rgba(245,197,66,.14);color:#F6C445;border-color:rgba(245,197,66,.4)}
 /* Semantic tinted surfaces: light pastels glare on dark; keep the meaning, darken the fill */
-body[data-theme="royalred"] .btn.danger,
-body[data-theme="royalred"] .btn.red,
-body[data-theme="royalred"] .icobtn.mic-on{background:rgba(229,72,77,.16);color:#FF8A8E;border-color:rgba(229,72,77,.45)}
-body[data-theme="royalred"] .btn.green{background:rgba(34,197,94,.12);color:#22C55E;border-color:rgba(34,197,94,.4)}
-body[data-theme="royalred"] .note{background:rgba(246,196,69,.12);border-color:rgba(246,196,69,.4);color:#F6C445}
-body[data-theme="royalred"] .guide{background:rgba(255,46,69,.10);border-color:rgba(255,46,69,.35)}
-body[data-theme="royalred"] .guide b{color:#FF6B7A}
-body[data-theme="royalred"] .guide p{color:#D8B9B2}
-body[data-theme="royalred"] .memsave{background:rgba(34,197,94,.10);border-color:rgba(34,197,94,.35)}
-body[data-theme="royalred"] .memsave .tx b{color:#22C55E}
-body[data-theme="royalred"] .st,
-body[data-theme="royalred"] .st.g{background:rgba(34,197,94,.12);color:#22C55E;border-color:rgba(34,197,94,.4)}
-body[data-theme="royalred"] .st.p7{background:rgba(245,197,66,.14);color:#F6C445;border-color:rgba(245,197,66,.4)}
+body[data-theme="dark"] .btn.danger,
+body[data-theme="dark"] .btn.red,
+body[data-theme="dark"] .icobtn.mic-on{background:rgba(229,72,77,.16);color:#FF8A8E;border-color:rgba(229,72,77,.45)}
+body[data-theme="dark"] .btn.green{background:rgba(34,197,94,.12);color:#22C55E;border-color:rgba(34,197,94,.4)}
+body[data-theme="dark"] .note{background:rgba(246,196,69,.12);border-color:rgba(246,196,69,.4);color:#F6C445}
+body[data-theme="dark"] .guide{background:rgba(48,144,252,.10);border-color:rgba(48,144,252,.35)}
+body[data-theme="dark"] .guide b{color:#7FB3FF}
+body[data-theme="dark"] .guide p{color:#A6B2CC}
+body[data-theme="dark"] .memsave{background:rgba(34,197,94,.10);border-color:rgba(34,197,94,.35)}
+body[data-theme="dark"] .memsave .tx b{color:#22C55E}
+body[data-theme="dark"] .st,
+body[data-theme="dark"] .st.g{background:rgba(34,197,94,.12);color:#22C55E;border-color:rgba(34,197,94,.4)}
+body[data-theme="dark"] .st.p7{background:rgba(245,197,66,.14);color:#F6C445;border-color:rgba(245,197,66,.4)}
 /* Small light neutrals on dark surfaces */
-body[data-theme="royalred"] .grab{background:rgba(255,64,64,.45)}
-body[data-theme="royalred"] .switch{background:#3A2024}
+body[data-theme="dark"] .grab{background:rgba(48,144,252,.45)}
+body[data-theme="dark"] .switch{background:#24365E}
 /* R2 D2-09: the royalred OFF rule above (0,2,1) must not beat the ON rule —
    restate ON at the same theme scope with the red gradient + glow. */
-body[data-theme="royalred"] .switch.on{background:linear-gradient(135deg,#FF2E45,#C40020 55%,#8F0016);box-shadow:0 0 16px rgba(243,18,46,.5)}
+body[data-theme="dark"] .switch.on{background:linear-gradient(135deg,#3090FC,#1343A7 55%,#1343A7);box-shadow:0 0 16px rgba(29,93,223,.5)}
 /* Floating-avatar demo block: hard-coded light gradient panel */
-body[data-theme="royalred"] .floatdemo{background:linear-gradient(160deg,#1B1010,#0D0606)}
-body[data-theme="royalred"] .appic .n{color:#E8CFC8}
-body[data-theme="royalred"] .floatcap{background:rgba(13,6,6,.92)}
+body[data-theme="dark"] .floatdemo{background:linear-gradient(160deg,#141D33,#0A1128)}
+body[data-theme="dark"] .appic .n{color:#C6D2E8}
+body[data-theme="dark"] .floatcap{background:rgba(10,17,40,.92)}
 
 
 /* ============================================================
@@ -1038,7 +1070,7 @@ body[data-theme="royalred"] .floatcap{background:rgba(13,6,6,.92)}
 @keyframes eqB{0%,100%{transform:scaleY(.5)}50%{transform:scaleY(1.5)}}
 #callMiniBar{position:fixed;left:12px;right:12px;bottom:calc(76px + env(safe-area-inset-bottom));z-index:210;display:flex;align-items:center;gap:11px;padding:10px 13px;border-radius:99px;background:linear-gradient(90deg,rgba(27,16,16,.96),rgba(37,22,22,.96));border:1.5px solid rgba(255,64,64,.85);box-shadow:0 0 26px rgba(243,18,46,.55),0 14px 34px rgba(0,0,0,.5);color:#fff;cursor:pointer}
 #callMiniBar.hidden{display:none!important}
-.cmb-face{width:44px;height:44px;border-radius:50%;object-fit:cover;border:2px solid rgba(255,120,130,.9);flex:none}
+.cmb-face{width:44px;height:44px;border-radius:50%;object-fit:cover;border:2px solid rgba(48,144,252,.9);flex:none}
 .cmb-txt{flex:1;min-width:0}
 .cmb-txt b{display:block;font-size:14.5px;letter-spacing:.2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cmb-txt span{display:block;font-size:12px;color:#FF8A8E;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -1048,7 +1080,7 @@ body[data-theme="royalred"] .floatcap{background:rgba(13,6,6,.92)}
 .cmb-btn{width:40px;height:40px;border-radius:50%;background:rgba(243,18,46,.3);border:1px solid rgba(255,64,64,.7);color:#fff;font-size:16px;flex:none;display:flex;align-items:center;justify-content:center}
 .cmb-end{background:rgba(229,72,77,.85);border-color:rgba(255,120,120,.8)}
 /* top-corner Minimize (stage top-right, same row as the LIVE LINK chip) */
-#btnMinCallTop{position:absolute;top:10px;right:12px;z-index:7;display:flex;align-items:center;gap:6px;padding:8px 13px;border-radius:999px;background:rgba(6,2,2,.55);border:1px solid rgba(255,64,64,.45);color:#FBF5F1;font-family:inherit;font-size:12px;font-weight:700;letter-spacing:.4px;cursor:pointer;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);box-shadow:0 6px 18px rgba(0,0,0,.35)}
+#btnMinCallTop{position:absolute;top:10px;right:12px;z-index:7;display:flex;align-items:center;gap:6px;padding:8px 13px;border-radius:999px;background:rgba(6,2,2,.55);border:1px solid rgba(255,64,64,.45);color:#FBF5F1;font-family:inherit;font-size:12px;font-weight:700;letter-spacing:.4px;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.35)}
 #btnMinCallTop .min-ic{font-size:12px;line-height:1;color:#FF8A8E}
 /* --- compaction of the lower call section (all presets) --- */
 #callView{padding:calc(12px + env(safe-area-inset-top)) 16px calc(10px + env(safe-area-inset-bottom))} /* safe-area top (2026-11-30): THIS is the live #callView padding (unconditional, later than :519, so it wins) — the 12px top must carry the inset, not just the :519 rule */
@@ -1131,21 +1163,20 @@ body.av-hero #callStage .callPanels{position:absolute;left:14px;right:14px;botto
 /* ============================================================
    v7.9.0 Royal Red components (new — Wave 1)
    ============================================================ */
-/* Chats hero — his photo in the red arch frame (DESIGN-SPEC §1.4):
-   border-radius 330px 330px 30px 30px, 3px red border, red glow.
-   Centre-cut face + shoulders ONLY (assets/badshah-body-red.webp). */
-.hero-arch{width:min(230px,62vw);aspect-ratio:3/4;object-fit:cover;object-position:top center;
-  border-radius:330px 330px 30px 30px;border:3px solid var(--red);
-  box-shadow:0 0 34px rgba(243,18,46,.5),0 18px 44px rgba(0,0,0,.55);
+/* Chats hero — the BADSHAH logo in a blue circle (v8.1.0, Boss 2026-12-04).
+   The 3:4 arch frame was built for a portrait photo; a square logo needs a circle. */
+.hero-arch{width:min(190px,52vw);aspect-ratio:1/1;object-fit:cover;object-position:center;
+  border-radius:50%;border:3px solid #1D5DDF;background:#0A0A0A;
+  box-shadow:0 0 34px rgba(29,93,223,.5),0 18px 44px rgba(16,24,40,.35);
   margin:10px auto 4px;display:block}
 #chatPanel.has-msgs .hero-arch{display:none}
 #chatPanel:not(.has-msgs) #chatAvWrap{display:none}
-/* Settings / account avatar — circular photo, 4px red ring (§1.4). */
-.set-av{width:76px;height:76px;border-radius:50%;object-fit:cover;object-position:top center;
-  border:4px solid var(--red);box-shadow:0 0 26px rgba(243,18,46,.5);flex:none}
-/* Call portrait — his photo in the red double ring (§2.3). The ring
-   itself is .callHeroRing (re-pointed to --ct red/gold); this class
-   gives the portrait image its inner red ring + glow. */
+/* Settings / account avatar — circular logo, 4px blue ring (§1.4, v8.1.0). */
+.set-av{width:76px;height:76px;border-radius:50%;object-fit:cover;object-position:center;
+  border:4px solid #1D5DDF;box-shadow:0 0 26px rgba(29,93,223,.5);flex:none}
+/* Call portrait — the BADSHAH logo in the blue double ring (§2.3, v8.1.0). The ring
+   itself is .callHeroRing (re-pointed to blue); this class
+   gives the portrait image its inner blue ring + glow. */
 .call-portrait-ring{border-radius:50%;box-shadow:0 0 0 3px var(--red),0 0 0 7px rgba(243,18,46,.35),0 0 34px rgba(243,18,46,.55)}
 /* Website Mode tiles (DESIGN-SPEC §2.4) — every tile wired to a real site. */
 .webtiles{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
@@ -1207,8 +1238,8 @@ body.av-hero #callStage .callPanels{position:absolute;left:14px;right:14px;botto
    Values below are mock÷2; the @media (max-width:480px) overrides are ÷3-scale
    adaptations for the Boss's 360 CSS-px phone, where ÷2 sizes would overflow the
    narrow About right column / nav bar. */
-.dq3-av{width:52px;height:52px;border-radius:50%;overflow:hidden;flex-shrink:0;border:2px solid rgba(255,46,69,.5);background:#241414;display:flex;align-items:center;justify-content:center;color:#fff}
-.dq3-av img{width:100%;height:100%;object-fit:cover;object-position:50% 12%}
+.dq3-av{width:52px;height:52px;border-radius:50%;overflow:hidden;flex-shrink:0;border:2px solid rgba(29,93,223,.5);background:#1D5DDF;display:flex;align-items:center;justify-content:center;color:#fff}
+.dq3-av img{width:100%;height:100%;object-fit:cover;object-position:center}
 .dq3-av svg{width:26px;height:26px}
 /* Settings */
 /* Settings — R2 D2-08: mock back is a BARE chevron (64px box, 46px SVG, no border,
@@ -1222,8 +1253,8 @@ body.av-hero #callStage .callPanels{position:absolute;left:14px;right:14px;botto
    top. One padding on the container lifts the whole home screen. */
 #dq3SetHome{padding-top:env(safe-area-inset-top)}
 .dq3-pro{text-align:center;margin-top:2px}
-.dq3-pro .dq3-av{width:98px;height:98px;border-radius:50%;margin:0 auto;overflow:hidden;border:4px solid rgba(255,46,69,.7);box-shadow:0 0 26px rgba(243,18,46,.5)}
-.dq3-pro .dq3-av img{width:100%;height:100%;object-fit:cover;object-position:50% 12%}
+.dq3-pro .dq3-av{width:98px;height:98px;border-radius:50%;margin:0 auto;overflow:hidden;border:4px solid rgba(29,93,223,.7);box-shadow:0 0 26px rgba(29,93,223,.5)}
+.dq3-pro .dq3-av img{width:100%;height:100%;object-fit:cover;object-position:center}
 .dq3-pnm{font-family:"Baloo 2","Inter",sans-serif;font-weight:800;font-size:23px;margin-top:4px;display:flex;align-items:center;justify-content:center;gap:8px}
 .dq3-vf{width:19px;height:19px;border-radius:50%;background:#2F7CF6;display:inline-flex;align-items:center;justify-content:center;color:#fff;font-size:11px;font-style:normal}
 .dq3-rl{font-size:14px;color:var(--mut);margin-top:0}
@@ -1301,11 +1332,11 @@ body.call-open #callView{padding-bottom:calc(100px + env(safe-area-inset-bottom)
 #callView .cm-cam [data-ic] svg{width:24px;height:24px}
 #callView .cm-hero{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;margin-top:16px}
 #callView .cm-hero.enter{animation:callEnter .8s cubic-bezier(.2,.8,.25,1)}
-#callView .cm-face{position:relative;width:320px;height:320px;max-width:76vw;flex:none;border-radius:50%;overflow:hidden;background:#060202;border:2px solid rgba(255,46,69,.85);box-shadow:0 0 0 5px #060202,0 0 0 7px rgba(243,18,46,.45),0 0 34px rgba(243,18,46,.6),0 0 90px rgba(243,18,46,.30)}
-#callView .cm-face img{width:100%;height:100%;object-fit:cover;object-position:center 20%;transform:scale(.85) translateY(2.5%);display:block}
-#callView .cm-face::after{content:'';position:absolute;inset:9px;border:3px solid rgba(255,46,69,.9);border-radius:50%;box-shadow:0 0 22px rgba(255,46,69,.55),inset 0 0 22px rgba(255,46,69,.35);pointer-events:none}
+#callView .cm-face{position:relative;width:320px;height:320px;max-width:76vw;flex:none;border-radius:50%;overflow:hidden;background:#060202;border:2px solid rgba(48,144,252,.85);box-shadow:0 0 0 5px #060202,0 0 0 7px rgba(29,93,223,.45),0 0 34px rgba(29,93,223,.6),0 0 90px rgba(29,93,223,.30)}
+#callView .cm-face img{width:100%;height:100%;object-fit:cover;object-position:center;transform:none;display:block}
+#callView .cm-face::after{content:'';position:absolute;inset:9px;border:3px solid rgba(48,144,252,.9);border-radius:50%;box-shadow:0 0 22px rgba(29,93,223,.55),inset 0 0 22px rgba(29,93,223,.35);pointer-events:none}
 @keyframes cmPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.018)}}
-#callView .cm-hero.speaking .cm-face{box-shadow:0 0 0 5px #060202,0 0 0 7px rgba(243,18,46,.6),0 0 44px rgba(255,46,69,.8),0 0 110px rgba(243,18,46,.4);animation:cmPulse 1.6s ease-in-out infinite}
+#callView .cm-hero.speaking .cm-face{box-shadow:0 0 0 5px #060202,0 0 0 7px rgba(29,93,223,.6),0 0 44px rgba(48,144,252,.8),0 0 110px rgba(29,93,223,.4);animation:cmPulse 1.6s ease-in-out infinite}
 #callView .cm-hero.listening .cm-face{box-shadow:0 0 0 5px #060202,0 0 0 7px rgba(87,255,164,.5),0 0 34px rgba(87,255,164,.45),0 0 90px rgba(87,255,164,.22)}
 #callView .cm-wave{width:30px;height:120px;flex:none;pointer-events:none}
 #callMain #callName{font-family:Georgia,'Times New Roman',serif;font-size:27px;font-weight:700;letter-spacing:.5px;margin-top:18px;color:#fff}
@@ -1357,11 +1388,13 @@ body.call-open #callView{padding-bottom:calc(100px + env(safe-area-inset-bottom)
 /* ===== CHAT v7 + HOME-GRID round (v7.9.0, 2026-11-29) ===== */
 /* Conversation: bounded flex column + chair BG (spec 3.9 / 3.11.1) */
 #dq3ChatConv{display:flex;flex-direction:column;height:100%;min-height:0;overflow:hidden;flex:1 1 auto;position:relative;
-  background:#060202 /* plain dark fallback — the poster lives on the #dq3ChatBg layer now, never white */}
-/* BG layer (blur fix 2026-11-30): separate from the scrolling #msgs — a sibling, never a parent — so message-list height can never stretch or re-crop it. Versioned URL chat-bg-v4.webp (same v4 bytes, md5 c36bc00e) defeats every stale SW/HTTP cache. */
+  background:#060202 /* base dark fallback — overridden to var(--wb-bg) by the v8.1.0 block; the chat background layer is retired */}
+/* BG layer RETIRED (v8.1.0, Boss 2026-12-04): the chat background image is gone — the chat reads on plain
+   var(--wb-bg) (#E8EEFA, set on #dq3ChatConv by the v8.1.0 override block). The element stays
+   as a dead layer so the .has-msgs toggle below never breaks. */
 #dq3ChatBg{position:fixed;inset:0;z-index:0;pointer-events:none;
-  background:url(assets/chat-bg-v4.webp) center top/cover no-repeat}
-/* WS1 §5.1/C: the photo is the empty-state hero only — with messages it hides
+  background:none}
+/* WS1 §5.1/C: the hero logo is the empty-state hero only — with messages it hides
    and the list reads on solid var(--bg) (#dq3ChatConv's own background). */
 #dq3ChatConv.has-msgs #dq3ChatBg{display:none}
 #dq3ChatConv>#dq3ChatHead,#dq3ChatConv>#chatPanel{position:relative;z-index:1}
@@ -1439,8 +1472,8 @@ body.call-open #callView{padding-bottom:calc(100px + env(safe-area-inset-bottom)
 #dq3ChatConv .comp-in:not(.has-text) #btnSend{display:flex!important;opacity:.55}
 #dq3ChatConv .comp-in.has-text #btnSend{opacity:1}
 #dq3ChatConv .comp-in.has-text #btnMic{display:flex!important}
-/* Profile (3.4): same chair BG + stronger dark overlay */
-#v-profile{background:linear-gradient(rgba(6,2,2,.35),rgba(6,2,2,.35)),linear-gradient(180deg,rgba(6,2,2,.25),rgba(6,2,2,.55)),url(assets/chat-bg-v4.webp) center top/cover no-repeat}
+/* Profile (3.4): V2 light background — chat background image retired (Boss 2026-12-04) */
+#v-profile{background:linear-gradient(180deg,#E8EEFA,#DBE4F5)}
 #v-profile .dq3-back{width:44px;height:44px;background:transparent;border:0;border-radius:0;padding:6px;color:var(--ink)}
 #v-profile .dq3-back svg{width:23px;height:23px}
 .dq3-pf-top{display:flex;align-items:center;gap:10px;margin-top:2px;padding-top:env(safe-area-inset-top)} /* safe-area top (2026-11-30): Profile header row (back + "Profile") sits 8px from the viewport top; the avatar below is in-flow so it drops with the row */
@@ -1491,3 +1524,243 @@ body.call-open #callView{padding-bottom:calc(100px + env(safe-area-inset-bottom)
   #dq3ChatCall{width:44px;height:44px;top:calc(10px + env(safe-area-inset-top));right:62px}
   #dq3ChatCall svg{width:20px;height:20px}
 }
+
+
+/* ============================================================
+   v8.1.0 — White/Blue overrides (DESIGN §5.1). Light is the only theme.
+   This block re-points the hardcoded Royal Red / dark surfaces that the
+   :root token swap cannot reach (they were written as literal hex in the
+   base rules). Red survives ONLY for destructive actions, error icons &
+   rings, and critical status. NO-BLUR: backdrop-filter / filter: blur()
+   removed from the app UI (call-view glow blobs use gradients instead).
+   ============================================================ */
+
+/* --- no blur anywhere in the app UI --- */
+.topbar,#tabbar,.cchip,.cpanel,.eng,#btnMinCallTop{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+.rgbglow i{display:none}
+.callHeroHalo{filter:none}
+
+/* --- boot --- */
+#bootView .boot-spin{border-color:rgba(29,93,223,.25);border-top-color:#1D5DDF}
+
+/* --- forms & buttons --- */
+.field::placeholder{color:var(--wb-placeholder)}
+.btn-p{border-color:#1343A7;box-shadow:0 10px 30px rgba(29,93,223,.45)}
+.btn-g:hover{border-color:var(--wb-blue);background:var(--panel2)}
+.btn.danger{background:rgba(243,18,46,.08);color:#D92D20;border-color:rgba(243,18,46,.30)}
+.btn.green{background:rgba(34,197,94,.10);color:#16A34A;border-color:rgba(34,197,94,.35)}
+.btn.red{background:rgba(243,18,46,.08);color:#D92D20;border-color:rgba(243,18,46,.30)}
+.err{color:#D92D20}
+.icobtn:hover{border-color:var(--wb-blue);background:var(--panel2)}
+.icobtn.send{box-shadow:0 0 16px rgba(29,93,223,.5)}
+.icobtn.mic-on{background:rgba(243,18,46,.08);border-color:rgba(243,18,46,.35);color:#D92D20}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(217,45,32,.35)}70%{box-shadow:0 0 0 10px rgba(217,45,32,0)}100%{box-shadow:0 0 0 0 rgba(217,45,32,0)}}
+
+/* --- topbar / tabbar --- */
+.topbar{background:#FFFFFF}
+#v-rooms .topbar,#v-galaxy .topbar,#v-website .topbar{background:#FFFFFF}
+.dots{background:#FFFFFF;border:2px solid var(--wb-blue);color:var(--wb-ink)}
+#tabbar{background:#FFFFFF;border-top:1px solid var(--wb-line);border-image:none}
+#tabbar button.on{color:var(--wb-blue)}
+#tabbar button.on svg{stroke:var(--wb-blue)}
+#tabbar .tab-crown .crown-ring{background:linear-gradient(180deg,#1B2745,#0A1128);box-shadow:0 0 24px rgba(246,196,69,.35),0 10px 26px rgba(16,24,40,.18)}
+#tabbar .tab-crown.on{color:var(--wb-gold)}
+
+/* --- sidebar --- */
+.brand img{border:1px solid rgba(29,93,223,.45);box-shadow:0 0 0 2px rgba(29,93,223,.18),0 0 16px rgba(29,93,223,.35),0 4px 12px rgba(16,24,40,.12);object-position:center}
+.new-chat{box-shadow:0 10px 30px rgba(29,93,223,.45)}
+.chat-row.on{background:var(--wb-surface-soft)}
+.chat-row:hover{background:var(--panel2)}
+.chat-av{border:2px solid rgba(29,93,223,.6)}
+
+/* --- chat: background, bubbles, greeting, header, menu, composer --- */
+#dq3ChatConv{background:var(--wb-bg)}
+#dq3ChatBg{background:none}
+.msg.ai .body{background:#FFFFFF;border:1px solid var(--wb-line);border-radius:18px;border-top-left-radius:7px;box-shadow:0 2px 10px rgba(16,24,40,.06);color:var(--wb-ink)}
+.msg.user .body{background:rgba(29,93,223,.12);border:1px solid var(--wb-blue);border-radius:19px;border-top-right-radius:7px;color:var(--wb-ink)}
+.msg .body{color:var(--wb-ink)}
+.msg .txt{color:var(--wb-ink)}
+.msg .txt h1,.msg .txt h2,.msg .txt h3{color:var(--wb-ink)}
+.msg .txt blockquote{color:var(--wb-muted)}
+.msg .txt code{background:var(--wb-surface-soft)}
+.msg .txt a{color:var(--wb-link)}
+.msg img.gen{border-color:var(--wb-line)}
+body.chat-on .msg.user .body{background:rgba(29,93,223,.12);border-color:var(--wb-blue);color:var(--wb-ink)}
+#msgs[data-chf="glass"]{box-shadow:inset 0 0 0 1px rgba(29,93,223,.4);background:linear-gradient(160deg,rgba(29,93,223,.08),transparent 45%)}
+.dq3-greet-bubble .body{background:#FFFFFF;border:1px solid var(--wb-line);box-shadow:0 2px 10px rgba(16,24,40,.06);color:var(--wb-ink)}
+.dq3-greet-bubble .g1{color:var(--wb-ink)}
+.dq3-greet-bubble .g2{color:var(--wb-ink)}
+.dq3-greet-bubble .g3{color:var(--wb-muted)}
+#dq3ChatAvatar{border:4px solid rgba(29,93,223,.9);box-shadow:0 0 26px rgba(29,93,223,.35)}
+#dq3ChatAvatar img{object-position:center}
+#dq3ChatAvatar::after{border-color:#FFFFFF}
+#dq3ChatName{color:var(--wb-ink);text-shadow:none}
+#dq3ChatOnline{color:#16A34A;text-shadow:none}
+#dq3ChatOnline.offline{background:#FFFFFF;border:1px solid var(--wb-line);color:#D92D20}
+#dq3ChatDots,#dq3ChatBurger{background:#FFFFFF;border:2px solid var(--wb-blue);color:var(--wb-ink)}
+#dq3ChatCall{background:var(--wb-blue-grad);border-color:rgba(255,255,255,.28);box-shadow:0 0 18px rgba(29,93,223,.45)}
+#dq3ChatMenu{background:#FFFFFF;border:2px solid var(--wb-blue);box-shadow:0 18px 44px rgba(16,24,40,.18)}
+.dq3-menu-list>button{color:var(--wb-ink);border-bottom:1px solid rgba(10,17,40,.08)}
+.dq3-menu-list>button:hover{background:rgba(29,93,223,.08)}
+.dq3-menu-list>button.on{color:var(--wb-blue)}
+.dq3-mav{border:1px solid rgba(29,93,223,.5)}
+.dq3-mic{background:var(--wb-surface-soft);color:var(--wb-blue)}
+.dq3-mtick{color:var(--wb-blue)}
+#dq3ToBottom{background:var(--wb-blue-grad);box-shadow:0 0 16px rgba(29,93,223,.5),0 6px 18px rgba(16,24,40,.25)}
+.play-bubble{background:var(--wb-blue-grad);box-shadow:0 0 12px rgba(29,93,223,.55)}
+.plus-circles i{background:var(--wb-surface);border:2px solid rgba(29,93,223,.8);color:var(--wb-ink)}
+#dq3ChatConv .comp-in{background:#FFFFFF;border:1px solid var(--wb-line)}
+#dq3ChatConv .comp-in .icobtn.plus,#dq3ChatConv .comp-in #btnMic,#dq3ChatConv .comp-in #btnSend{background:var(--wb-blue-grad);box-shadow:0 0 16px rgba(29,93,223,.5),0 6px 18px rgba(16,24,40,.25)}
+.comp-in:focus-within{border-color:var(--wb-blue)}
+.comp-in textarea::placeholder{color:var(--wb-placeholder)}
+
+/* --- panels / cards / sheets --- */
+.card{background:#FFFFFF;border:1px solid var(--wb-line)}
+.webtile{background:#FFFFFF;border:1px solid var(--wb-line)}
+.webtile:hover{border-color:var(--wb-blue)}
+.webtile .tic{background:rgba(29,93,223,.10);border:1px solid var(--wb-line);color:var(--wb-blue)}
+.webtile .go{color:var(--wb-blue)}
+.webtile.gold .tic{background:rgba(246,196,69,.12);color:var(--wb-gold)}
+.webbanner{background:#FFFFFF;border:1px solid var(--wb-line)}
+.webbanner .tic{background:rgba(29,93,223,.10);border:1px solid var(--wb-line);color:var(--wb-blue)}
+.sheet-grid button{background:var(--panel2)}
+.model-list button:hover,.model-list button.on{background:var(--wb-surface-soft)}
+.more-list button{border-bottom:1px solid rgba(10,17,40,.08)}
+.guide{background:#EDF2FC;border:1px solid var(--wb-line)}
+.guide b{color:var(--wb-blue)}
+.guide p{color:var(--wb-muted)}
+.memsave .tx b{color:#16A34A}
+.st,.st.g{background:rgba(34,197,94,.10);color:#16A34A;border-color:rgba(34,197,94,.35)}
+.pill.ok{background:rgba(34,197,94,.12);color:#15803D}
+.pill.bad{background:rgba(243,18,46,.10);color:#D92D20}
+.w2step.done{border-color:var(--wb-blue);background:linear-gradient(180deg,rgba(29,93,223,.10),rgba(29,93,223,.04))}
+.w2sheet{background:#FFFFFF;border:1px solid var(--wb-line)}
+.w2ov{background:rgba(10,17,40,.55)}
+.w2barfill{box-shadow:0 4px 14px rgba(29,93,223,.35)}
+.srcbadge{color:var(--wb-blue)}
+.w3aexp{border-color:var(--wb-blue);color:var(--wb-blue)}
+
+/* --- settings rows / switches / chips --- */
+.setrow:hover{border-color:var(--wb-blue)}
+.setrow .ic,.socrow .ic,.conncard .ic,.termslist .no,.roomcard .ric{background:rgba(29,93,223,.10);color:var(--wb-blue)}
+.roomcard:hover{border-color:var(--wb-blue)}
+.searchbar input::placeholder{color:var(--wb-placeholder)}
+.switch{background:#D8E0F2}
+.switch.on{background:var(--wb-blue-grad);box-shadow:0 0 16px rgba(29,93,223,.5)}
+.catchip.on{border-color:#1343A7}
+.emote.on{background:var(--wb-surface-soft)}
+.memrow .del{color:#D92D20}
+.statcard .sub{color:#16A34A}
+.dq3-av{border:2px solid rgba(29,93,223,.5);background:var(--wb-surface-soft)}
+.dq3-pro .dq3-av{border:4px solid rgba(29,93,223,.7);box-shadow:0 0 26px rgba(29,93,223,.35)}
+.dq3-pf-av{border:4px solid rgba(29,93,223,.9);box-shadow:0 0 26px rgba(29,93,223,.35)}
+.dq3-pf-edit{background:var(--wb-blue-grad);border-color:#FFFFFF}
+.dq3-ric{background:rgba(29,93,223,.10);color:var(--wb-blue)}
+.dq3-logout{box-shadow:0 10px 30px rgba(29,93,223,.45)}
+.set-av{border-color:var(--wb-blue);box-shadow:0 0 26px rgba(29,93,223,.35)}
+.call-portrait-ring{box-shadow:0 0 0 3px var(--wb-blue),0 0 0 7px rgba(29,93,223,.35),0 0 34px rgba(29,93,223,.45)}
+.ctlhint{color:var(--wb-placeholder)}
+.tag{background:rgba(29,93,223,.08);color:var(--wb-blue);border:1px solid rgba(29,93,223,.25)}
+
+/* --- About hero: BADSHAH logo banner (Boss 2026-12-04, logo-about.png — wide, light) --- */
+.dq3-poster-hero{aspect-ratio:auto;background:#FFFFFF;border:1px solid var(--wb-line);box-shadow:0 0 24px rgba(29,93,223,.15);display:grid;place-items:center;padding:20px 16px}
+.dq3-poster-hero img{width:min(520px,92%);height:auto}
+
+/* --- call view: dark premium stays, red accents -> blue (DESIGN §5.1) --- */
+#callView .stage{background-color:#0A1128;background-image:radial-gradient(600px 300px at 18% 0%,rgba(29,93,223,.20),transparent 60%),radial-gradient(520px 280px at 86% 8%,rgba(29,93,223,.18),transparent 60%),linear-gradient(rgba(48,144,252,.055) 1px,transparent 1px),linear-gradient(90deg,rgba(48,144,252,.055) 1px,transparent 1px)}
+#callView .stage.speaking{box-shadow:0 0 0 2px rgba(48,144,252,.65),0 18px 54px rgba(29,93,223,.4)}
+.rgbglow{background:radial-gradient(120% 90% at 50% 0%,rgba(29,93,223,.30),rgba(10,17,40,0) 62%),radial-gradient(90% 70% at 85% 100%,rgba(246,196,69,.14),transparent 60%),#0A1128}
+.callHeroRing{background:conic-gradient(from 0deg,var(--ct-a,#1D5DDF),var(--ct-b,#3090FC),var(--ct-c,#F6C445),var(--ct-a,#1D5DDF))}
+.callHeroHalo{background:radial-gradient(circle,rgba(29,93,223,.42),rgba(29,93,223,.15) 55%,transparent 72%)}
+.callPedestal{background:radial-gradient(ellipse,rgba(29,93,223,.55),rgba(29,93,223,.22) 55%,transparent 75%)}
+#callAvatar{border:3px solid var(--wb-blue);box-shadow:0 0 0 4px rgba(29,93,223,.35),0 0 34px rgba(29,93,223,.55),0 18px 44px rgba(0,0,0,.5);filter:drop-shadow(0 12px 28px rgba(29,93,223,.5))}
+#callAvVid{border:3px solid var(--wb-blue);box-shadow:0 0 0 4px rgba(29,93,223,.35),0 0 34px rgba(29,93,223,.55),0 18px 44px rgba(0,0,0,.5)}
+#callStage.listening #callAvatar{filter:drop-shadow(0 12px 32px rgba(29,93,223,.6))}
+#callStage.listening .callHeroRing{background:conic-gradient(from 0deg,var(--ct-b,#1D5DDF),var(--ct-a,#3090FC),var(--ct-a,#F6C445),var(--ct-b,#1D5DDF))}
+#callStage::after{box-shadow:inset 0 0 0 1px rgba(29,93,223,.34),inset 0 0 42px rgba(29,93,223,.12)}
+#callStatus{color:#7FB3FF}
+#callCaption{color:#C6D2E8}
+#callMain #callStatus{color:#7FB3FF}
+.eq i{background:linear-gradient(180deg,#3090FC,#1D5DDF)}
+.eng.on{background:#1D5DDF;border-color:#1D5DDF}
+#callChatPanel{background:rgba(10,17,40,.98);border-top:1.5px solid rgba(29,93,223,.45)}
+#callChatBox{border:1px solid rgba(29,93,223,.25)}
+.ccb.me{background:rgba(29,93,223,.35)}
+.ccb .cpbtn{border:1px solid rgba(29,93,223,.4);color:#C6D2E8}
+#btnMinCallTop{border:1px solid rgba(29,93,223,.45)}
+#btnMinCallTop .min-ic{color:#7FB3FF}
+#callMiniBar{background:linear-gradient(90deg,rgba(27,39,69,.96),rgba(20,29,51,.96));border:1.5px solid rgba(29,93,223,.85);box-shadow:0 0 26px rgba(29,93,223,.55),0 14px 34px rgba(0,0,0,.5)}
+.cmb-face{border:2px solid rgba(96,165,250,.9)}
+.cmb-txt span{color:#7FB3FF}
+.cmb-wave i{background:#3090FC}
+.cmb-btn{background:rgba(29,93,223,.3);border:1px solid rgba(29,93,223,.7)}
+.mic-meter i{background:linear-gradient(90deg,#F6C445,#1D5DDF)}
+#callView .cm-face{border:2px solid rgba(29,93,223,.85);box-shadow:0 0 0 5px #0A1128,0 0 0 7px rgba(29,93,223,.45),0 0 34px rgba(29,93,223,.6),0 0 90px rgba(29,93,223,.30)}
+#callView .cm-face::after{border:3px solid rgba(29,93,223,.9);box-shadow:0 0 22px rgba(29,93,223,.55),inset 0 0 22px rgba(29,93,223,.35)}
+#callView .cm-hero.speaking .cm-face{box-shadow:0 0 0 5px #0A1128,0 0 0 7px rgba(29,93,223,.6),0 0 44px rgba(48,144,252,.8),0 0 110px rgba(29,93,223,.4)}
+#callView .cm-cam{border:1px solid rgba(29,93,223,.55);color:#7FB3FF}
+#permTour .pt-bar i{background:linear-gradient(90deg,#3090FC,#1D5DDF)}
+.key-box{border:1px solid rgba(29,93,223,.35)}
+.key-box .field{border-color:rgba(29,93,223,.35)}
+.key-box ol{color:#A6B2CC}
+.key-box p{color:#A6B2CC}
+.neonwash{background:radial-gradient(420px 300px at 18% 8%, rgba(29,93,223,.5), transparent 65%),radial-gradient(460px 340px at 85% 20%, rgba(48,144,252,.4), transparent 65%)}
+
+/* --- camera deck (DESIGN §2.2; the deck lives on the dark call screen) --- */
+.cam-row{display:flex;gap:8px;justify-content:center;align-items:center;margin-top:8px;flex-wrap:wrap}
+.cam-seg{display:inline-flex;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);border-radius:999px;padding:3px;gap:3px}
+.cam-seg button{padding:8px 14px;border-radius:999px;font-size:13.5px;font-weight:700;color:#C6D2E8;border:0;background:transparent;cursor:pointer}
+.cam-seg button.on{background:var(--wb-blue-grad);color:#fff;box-shadow:0 4px 12px rgba(29,93,223,.45)}
+.cam-status{font-size:12.5px;color:#A6B2CC;text-align:center;min-height:18px;margin-top:6px;display:flex;align-items:center;justify-content:center;gap:7px}
+.cam-status .cam-dot{width:9px;height:9px;border-radius:50%;background:#3A4A6B;flex:none}
+.cam-status.on .cam-dot{background:#22C55E;box-shadow:0 0 8px rgba(34,197,94,.8)}
+
+/* --- agents view (DESIGN §3.4, Tier A) --- */
+.ag-cmd{display:flex;gap:8px;margin-top:10px}
+.ag-cmd input{flex:1;background:var(--wb-surface);border:1px solid var(--wb-line);border-radius:999px;padding:12px 16px;font-size:15px;outline:none;color:var(--wb-ink);min-width:0}
+.ag-cmd input::placeholder{color:var(--wb-placeholder)}
+.ag-cmd input:focus{border-color:var(--wb-blue);box-shadow:0 0 0 3px rgba(29,93,223,.18)}
+.ag-cmd .btn{width:auto;margin:0}
+.ag-hint{font-size:12.5px;color:var(--wb-muted);margin-top:8px;line-height:1.55}
+.ag-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+@media(max-width:480px){ .ag-grid{grid-template-columns:1fr} }
+.ag-card{background:var(--wb-surface);border:1px solid var(--wb-line);border-radius:20px;padding:16px 14px;display:flex;flex-direction:column;gap:8px}
+.ag-card.off{opacity:.65}
+.ag-top{display:flex;gap:11px;align-items:center}
+.ag-ic{width:52px;height:52px;border-radius:16px;overflow:hidden;flex:none;background:#0A0A0A;border:1px solid var(--wb-line)}
+.ag-ic img{width:100%;height:100%;object-fit:cover;display:block}
+.ag-top b{font-size:15.5px;color:var(--wb-ink);display:block}
+.ag-top small{color:var(--wb-muted);font-size:12.5px;display:block;margin-top:1px;line-height:1.4}
+.ag-st{margin-left:auto;flex:none;font-size:11px;font-weight:800;letter-spacing:.4px;border-radius:999px;padding:4px 10px;white-space:nowrap}
+.ag-st.ready{background:rgba(34,197,94,.12);color:#16A34A;border:1px solid rgba(34,197,94,.35)}
+.ag-st.partial{background:rgba(245,158,11,.12);color:#92400E;border:1px solid rgba(245,158,11,.4)}
+.ag-st.soon{background:rgba(29,93,223,.08);color:var(--wb-blue);border:1px solid rgba(29,93,223,.25)}
+.ag-st.off{background:var(--wb-surface-soft);color:var(--wb-muted);border:1px solid var(--wb-line)}
+.ag-desc{font-size:13.5px;color:var(--wb-muted);line-height:1.55}
+.ag-tools{display:flex;flex-direction:column;gap:6px;margin-top:2px}
+.ag-tool{display:flex;align-items:center;gap:8px;background:var(--wb-surface-soft);border:1px solid var(--wb-line);border-radius:12px;padding:8px 10px;font-size:13.5px}
+.ag-tool .tx{flex:1;min-width:0;color:var(--wb-ink)}
+.ag-tool .tx small{display:block;color:var(--wb-muted);font-size:11.5px;margin-top:1px}
+.ag-tag{font-size:10.5px;font-weight:800;letter-spacing:.4px;border-radius:999px;padding:3px 8px;flex:none;white-space:nowrap}
+.ag-tag.official{background:rgba(34,197,94,.12);color:#16A34A}
+.ag-tag.unofficial{background:rgba(29,93,223,.08);color:var(--wb-blue)}
+.ag-tag.prov{background:rgba(245,158,11,.12);color:#92400E}
+.ag-tool .run{flex:none;min-height:36px;padding:6px 14px;border-radius:999px;background:var(--wb-blue-grad);color:#fff;font-size:13px;font-weight:700;border:0;cursor:pointer}
+.ag-tool .run:disabled{background:var(--wb-surface-soft);color:var(--wb-placeholder);cursor:not-allowed}
+.ag-foot{display:flex;gap:8px;margin-top:4px}
+.ag-foot .btn{flex:1;margin:0}
+.ag-log{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.ag-log div{background:var(--wb-surface-soft);border-radius:12px;padding:10px 13px;font-size:13.5px;line-height:1.5}
+.ag-log small{color:var(--wb-muted);display:block;font-size:12px;margin-top:2px}
+.ag-note{background:#FFF7E8;border:1px solid #F0DFAE;color:#7A5410;border-radius:14px;padding:12px 14px;font-size:13.5px;line-height:1.6;margin-top:14px}
+.ag-confirm-note{font-size:12.5px;color:var(--wb-muted);line-height:1.55;margin-top:8px}
+
+/* --- v8.1.0 follow-ups --- */
+body.av-hero #callStage{background-image:linear-gradient(180deg,rgba(10,17,40,.16),rgba(10,17,40,.40)),radial-gradient(120% 90% at 50% 0%,rgba(29,93,223,.30),rgba(10,17,40,0) 62%),radial-gradient(90% 70% at 85% 100%,rgba(246,196,69,.14),transparent 60%);background-color:#0A1128}
+#callView .cm-ctl-item .cbtn.spk-on{border-color:rgba(246,196,69,.85);box-shadow:0 0 0 2px rgba(29,93,223,.45),0 0 16px rgba(29,93,223,.35);background:rgba(255,255,255,.10)}
+
+/* --- v8.1.0 follow-ups (2) --- */
+#callStateChip[data-s="speaking"]{color:#7FB3FF;border-color:rgba(48,144,252,.4)}
+.ccp-x{border:1px solid rgba(48,144,252,.35)}
+.cbtn{border:1px solid rgba(48,144,252,.3)}
+#callView .cm-ctl-item .cbtn{border:1px solid rgba(48,144,252,.30)}
