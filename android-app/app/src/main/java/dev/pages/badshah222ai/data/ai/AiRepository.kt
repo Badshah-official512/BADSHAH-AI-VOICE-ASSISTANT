@@ -13,17 +13,21 @@ import org.json.JSONObject
 
 /** Provider switching + per-user keys + usage reporting. There is NO shared developer key anywhere. */
 class AiRepository(private val store: SecureStore, private val cloud: SupabaseApi) {
-    private val clients = mapOf(Provider.GEMINI to GeminiClient(), Provider.GROQ to GroqClient(), Provider.OPENROUTER to OpenRouterClient(), Provider.FUSION to FtFusionClient())
+    // v8.1.2 P9: the native FT Fusion provider is REMOVED from the client
+    // map — chat goes through the web app (/api/chat, Issue 7). The
+    // FtFusionClient class itself stays (SecretChatScreen + the HomeScreen
+    // image chain still import it — deleting it would break the build).
+    private val clients = mapOf(Provider.GEMINI to GeminiClient(), Provider.GROQ to GroqClient(), Provider.OPENROUTER to OpenRouterClient())
     private fun client(p: Provider) = clients.getValue(p)
 
-    fun isConfigured(p: Provider) = if (p == Provider.FUSION) store.model(p) != null else store.apiKey(p) != null && store.model(p) != null
+    fun isConfigured(p: Provider) = store.apiKey(p) != null && store.model(p) != null
 
-    /** Tests the key with a real request and returns the models it may use. FT Fusion has no user key — it gets a real ping instead. */
+    /** Tests the key with a real request and returns the models it may use. */
     suspend fun testConnection(p: Provider, key: String): List<String> {
-        if (p == Provider.FUSION) {
-            FtFusion.chat("fusion-flex", "Hello! Reply with one short friendly sentence.")
-            return FtFusion.TEXT_MODELS
-        }
+        // v8.1.2 P9: FT Fusion can no longer be tested natively — its chat
+        // runs in the web app now. A stored FUSION provider from an older
+        // install hits this guard instead of a dead ping.
+        if (p == Provider.FUSION) throw AiException("fusion_removed", "removed", "FT Fusion chat now runs in the web app — pick Gemini, Groq or OpenRouter here.")
         require(key.isNotBlank()) { "empty key" }
         val models = client(p).listModels(key.trim())
         if (models.isEmpty()) throw AiException("no_models", "no models", "The key works but no chat models are available on this account.")
@@ -61,36 +65,19 @@ class AiRepository(private val store: SecureStore, private val cloud: SupabaseAp
         emotionStyle: String = "Speak warmly and heartily, like a close friend who is genuinely glad to talk.",
     ): AiReply {
         val p = store.provider
-        val key = if (p == Provider.FUSION) "" else store.apiKey(p) ?: throw AiException("no_key", "no key", "Add your ${p.label} API key in Settings to start chatting.")
+        // v8.1.2 P9: a stored FUSION provider from an older install can no
+        // longer chat natively — FT Fusion chat runs in the web app now.
+        if (p == Provider.FUSION) throw AiException("no_key", "no key", "FT Fusion chat now runs in the web app — pick Gemini, Groq or OpenRouter in Settings to start chatting.")
+        val key = store.apiKey(p) ?: throw AiException("no_key", "no key", "Add your ${p.label} API key in Settings to start chatting.")
         val model = store.model(p) ?: throw AiException("no_model", "no model", "Test your ${p.label} connection and choose a model in Settings.")
         return try {
             val reply = client(p).chat(key, model, systemPrompt(emotionStyle), history.takeLast(20))
             cloud.recordUsage(p.id, model, "chat", true, reply.inputTokens, reply.outputTokens, reply.latencyMs.toInt(), null)
             reply
         } catch (e: AiException) {
-            // FT Fusion is the pre-connected default brain; if its gateway errors, a free
-            // backup model answers instead of showing the user an error screen.
-            if (p == Provider.FUSION) {
-                val t0 = System.currentTimeMillis()
-                val backup = runCatching { Pollinations.chat(fallbackPrompt(emotionStyle, history)) }.getOrNull()
-                if (backup != null) {
-                    cloud.recordUsage("pollinations", "openai-fast", "chat", true, 0, 0, (System.currentTimeMillis() - t0).toInt(), null)
-                    return AiReply(backup, Provider.FUSION, "openai-fast (free backup)", 0, 0, System.currentTimeMillis() - t0)
-                }
-            }
             cloud.recordUsage(p.id, model, "chat", false, 0, 0, null, e.code)
             throw e
         }
-    }
-
-    /** Flattens the system prompt + recent turns into one prompt for the plain-text backup model. */
-    private fun fallbackPrompt(emotionStyle: String, history: List<ChatMessage>): String {
-        val sb = StringBuilder(systemPrompt(emotionStyle))
-        history.takeLast(8).forEach { m ->
-            sb.append(if (m.role == "user") "\nUser: " else "\nAssistant: ").append(m.content.take(1200))
-        }
-        sb.append("\nReply as the Assistant to the last User message.")
-        return sb.toString()
     }
 
     /**

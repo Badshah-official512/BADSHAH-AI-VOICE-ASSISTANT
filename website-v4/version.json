@@ -1,1 +1,6 @@
-{"code":38,"name":"8.1.1","notes":"v8.1.1: loud send-failure error + Retry (no more silent queue), BYOK key card on chat + TEST via /api/live-key, model chip visible in the header, build stamp + /api/chat status probe, chrome B icon everywhere (no Boss photo anywhere, incl. runtime photo paths removed), black #0A1128 text + light Ask pill, sw cache badshah-v811-1."}
+{
+  "code": 39,
+  "name": "8.1.2",
+  "url": "TODO-RELEASE-DRIVE-LINK",
+  "notes": "v8.1.2: chat cleanup (orb + Ask pill removed, bubbles rebuilt), FT Fusion 13 chat models, text-size slider back, drawer close button, offline shell, auto memory + first-login identity, call mic gate + dual camera + screen-share offer. RELEASE-TIME: set \"url\" to the real v8.1.2 Drive APK link before the release is called done."
+}

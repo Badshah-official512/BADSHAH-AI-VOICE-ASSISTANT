@@ -13,20 +13,23 @@ import java.net.URLEncoder
 import java.util.concurrent.TimeUnit
 
 /**
- * FT Fusion — the owner's own AI gateway (built by the FT team), integrated at the
- * owner's explicit instruction with its key built in:
- *  - 12 text models for chat and coding
+ * FT Fusion — the owner's own AI gateway (built by the FT team).
+ * The key is NEVER built in: every call takes the user's own stored FT key
+ * (Settings → Connections, SecureStore key_fusion) or fails honestly with
+ * no_key. FT chat in the web app uses the pooled key via the Worker instead
+ * (v8.1.2 Issue 7) — this native path is only for a user-saved key:
+ *  - 10 text models for chat and coding (FIXED 2026-12-05: the two invalid models
+ *    (max/flex) are gone — removed; fusion-vortex added)
  *  - fusion-uni / fusion-astra for image generation (returns a hosted image URL)
  * The gateway answers JSON: {status:"success", ...} or {status:"error", error:"..."}.
  * Server errors are surfaced honestly to the user — never faked into a reply.
  */
 object FtFusion {
     private const val BASE = "https://ft-fusion.shehryarteam8876.workers.dev/ft/api"
-    private const val KEY = "ft-12fcb8038e7ee88b97f993063412e203fa085116bc2cd658"
 
     val TEXT_MODELS = listOf(
-        "fusion-flex", "fusion-max", "fusion-pulse", "fusion-spark", "fusion-lexus", "fusion-synth",
-        "fusion-void", "fusion-reaper", "fusion-dread", "fusion-shadow", "fusion-abyss", "fusion-vortex",
+        "fusion-pulse", "fusion-spark", "fusion-lexus", "fusion-synth", "fusion-vortex",
+        "fusion-void", "fusion-reaper", "fusion-dread", "fusion-shadow", "fusion-abyss",
     )
     val IMAGE_MODELS = listOf("fusion-uni", "fusion-astra")
 
@@ -35,8 +38,9 @@ object FtFusion {
 
     private fun enc(s: String) = URLEncoder.encode(s, "UTF-8")
 
-    private suspend fun call(model: String, q: String): JSONObject = withContext(Dispatchers.IO) {
-        val url = "$BASE?key=${enc(KEY)}&model=${enc(model)}&q=${enc(q)}"
+    private suspend fun call(model: String, q: String, apiKey: String): JSONObject = withContext(Dispatchers.IO) {
+        if (apiKey.isBlank()) throw AiException("no_key", "no key", "FT Fusion key nahi hai — Settings → Connections mein apni FT Fusion key save karo, Boss.")
+        val url = "$BASE?key=${enc(apiKey)}&model=${enc(model)}&q=${enc(q)}"
         val res = client.newCall(Request.Builder().url(url).build()).execute()
         val body = res.body?.string().orEmpty()
         val json = runCatching { JSONObject(body) }.getOrNull()
@@ -49,8 +53,8 @@ object FtFusion {
     }
 
     /** One text/coding completion. [prompt] is the fully composed conversation text. */
-    suspend fun chat(model: String, prompt: String): String {
-        val json = call(model, prompt)
+    suspend fun chat(model: String, prompt: String, apiKey: String): String {
+        val json = call(model, prompt, apiKey)
         val reply = sequenceOf("response", "reply", "text", "answer", "message", "output")
             .map { json.optString(it) }.firstOrNull { it.isNotBlank() }
             ?: json.optJSONObject("data")?.let { d -> sequenceOf("response", "reply", "text", "answer").map { d.optString(it) }.firstOrNull { it.isNotBlank() } }
@@ -59,8 +63,8 @@ object FtFusion {
     }
 
     /** Generates an image and returns its hosted URL (valid for about an hour). */
-    suspend fun image(model: String, prompt: String): String {
-        val json = call(model, prompt)
+    suspend fun image(model: String, prompt: String, apiKey: String): String {
+        val json = call(model, prompt, apiKey)
         val url = json.optJSONObject("image")?.optString("image_url").orEmpty()
         if (url.isBlank()) throw AiException("fusion_no_image", "no image", "Image nahi ban saka. Dobara try karo.")
         return url
@@ -77,7 +81,7 @@ class FtFusionClient : AiClient {
         sb.append("\n\nConversation so far:\n")
         history.takeLast(12).forEach { m -> sb.append(if (m.role == "user") "User: " else "Assistant: ").append(m.content).append('\n') }
         sb.append("\nReply as the Assistant to the last User message. If files/code were requested, follow the file-block format exactly.")
-        val text = FtFusion.chat(model, sb.toString().take(9000))
+        val text = FtFusion.chat(model, sb.toString().take(9000), apiKey)
         return AiReply(text, Provider.FUSION, model, 0, 0, System.currentTimeMillis() - t0)
     }
 }

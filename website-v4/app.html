@@ -80,7 +80,7 @@
       <div class="note hidden" id="fbNote">Owner setup pending: the Firebase web config still needs to be pasted into config.js — chat will run in demo mode.</div>
     </div>
     <div class="auth2-foot">DREAM • CREATE • ACHIEVE</div>
-    <p class="auth2-fair">By continuing you agree to fair use and our <a href="#" onclick="showView('terms');return false;">Terms</a>. Free plan: Flex + Max chat unlimited, Uni images free.</p>
+    <p class="auth2-fair">By continuing you agree to fair use and our <a href="#" onclick="showView('terms');return false;">Terms</a>. Free plan: Gemini + Groq chat free, unlimited — plus 13 FT Fusion models.</p>
   </div>
 </div>
 
@@ -105,7 +105,7 @@
       </div>
       <span aria-hidden="true" style="color:var(--wb-muted)">›</span>
     </div>
-    <div class="brand"><img src="assets/icon-chrome-b.png?v=811" alt="BADSHAH AI" style="object-fit:cover;border-radius:12px" onerror="this.style.display='none'"><div><b data-brand>BADSHAH AI</b><small>Assistant • 100% free</small></div><button id="btnLangTop" type="button" title="Language / Zubaan" style="margin-left:auto"><span data-ic="globe"></span> EN</button></div>
+    <div class="brand"><img src="assets/icon-chrome-b.png?v=811" alt="BADSHAH AI" style="object-fit:cover;border-radius:12px" onerror="this.style.display='none'"><div><b data-brand>BADSHAH AI</b><small>Assistant • 100% free</small></div><button id="btnLangTop" type="button" title="Language / Zubaan" style="margin-left:auto"><span data-ic="globe"></span> EN</button><button type="button" id="drawerClose" class="drawer-x" aria-label="Close menu" onclick="if(window.closeDrawer)window.closeDrawer()">✕</button></div>
     <button class="new-chat" id="btnNewChat"><span>＋</span> New tab<span class="nc-chev">›</span></button>
     <div class="v811-tabs-head">Your tabs</div>
     <div class="side-search"><input id="chatSearch" placeholder="Search in chats…" autocomplete="off"></div>
@@ -116,7 +116,7 @@
       <button class="side-btn" id="btnHelp"><span class="dq3-ric"><span data-ic="help"></span></span><span class="dq3-tx">Help Center</span><span class="dq3-chev">›</span></button>
       <button class="side-btn" id="btnSettings"><span class="dq3-ric"><span data-ic="gear"></span></span><span class="dq3-tx">Settings</span><span class="dq3-chev">›</span></button>
     </nav>
-    <div class="mode-switch">
+    <div class="mode-switch" style="display:none"><!-- v8.1.2 P6: hidden while only one mode exists (setMode('badshah') stays; RANI stays hidden) -->
       <button id="modeBadshah" class="on" style="flex:1"><img src="assets/icon-chrome-b.png?v=811" alt="" onerror="this.style.display='none'">BADSHAH</button>
       <button id="modeRani" class="hidden" style="display:none"><img src="assets/rani.png" alt="">RANI</button>
     </div>
@@ -156,7 +156,6 @@
         </div>
         <select class="model" id="modelSel" hidden></select>
       </div>
-      <div id="chatPinAv" data-state="idle"><canvas id="earthOrbCanvas" class="earth-orb-canvas" width="240" height="240" aria-label="BADSHAH AI Earth orb"></canvas><span class="pinName">BADSHAH</span></div>
       <div id="chatPanel">
         <div class="stage" id="stage">
           <div class="orb-host" id="orbHost"></div>
@@ -206,7 +205,7 @@
           <p class="comp-hint" id="compHint">Everything is FREE — chat, images, voice and calls. No payment.</p>
         </div>
         <!-- v8.1.1 build stamp + /api/chat status probe (Design §3.3, release-blocking): proves which code is running in one screenshot. -->
-        <div id="bhBuildStamp">v8.1.1 • build 38 • 6a3b8ae3-v811 • 2026-12-04<br><span id="bhChatStatus">Last call: —</span></div>
+        <div id="bhBuildStamp">v8.1.1 • build 38 • 0eb209c2-v811 • 2026-12-04<br><span id="bhChatStatus">Last call: —</span></div>
       </div>
       <!-- help panel -->
       <div id="helpPanel" class="panel-view hidden">
@@ -248,6 +247,50 @@
         </div>
       </div>
       </div><!-- /#dq3ChatConv -->
+    </section>
+
+    <!-- ===== v8.1.2 Issue 4: Multi-Agent Meeting room =====
+         Layout copies the TikTok @talha_reviews "Monthly Team Meeting"
+         reference (host tile on top, agent grid below, control bar) — not
+         the agent names. Colours follow the chat (white, 1px #D8E0F2,
+         blue #1D5DDF). The meeting runs ONLY while the user is here:
+         ending it stops every agent — no background work continues. -->
+    <section class="view" id="v-meeting">
+      <div class="viewc meet-wrap">
+        <div class="meet-head">
+          <button class="backbtn meet-back" onclick="if(window.__bhMeetingEnd)window.__bhMeetingEnd();else showView('chat')" aria-label="Leave meeting">‹</button>
+          <div class="meet-title">
+            <div class="meet-title-row"><span class="meet-rec" aria-label="Recording notes"></span><b>Team Meeting</b><span class="meet-enc"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>Encrypted</span></div>
+            <small id="meetCount">BADSHAH AI · 1 participant</small>
+          </div>
+          <button class="meet-menu" type="button" id="meetMoreBtn" aria-label="Meeting options">···</button>
+        </div>
+        <p class="meet-how">You host. Each agent does its own task while you watch. Nothing happens without you.</p>
+        <div class="meet-grid" id="meetGrid">
+          <div class="meet-user-tile" id="meetUserTile">
+            <video id="meetCam" autoplay playsinline muted></video>
+            <div class="meet-cam-off hidden" id="meetCamOff"><img src="assets/icon-chrome-b.png?v=811" alt="BADSHAH AI" onerror="this.style.display='none'"><span id="meetCamOffTxt">Camera off</span></div>
+            <span class="meet-name">You (Host)</span>
+            <span class="meet-mic" id="meetUserMic" title="Your mic"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg></span>
+            <span class="meet-audio" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+          </div>
+          <div class="meet-agents" id="meetAgents"></div>
+        </div>
+        <p class="meet-captions hidden" id="meetCaptions"></p>
+        <div class="meet-notes" id="meetNotes"><b>Meeting notes</b><p id="meetNotesBody">No results yet — give an agent a task below.</p></div>
+        <div class="meet-controls">
+          <button type="button" class="meet-ctl on" id="meetMicBtn" aria-label="Mute or unmute your mic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg></button>
+          <button type="button" class="meet-ctl on" id="meetVidBtn" aria-label="Turn your camera on or off"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg></button>
+          <button type="button" class="meet-ctl" id="meetCapBtn" aria-label="Captions on or off"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="M10 10.5a2.5 2.5 0 0 0-4.5.8M17 10.5a2.5 2.5 0 0 0-4.5.8"/></svg></button>
+          <button type="button" class="meet-ctl" id="meetVoiceBtn" aria-label="Spoken replies on or off" title="Spoken replies"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg></button>
+          <button type="button" class="meet-end" id="meetEndBtn" aria-label="End meeting"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z" transform="rotate(135 12 12)"/></svg></button>
+        </div>
+        <div class="meet-composer">
+          <input class="field" id="meetInput" placeholder="Ask BADSHAH…" autocomplete="off">
+          <button class="btn btn-p" id="meetSend" type="button">Send</button>
+        </div>
+        <p class="meet-limits">Agents produce text results for you to review and approve. They do not act on your phone by themselves — no tapping or typing in other apps, no sending, posting or deleting without your confirm. The meeting ends when you leave: every agent stops, nothing keeps running in the background. Meeting notes are saved locally (REC means notes are being saved, not video).</p>
+      </div>
     </section>
 
     <!-- ===== ROOMS ===== -->
@@ -468,6 +511,7 @@
         <div class="topbar"><button class="backbtn" onclick="showView('settings')">‹</button><div style="flex:1"><div class="ptitle"><span data-ic="cpu"></span> Memory</div><div class="psub">What BADSHAH remembers about you — fully in your control</div></div></div>
         <div class="setrow" style="cursor:default"><div class="ic"><span data-ic="cpu"></span></div><div class="tt"><b>Memory ON/OFF</b><small>Turning it off means no new memories will be made</small></div><div class="switch" id="swMemOn" onclick="flipSet(this,'memOn',memoryToggle)"></div></div>
         <div class="setrow" style="cursor:default"><div class="ic"><span data-ic="shield"></span></div><div class="tt"><b>Ask before saving</b><small>Permission before making a new memory</small></div><div class="switch" id="swMemAsk" onclick="flipSet(this,'memAsk')"></div></div>
+        <p id="bhFirstLoginLine" style="margin:8px 2px 0;font-size:13px;color:var(--mut);line-height:1.5">First login on this phone: not recorded yet — sign in to record it.</p><!-- v8.1.2 Issue 6: read-only first-login identity line (filled by bhFirstLoginRender) -->
         <div class="card">
           <h3><span data-ic="spark"></span> My Style — what BADSHAH has learned</h3>
           <p id="styleCardBody" style="margin-top:8px;line-height:1.7">…</p>
@@ -1285,7 +1329,7 @@
           <div class="card"><h3 data-i18n="abBuiltT">How It Was Built</h3><p data-i18n="abBuiltP">Zain designed and built BADSHAH AI himself, using modern AI development tools to write, test and polish every part of it. The assistant is powered by Google Gemini and Groq AI models, with a Supabase backend for accounts and memory, and Cloudflare hosting so the web app stays fast everywhere. The same system runs in the Android app and in the web app — one assistant, every screen.</p></div>
           <div class="card"><h3 data-i18n="abWhyT">Why I Built It</h3><p data-i18n="abWhyP">"I built BADSHAH AI because I wanted a personal assistant that feels like a friend — one that speaks my language, understands my world, and is always ready to help. And I did not want to keep it to myself: everyone deserves a friendly assistant for chat, voice calls, images, code, websites and learning — in their own language, and free." — Zain Shah (Badshah)</p></div>
           <div class="card"><h3 data-i18n="abDoT">What It Can Do</h3><p data-i18n="abDoP">Smart chat in your own language • Live voice calls with Gemini Live • AI image generation • Code writing and complete website building • Phone control by voice during calls • Long-term memory • Study help, tools, and a friendly friend who listens first</p></div>
-          <p class="tag">BADSHAH AI v8.1.1 • build 38 • 6a3b8ae3-v811 • 2026-12-04 • Android + Web</p>
+          <p class="tag">BADSHAH AI v8.1.1 • build 38 • 0eb209c2-v811 • 2026-12-04 • Android + Web</p>
           <div class="shead" data-i18n="contactHead">CONTACT &amp; FOLLOW</div>
           <a class="socrow" href="mailto:zainff043@gmail.com"><div class="ic"><span data-ic="message"></span></div><div class="tt"><b>Support Email</b><small>zainff043@gmail.com</small></div><span class="ar">›</span></a>
           <a class="socrow" href="https://www.youtube.com/@BadshahAIWebsites" target="_blank" rel="noopener"><div class="ic"><span data-ic="play"></span></div><div class="tt"><b>YouTube — Badshah AI Websites</b><small>Learn AI + website building (Urdu)</small></div><span class="ar">›</span></a>
@@ -2174,6 +2218,8 @@
         </div>
         <button class="setrow" onclick="showView('about')"><div class="ic"><span data-ic="info"></span></div><div class="tt"><b>About — Zain Shah (Badshah)</b><small>Social links, portfolio, WhatsApp help</small></div><span class="ar">›</span></button>
         <button class="setrow" onclick="openHelpPanel()"><div class="ic"><span data-ic="help"></span></div><div class="tt"><b>Feedback / Bug report</b><small>Send a message from the Help Center</small></div><span class="ar">›</span></button>
+        <!-- v8.1.2 FIX (B5): "Send crash log" — Design §2.4. Opens the email composer with the last crash log attached (native bridge crashLogText/sendCrashLog). Android app only, nothing is sent automatically. -->
+        <button class="setrow" id="setCrashLog" onclick="sendCrashLogWeb()"><div class="ic"><span data-ic="doc"></span></div><div class="tt"><b>Send crash log</b><small>Opens your email app with the last crash log attached — Android app only</small></div><span class="ar">›</span></button>
         <button class="setrow" onclick="showView('help')"><div class="ic"><span data-ic="doc"></span></div><div class="tt"><b>Help / FAQ</b><small>Answers to common questions</small></div><span class="ar">›</span></button>
       </div>
     </section>
@@ -2240,6 +2286,20 @@
     </div>
   </div>
   <div class="sheet" id="modelSheet" role="dialog" aria-label="Models"><div class="grab"></div><h4 data-ui="modelTitle">Choose an AI model</h4><div id="modelList" class="model-list"></div></div>
+  <!-- v8.1.2 Issue 4: agent SELECTION sheet — opens FIRST when "Join meeting"
+       is tapped. The roster is a library, not fixed seats: the user picks up
+       to 10. The last selection is remembered per account. -->
+  <div class="sheet" id="meetPickSheet" role="dialog" aria-label="Pick your agents">
+    <div class="grab"></div>
+    <div class="meet-pick-head"><h4 style="margin:0">Pick your agents</h4><span class="meet-pick-count" id="meetPickCount">Selected: 0 / 10</span></div>
+    <p style="color:var(--mut);font-size:13.5px;line-height:1.55;margin:8px 0 12px">You host the meeting. Each agent does its own task while you watch. Nothing happens without you.</p>
+    <div class="meet-pick-list" id="meetPickList"></div>
+    <p class="meet-pick-max hidden" id="meetPickMax">Max 10 agents in a meeting — unpick one to add another.</p>
+    <div style="display:grid;gap:8px;margin-top:14px">
+      <button class="btn btn-p" id="meetPickStart" type="button" disabled>Start meeting</button>
+      <button class="btn btn-g" type="button" data-close>Cancel</button>
+    </div>
+  </div>
   <div class="sheet" id="moreSheet" role="dialog" aria-label="Menu">
     <div class="grab"></div>
     <div class="more-list">
@@ -2281,7 +2341,7 @@
       <label class="set"><span data-ui="modalMicLang">Voice listening language (mic)</span><select id="setVlang"><option value="ur-PK">Urdu (Pakistan)</option><option value="en-US">English</option><option value="hi-IN">Hindi</option><option value="ps-AF">Pashto</option></select></label>
       <!-- v811-team-features F5: font size — Small / Default / Large / Extra large (segmented) + live preview -->
       <label class="set"><span data-ui="modalTextSize">Text size</span>
-        <input type="range" id="setFs" min="14" max="20" step="0.5" class="hidden" aria-hidden="true" tabindex="-1">
+        <span class="v811-font-slider-row"><input type="range" id="setFs" min="12" max="22" step="0.5" aria-label="Text size"><span id="v811FontVal" class="v811-font-val">15.5 px</span></span>
         <span class="v811-font-pills" id="v811FontPills" role="group" aria-label="Text size">
           <button type="button" data-v811fs="13">Small</button>
           <button type="button" data-v811fs="15">Default</button>
@@ -2364,7 +2424,7 @@
       <button id="btnMinCallTop" type="button" class="cm-back" title="Minimise — the call will keep going, use the app" aria-label="Minimize call"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg></button>
       <img class="cm-crown" src="assets/crown-gold.png" alt="">
       <div class="cm-title"><b>BADSHAH <span>AI</span></b><small>Voice &amp; Video Calls</small></div>
-      <button id="btnCallCamTop" type="button" class="cm-cam" title="Video calling — coming soon" aria-label="Video calling" onclick="dqaSoon('Video calling')"><span data-ic="camera"></span></button>
+      <button id="btnCallCamTop" type="button" class="cm-cam" title="Team meeting" aria-label="Team meeting" onclick="if(window.__bhOpenMeetingRoom)window.__bhOpenMeetingRoom();else if(window.__bhOpenMeeting)window.__bhOpenMeeting()"><span data-ic="camera"></span></button>
     </div>
     <div class="cm-hero" id="callHero">
       <canvas id="callWaveL" class="cm-wave" width="60" height="240" aria-hidden="true"></canvas>
@@ -2375,11 +2435,23 @@
     <p id="callStatus">Calling...</p>
     <div class="cm-ctl">
       <div class="cm-ctl-item"><button class="cbtn" id="btnMute" type="button" title="Mute" aria-label="Mute"><span data-ic="mic"></span></button><span>Mute</span></div>
-      <div class="cm-ctl-item"><button class="cbtn" id="btnCallVideo" type="button" title="Video calling — coming soon" aria-label="Video calling" onclick="dqaSoon('Video calling')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="13" height="12" rx="2"/><path d="M15 10.5 22 7v10l-7-3.5"/></svg></button><span>Video</span></div>
+      <div class="cm-ctl-item"><button class="cbtn" id="btnCallVideo" type="button" title="Video — front + back camera" aria-label="Video" onclick="if(window.__bhStartDualCam)window.__bhStartDualCam()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="13" height="12" rx="2"/><path d="M15 10.5 22 7v10l-7-3.5"/></svg></button><span>Video</span></div>
       <div class="cm-ctl-item"><button class="cbtn" id="btnSpk" type="button" title="Speaker" aria-label="Speaker"><span data-ic="speaker"></span></button><span>Speaker</span></div>
     </div>
     <div class="cm-end"><button class="cbtn end" id="btnEnd" type="button" title="End call" aria-label="End call"><span data-ic="phone"></span></button></div>
     <p id="callCaption"></p>
+    <!-- v8.1.2 Issue 2: screen-share offer at call start (one tap; "Not now" dismisses for this call) -->
+    <div id="screenShareOffer" class="hidden" role="dialog" aria-label="Share your screen?">
+      <p>Let BADSHAH see your screen during this call?</p>
+      <div class="row"><button class="btn btn-p btn-s" type="button" id="btnShareYes">Share screen</button><button class="btn btn-g btn-s" type="button" id="btnShareNo">Not now</button></div>
+    </div>
+    <span id="screenShareChip" class="hidden">● Screen sharing on</span>
+    <!-- v8.1.2 Issue 2: dual-camera tile — main self (front) + PiP world (back) -->
+    <div id="dualCamWrap" class="hidden">
+      <video id="dualCamMain" autoplay muted playsinline></video>
+      <video id="dualCamPip" autoplay muted playsinline></video>
+      <p id="dualCamNote" class="hidden">Second camera not available on this phone</p>
+    </div>
     <!-- WS6 B.3: honest offline line (English-only) + queued counter — shown only while OFFLINE-WAIT -->
     <p id="callOfflineNote" class="hidden" style="font-size:13px;color:var(--mut);line-height:1.5;text-align:center;max-width:340px;margin:6px auto 0">Voice calls need internet for AI answers. Offline, your words are queued and sent when you are back online. <span id="callQueuedN">Queued: 0</span><span id="callQueueFull"></span></p>
     <div class="eng-row" style="margin-top:8px"><button id="btnRetryMic" class="eng hidden" type="button">Retry microphone</button><button id="btnUndoEnd" class="eng hidden" type="button">Undo — keep the call</button></div>
@@ -2428,17 +2500,24 @@
   <button class="cmb-btn cmb-end" id="cmbEnd" type="button" aria-label="End call">✕</button>
 </div>
 
+<script>/* v8.1.2 Issue 3 (Boss 2026-12-04 22:36 — offline opens DIRECT, no Loading
+   screen): the spinner in Boss's screenshot IS this page's own #bootView
+   (full-screen overlay, blue spinning circle + "Loading…" text). Offline the
+   parser stalls on the remote Firebase (gstatic) scripts below, so the main
+   boot script — which would call showApp() in demo mode — cannot run yet and
+   the spinner sits there. When this page loads offline (?offline=1 from the
+   bundled snapshot, or no net), hide the boot view AT ONCE and show the chat
+   UI directly; the main boot script re-runs showApp() a moment later and the
+   offline banner + queued composer take over. Online this does nothing. */
+try{ if(location.search.indexOf('offline=1')>=0||!navigator.onLine){ window.__bhOfflineDirect=true; var _bv=document.getElementById('bootView'); if(_bv) _bv.classList.add('hidden'); var _av=document.getElementById('appView'); if(_av) _av.classList.remove('hidden'); } }catch(e){}</script>
 <script src="bh-core.js"></script>
 <script src="config.js"></script>
 <script src="orb.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script>
-/* v8.1.0 Earth orb — pinned-avatar globe (Team C renderer, coordinator wiring).
-   The canvas #earthOrbCanvas is in #chatPinAv; EarthOrb auto-loads the point
-   cloud and starts its render loop. Exposed as window.__earthOrb so chat
-   code can drive feeling tints (setFeeling/setMood) later. */
-try{ window.__earthOrb = new EarthOrb(document.getElementById('earthOrbCanvas'), 'assets/earth-orb-points.json'); }catch(e){ window.__earthOrb = null; }
+/* v8.1.2 Issue 1(a): the chat Earth orb is DELETED (init + handle removed).
+   orb.js + assets/earth-orb-points.json stay: the call screen's orb host still uses them. */
 const CFG = window.BADSHAH_CONFIG;
 /* v8.1.1: SINGLE SOURCE OF TRUTH for the avatar — every slot always returns the
    chrome B logo. No presets, no custom photo, no account photo read (Design §2.1 #8). */
@@ -2983,7 +3062,7 @@ if(auth){
    `if(auth)`, so when Firebase never loaded (offline / CDN blocked) it was never
    scheduled and the user was stuck on the boot screen forever. The guard (bootView
    still visible) means this can never override a decision already made. */
-setTimeout(function(){ try{ var b=$('bootView'); if(b && !b.classList.contains('hidden')) showAuth(); }catch(e){} },10000);
+setTimeout(function(){ try{ if(window.__bhOfflineDirect) return; /* v8.1.2 Issue 3: offline-direct stays on the chat UI — never fall back to login */ var b=$('bootView'); if(b && !b.classList.contains('hidden')) showAuth(); }catch(e){} },10000);
 $('btnLogin').onclick=async()=>{
   authErr('');
   if(!auth) return authErr('Firebase config is pending — the owner must do the DEPLOY.md step.');
@@ -3038,6 +3117,7 @@ function buildModels(){
   const mk=(v,t)=>{ const o=document.createElement('option'); o.value=v; o.textContent=t; sel.appendChild(o); };
   CFG.chatModels.forEach(m=>mk(m.id,'💬 '+m.label));
   CFG.groqModels.forEach(g=>mk('groq:'+g.id,'⚡ '+g.label));
+  if(CFG.ftFusionModels) CFG.ftFusionModels.forEach(f=>mk('ft-fusion:'+f.id,'✦ '+f.label)); /* v8.1.2 Issue 7: 10 FT Fusion chat models (FIXED 2026-12-05: max/flex invalid, vortex added, uni/astra moved to image) */
   if(CFG.moreModels) CFG.moreModels.forEach(m=>mk(m.id,'🌐 '+m.label));
   CFG.imageModels.forEach(m=>mk(m,'🎨 '+(CFG.imageModelLabels[m]||m)+' (image)'));
 }
@@ -3062,8 +3142,8 @@ function openPanel(which){
 document.querySelectorAll('[data-back]').forEach(b=>b.onclick=()=>openPanel('chat'));
 $('btnHelp').onclick=()=>openPanel('help');
 $('btnPc').onclick=()=>openPanel('pc');
-$('menuBtn').onclick=()=>$('sidebar').classList.toggle('open');
-const _dqB=$('dq3ChatBurger'); if(_dqB) _dqB.onclick=()=>{ $('sidebar').classList.toggle('open'); if(window.__bhSyncOrb) window.__bhSyncOrb(); if(window.__bhSyncPill) window.__bhSyncPill(); /* v8.1.1 FIX-WEB (B4/M1): orb + entry pill hide at once while the drawer is open */ };
+$('menuBtn').onclick=()=>{ if(window.openDrawer&&window.closeDrawer){ if($('sidebar').classList.contains('open')) window.closeDrawer(); else window.openDrawer(); } else $('sidebar').classList.toggle('open'); }; /* v8.1.2 Issue 5: routed through the one helper (bh-app.js) — scrim always toggles with the drawer */
+const _dqB=$('dq3ChatBurger'); if(_dqB) _dqB.onclick=()=>{ if(window.openDrawer&&window.closeDrawer){ if($('sidebar').classList.contains('open')) window.closeDrawer(); else window.openDrawer(); } else { $('sidebar').classList.toggle('open'); if(window.__bhSyncOrb) window.__bhSyncOrb(); if(window.__bhSyncPill) window.__bhSyncPill(); } /* v8.1.2 Issue 5: was toggle('open') only — the scrim never came on (the bug) */ };
 const _dqC=$('dq3ChatCall'); if(_dqC) _dqC.onclick=()=>{ if(typeof openCallSmart==='function') openCallSmart(); };
 
 /* ---------- chat (base — bh-app.js is par apni layer chalata hai) ---------- */
@@ -3364,6 +3444,8 @@ function setEngine(e, restart){
   if(restart && call.on){ stopEngine(); startEngine(); }
 }
 async function openCall(){
+  /* v8.1.2 Issue 3: calls need internet — honest state, never a dead engine. */
+  if(window.__bhOfflineMode||!navigator.onLine){ toast('Calls need internet — you\'re offline'); return; }
   if(window.BadshahBridge && BadshahBridge.ensureMic){ try{ BadshahBridge.ensureMic(); }catch(e){} }
   /* v7.8.2: har nayi call bilkul saaf slate se — pichli call ki dedupe keys,
      aadhi transcription aur purane counters nayi call ko kabhi block na karein */
@@ -3389,12 +3471,17 @@ async function openCall(){
   setEngine(call.engine,false);
   startCallTimer();
   startEngine();
+  /* v8.1.2 Issue 2: offer screen share once per call (never auto-start). */
+  try{ if(!call._ssOffered){ call._ssOffered=true; const _so=$('screenShareOffer'); if(_so&&((window.BadshahBridge&&BadshahBridge.startScreenShare)||(navigator.mediaDevices&&navigator.mediaDevices.getDisplayMedia))) _so.classList.remove('hidden'); } }catch(e){}
   if(window.__bhSyncPill) window.__bhSyncPill(); /* v8.1.1 FIX-WEB (M1): pill hides while the call view is open */
 }
 function openCallSmart(){ openCall(); }
 $('btnCallSide').onclick=openCallSmart;
 $('btnKeyCancel').onclick=()=>{ if(__kbMode==='eleven') backFromKeyBox(); else closeCall(); };
 $('btnScreen').onclick=()=>toggleScreen();
+(function(){ const y=$('btnShareYes'), n=$('btnShareNo'), o=$('screenShareOffer');
+  if(y) y.onclick=()=>{ if(o) o.classList.add('hidden'); toggleScreen(); };
+  if(n) n.onclick=()=>{ if(o) o.classList.add('hidden'); }; })(); /* v8.1.2 Issue 2: "Not now" dismisses for this call */
 $('btnCam').onclick=()=>toggleCam();
 $('btnKeySave').onclick=()=>{ const k=$('gemKey').value.trim(); const el=$('elKey').value.trim();
   if(el) localStorage.setItem('ba_el_key',el);
@@ -3435,20 +3522,17 @@ function minimizeCall(){ if(!call.on) return; call.minimized=true; document.body
 function restoreCall(){ if(!call.on) return; call.minimized=false; document.body.classList.add('call-open'); const bar=$('callMiniBar'); if(bar) bar.classList.add('hidden'); $('callView').classList.remove('hidden'); if(window.__bhSyncPill) window.__bhSyncPill(); }
 window.minimizeCall=minimizeCall; window.restoreCall=restoreCall;
 $('btnMinCallTop').onclick=minimizeCall;
-/* v8.1.1 FIX-WEB (M1): the pill is a PERMANENT voice entry on the chat screen
-   (Design §5.2/§9 — pill = TALK, plus menu = DO), not minimised-only.
-   - No call + chat view open: entry mode — "Ask BADSHAH AI / Tap to talk";
-     tap the pill (or its mic) starts a call via openCallSmart(). It sits
-     ABOVE the composer (bottom offset = tabbar + stamp + composer + gap),
-     never over the composer or the chip.
-   - Call minimised: call mode — Listening/Muted status, mic/chat/end buttons,
-     tap returns to the call (old behaviour, unchanged).
-   - Call open (not minimised): hidden — the call view is showing.
-   - Any other view / login screen: hidden (chat-screen entry only).
+/* v8.1.2 Issue 1(b): the chat ENTRY pill is DELETED on BOTH phone and laptop
+   (Boss 2026-12-04 22:23). The bar is a CALL control only: visible ONLY while
+   a call is active AND minimized (Listening/Muted status, mic/chat/end
+   buttons, tap returns to the call). With no call it stays hidden and the
+   entry class is never set. This also CLOSES P3 (laptop pill overlap).
    syncPill() is the single authority: minimise/restore/closeCall/openCall
    and showView all call it, plus a 1s interval for composer growth. */
 function syncPill(){ try{
   var bar=$('callMiniBar'); if(!bar) return;
+  /* FIRST check: no active minimized call → hidden, never an entry pill. */
+  if(!call.on||!call.minimized){ bar.classList.add('hidden'); bar.classList.remove('pill-entry'); document.body.classList.remove('pill-entry'); bar.style.bottom=''; return; }
   var st=$('cmbStatus'), ti=bar.querySelector('.cmb-txt b'), mic=$('cmbMic'), cht=$('cmbChat'), end=$('cmbEnd');
   if(call.on&&!call.minimized){ bar.classList.add('hidden'); bar.classList.remove('pill-entry'); document.body.classList.remove('pill-entry'); bar.style.bottom=''; return; }
   if(call.on&&call.minimized){
@@ -3457,26 +3541,6 @@ function syncPill(){ try{
     if(st) st.textContent=call.muted?(window.v78T?window.v78T('mutedWord'):'Muted'):(window.v78T?window.v78T('listening'):'Listening...');
     [mic,cht,end].forEach(function(b){ if(b) b.style.display=''; });
     return; }
-  /* no call — entry mode, chat screen only. Also hidden while the drawer, any
-     sheet/modal, the tab ••• menu or the permission tour is open (v8.1.1 FIX-WEB:
-     the pill is z 210 — left visible it floats OVER sheets/drawer and covers
-     their rows, the same class of defect as B4). Minimised-call mode above is
-     NOT hidden by overlays — it is the way back to the live call. */
-  var chatView=$('v-chat'), chatOn=chatView&&chatView.classList.contains('on');
-  var cp=$('chatPanel'), chatVisible=cp&&!cp.classList.contains('hidden')&&cp.style.display!=='none';
-  var appV=$('appView'), appVisible=!appV||!appV.classList.contains('hidden');
-  var sb=document.getElementById('sidebar'), drawerOpen=sb&&sb.classList.contains('open');
-  var sw=document.getElementById('sheetWrap'), sheetOpen=sw&&!sw.classList.contains('hidden');
-  var popOpen=!!document.querySelector('.pop');
-  var pt=document.getElementById('permTour'), tourOpen=pt&&!pt.classList.contains('hidden');
-  if(!chatOn||!chatVisible||!appVisible||drawerOpen||sheetOpen||popOpen||tourOpen){ bar.classList.add('hidden'); bar.classList.remove('pill-entry'); document.body.classList.remove('pill-entry'); bar.style.bottom=''; return; }
-  bar.classList.remove('hidden'); bar.classList.add('pill-entry'); document.body.classList.add('pill-entry');
-  if(ti) ti.textContent='Ask BADSHAH AI';
-  if(st) st.textContent='Tap to talk';
-  if(mic) mic.style.display=''; if(cht) cht.style.display='none'; if(end) end.style.display='none';
-  var tb=$('tabbar'), comp=document.querySelector('#chatPanel .composer'), stamp=$('bhBuildStamp');
-  var h=((tb?tb.offsetHeight:0)+(comp?comp.offsetHeight:0)+(stamp?stamp.offsetHeight:0)+10);
-  bar.style.bottom='calc('+h+'px + env(safe-area-inset-bottom))';
 }catch(e){} }
 window.__bhSyncPill=syncPill;
 (function(){ const bar=$('callMiniBar'); if(!bar) return;
@@ -3486,24 +3550,24 @@ window.__bhSyncPill=syncPill;
   const end=$('cmbEnd'); if(end) end.onclick=e=>{ e.stopPropagation(); closeCall(); };
   setInterval(syncPill,1000); syncPill();
 })();
-function closeCall(){ if(call._endT){ clearTimeout(call._endT); call._endT=null; } bhReleaseWakeLock(); bhUpdateCallHealth(); if(window.closeCallDeck) window.closeCallDeck(); const _rf2=$('rgbFrame'); if(_rf2) _rf2.classList.remove('on'); stopCallTimer(); call.minimized=false; document.body.classList.remove('call-open'); const _cv=document.querySelector('#mainEl .view.on'); const _vt=_cv?VIEWTAB[_cv.id.replace('v-','')]:null; document.querySelectorAll('#tabbar button').forEach(b=>b.classList.toggle('on', b.dataset.tab===(_vt||'chat'))); const _mb9=$('callMiniBar'); if(_mb9) _mb9.classList.add('hidden'); if(call.screenOn) toggleScreen(); if(call.camOn) toggleCam(); call.on=false; if(window.__callLog&&window.__callLog.length>1&&window.__bhSaveCallLog){ try{ window.__bhSaveCallLog(window.__callLog); }catch(e){} } window.__callLog=[]; if(window.BadshahBridge && BadshahBridge.setChromeTheme){ try{ BadshahBridge.setChromeTheme('light'); }catch(e){} } stopEngine(); stopAudio(); $('callView').classList.add('hidden'); if(window.BadshahBridge && BadshahBridge.micRelease){ try{ BadshahBridge.micRelease(); }catch(e){} } if(window.__bhSyncPill) window.__bhSyncPill(); /* v8.1.1 FIX-WEB (M1): pill returns as the chat-screen entry once the call ends */ }
+function closeCall(){ call._ssOffered=false; const _so0=$('screenShareOffer'); if(_so0) _so0.classList.add('hidden'); if(call._endT){ clearTimeout(call._endT); call._endT=null; } bhReleaseWakeLock(); bhUpdateCallHealth(); if(window.closeCallDeck) window.closeCallDeck(); const _rf2=$('rgbFrame'); if(_rf2) _rf2.classList.remove('on'); stopCallTimer(); call.minimized=false; document.body.classList.remove('call-open'); const _cv=document.querySelector('#mainEl .view.on'); const _vt=_cv?VIEWTAB[_cv.id.replace('v-','')]:null; document.querySelectorAll('#tabbar button').forEach(b=>b.classList.toggle('on', b.dataset.tab===(_vt||'chat'))); const _mb9=$('callMiniBar'); if(_mb9) _mb9.classList.add('hidden'); if(call.screenOn) toggleScreen(); if(call.camOn) toggleCam(); call.on=false; if(window.__callLog&&window.__callLog.length>1&&window.__bhSaveCallLog){ try{ window.__bhSaveCallLog(window.__callLog); }catch(e){} } window.__callLog=[]; if(window.BadshahBridge && BadshahBridge.setChromeTheme){ try{ BadshahBridge.setChromeTheme('light'); }catch(e){} } stopEngine(); stopAudio(); $('callView').classList.add('hidden'); if(window.BadshahBridge && BadshahBridge.micRelease){ try{ BadshahBridge.micRelease(); }catch(e){} } if(window.__bhSyncPill) window.__bhSyncPill(); /* v8.1.2 Issue 1(b): the bar stays hidden after the call ends — there is no chat entry pill anymore */ }
 /* ----- Screen share ----- */
 function bhSendFrame(b64){ if(call.screenOn && call.engine==='gemini' && call.ws && call.ws.readyState===1){ try{ call.ws.send(JSON.stringify({realtimeInput:{video:{mimeType:'image/jpeg',data:b64}}})); }catch(e){} } }
 window.__bhScreenFrame=function(b64){ bhSendFrame(b64); };
-window.__bhScreenOff=function(){ if(call.screenOn){ call.screenOn=false; const b=$('btnScreen'); if(b) b.classList.remove('on'); } };
+window.__bhScreenOff=function(){ if(call.screenOn){ call.screenOn=false; const b=$('btnScreen'); if(b) b.classList.remove('on'); const _ch=$('screenShareChip'); if(_ch) _ch.classList.add('hidden'); } };
 function bhScreenHint(){ if(call.engine==='gemini' && call.ws && call.ws.readyState===1){ try{ call.ws.send(JSON.stringify({clientContent:{turns:[{role:'user',parts:[{text:'Main ne apni phone ki screen share kar di hai. Meri screen dekho — jab main apne phone ke kisi maslay ke baray mein poochun, screen dekh kar step by step batao ke kaise theek hoga.'}]}],turnComplete:true}})); }catch(e){} } }
 let webScreenStream=null, webScreenTimer=null;
 async function toggleScreen(){
   const b=$('btnScreen');
   if(call.screenOn){
-    call.screenOn=false; if(b) b.classList.remove('on');
+    call.screenOn=false; if(b) b.classList.remove('on'); const _ch0=$('screenShareChip'); if(_ch0) _ch0.classList.add('hidden');
     if(window.BadshahBridge && BadshahBridge.stopScreenShare){ try{ BadshahBridge.stopScreenShare(); }catch(e){} }
     if(webScreenTimer){ clearInterval(webScreenTimer); webScreenTimer=null; }
     if(webScreenStream){ webScreenStream.getTracks().forEach(t=>t.stop()); webScreenStream=null; }
     callStatus('Screen share stopped'); return;
   }
   if(window.BadshahBridge && BadshahBridge.startScreenShare){
-    try{ BadshahBridge.startScreenShare(); call.screenOn=true; if(b) b.classList.add('on'); callStatus('Screen sharing is on — Gemini is watching'); bhScreenHint(); }catch(e){ callStatus('Screen share failed'); }
+    try{ BadshahBridge.startScreenShare(); call.screenOn=true; if(b) b.classList.add('on'); const _ch=$('screenShareChip'); if(_ch) _ch.classList.remove('hidden'); callStatus('Screen sharing is on — Gemini is watching'); bhScreenHint(); }catch(e){ callStatus('Screen share failed'); }
     return;
   }
   if(navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia){
@@ -3513,7 +3577,7 @@ async function toggleScreen(){
       const cv=document.createElement('canvas');
       webScreenTimer=setInterval(()=>{ if(!webScreenStream) return; const vw=vid.videoWidth||1280; const sc=Math.min(1,640/vw); cv.width=Math.max(2,Math.round(vw*sc)); cv.height=Math.max(2,Math.round((vid.videoHeight||720)*sc)); cv.getContext('2d').drawImage(vid,0,0,cv.width,cv.height); bhSendFrame(cv.toDataURL('image/jpeg',0.55).split(',')[1]); },1000);
       webScreenStream.getVideoTracks()[0].onended=()=>{ if(call.screenOn) toggleScreen(); };
-      call.screenOn=true; if(b) b.classList.add('on'); callStatus('Screen sharing is on — Gemini is watching'); bhScreenHint();
+      call.screenOn=true; if(b) b.classList.add('on'); const _ch2=$('screenShareChip'); if(_ch2) _ch2.classList.remove('hidden'); callStatus('Screen sharing is on — Gemini is watching'); bhScreenHint();
     }catch(e){ callStatus('Screen share cancelled'); }
     return;
   }
@@ -3540,7 +3604,7 @@ function setCamFacing(f){
   else camSetStatus(camFacingLabel(), false);
 }
 async function camStop(){
-  call.camOn=false; var b=$('btnCam'); if(b) b.classList.remove('on');
+  call.camOn=false; var b=$('btnCam'); if(b) b.classList.remove('on'); bhStopDualCam(); /* v8.1.2 Issue 2: dual streams stop with the camera */
   if(camTimer){ clearInterval(camTimer); camTimer=null; }
   if(camStream){ camStream.getTracks().forEach(t=>t.stop()); camStream=null; }
   if(camVideo){ try{ camVideo.pause(); }catch(e){} camVideo.srcObject=null; camVideo=null; }
@@ -3573,6 +3637,49 @@ async function toggleCam(){
   if(call.camOn){ await camStop(); callStatus('Camera off'); return; }
   await camStart();
 }
+/* v8.1.2 Issue 2: DUAL camera — front (self, main tile) + back (world, PiP tile)
+   at the same time. Most phone camera HALs allow only ONE active camera in a
+   WebView: if the second stream fails, keep the single stream and show the
+   honest note — never a fake second tile. */
+let dualStreams=[];
+function bhStopDualCam(){
+  dualStreams.forEach(function(st){ try{ st.getTracks().forEach(function(t){ t.stop(); }); }catch(e){} });
+  dualStreams=[];
+  const w=$('dualCamWrap'); if(w) w.classList.add('hidden');
+  const m=$('dualCamMain'), p=$('dualCamPip'); if(m) m.srcObject=null; if(p) p.srcObject=null;
+  const n=$('dualCamNote'); if(n) n.classList.add('hidden');
+}
+async function startDualCam(){
+  if(call.camOn){ await camStop(); callStatus('Camera off'); return; }
+  if(call.engine!=='gemini'){ callStatus('Camera share works in Gemini Live only'); return; }
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){ callStatus('No camera found on this device'); return; }
+  bhStopDualCam();
+  let front=null, back=null;
+  try{ front=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user'},audio:false}); }catch(e){}
+  try{ back=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'},audio:false}); }catch(e){}
+  if(!front&&!back){ callStatus('No camera found on this device'); camSetStatus('No camera found on this device', false); return; }
+  const main=front||back, pip=front?back:null;
+  const w=$('dualCamWrap'), mv=$('dualCamMain'), pv=$('dualCamPip'), nt=$('dualCamNote');
+  if(w) w.classList.remove('hidden');
+  if(mv&&main){ mv.srcObject=main; try{ await mv.play(); }catch(e){} }
+  if(pv){ if(pip){ pv.srcObject=pip; pv.style.display=''; try{ await pv.play(); }catch(e){} } else pv.style.display='none'; }
+  if(nt) nt.classList.toggle('hidden', !!pip);
+  dualStreams=[main, pip].filter(Boolean);
+  call.camOn=true; const b=$('btnCam'); if(b) b.classList.add('on');
+  callStatus(pip?'Front + back camera on — Gemini can see you and the world':'Camera on — Gemini can see');
+  camSetStatus(pip?'Front + back camera on':'Camera on', true); bhCamHint();
+}
+window.__bhStartDualCam=startDualCam;
+/* v8.1.2 Issue 4: the call-screen camera button opens the meeting.
+   The real room lives in bh-app.js (__bhOpenMeetingRoom): it opens the
+   agent SELECTION sheet first, then #v-meeting with the chosen seats.
+   This delegator only bridges the call — bh-app.js is parsed by the time
+   any tap happens; the fallback opens the Agents screen, never a dead
+   toast. */
+window.__bhOpenMeeting=function(){
+  if(window.__bhOpenMeetingRoom){ window.__bhOpenMeetingRoom(); return; }
+  try{ if(typeof showView==='function') showView('agents'); }catch(e){}
+};
 async function captureCamFrame(){
   if(!call.camOn || !camVideo){ if(window.bhToast) bhToast('Turn the camera on first to capture a photo.'); return; }
   try{
@@ -3602,6 +3709,10 @@ async function getLiveKey(){
   return localStorage.getItem('ba_gemini_key')||null;
 }
 async function bhMicTakeover(){ if(window.BadshahBridge && BadshahBridge.micTakeover){ try{ BadshahBridge.micTakeover(); }catch(e){} await new Promise(r=>setTimeout(r,350)); } }
+/* v8.1.2 Issue 2: mic-permission gate hooks — the native side calls these when
+   RECORD_AUDIO is not yet granted (call start defers) and when it is granted. */
+window.__bhMicWaiting=function(){ call._micWaiting=true; callStatus('Waiting for mic permission…'); };
+window.__bhMicGranted=function(){ call._micWaiting=false; if(call.on&&!call.live){ startEngine(); } };
 /* ----- v7.8.3 A5: mic-track death — detect + fresh re-acquisition -----
    Audit Problem 5: pehle koi onmute/onended handler nahi tha, getUserMedia
    sirf ensureAudio() mein (jo call.ac hote hi early-return karta hai) chalta
@@ -3819,6 +3930,7 @@ function onAudioChunk(e){
   }
 }
 async function startEngine(){
+  if(call._micWaiting) return; /* v8.1.2 Issue 2: call start is deferred until the mic permission lands (__bhMicGranted resumes it) */
   if(call.engine==='gemini'){
     callStatus('Connecting with your Gemini key…');
     call.key=await getLiveKey();
@@ -4403,7 +4515,11 @@ renderAll();
 (async function(){ const B=window.BadshahBridge; if(!B || !B.appVersionCode) return; let mine=0; try{ mine=B.appVersionCode(); }catch(e){}
   if(!mine) return;
   try{ const r=await fetch('/version.json',{cache:'no-store'}); if(!r.ok) return; const d=await r.json();
-    if(d.code && d.code>mine){ $('updVer').textContent=d.name||''; if(d.url) $('updLink').href=d.url; $('updBanner').classList.remove('hidden'); $('updClose').onclick=()=>$('updBanner').classList.add('hidden'); }
+    /* v8.1.2 FIX (B7): TODO guard — mirror the landing version sync
+       (index.html v812VersionSync): the banner is shown ONLY when version.json
+       "url" is a real http(s) link with no TODO placeholder. A placeholder /
+       missing / empty url must never become a broken Download link. */
+    if(d.code && d.code>mine){ const u=d.url||''; if(/^https?:\/\//.test(u)&&u.indexOf('TODO')<0){ $('updVer').textContent=d.name||''; $('updLink').href=u; $('updBanner').classList.remove('hidden'); $('updClose').onclick=()=>$('updBanner').classList.add('hidden'); } }
   }catch(e){}
 })();
 /* ---- device commands ---- */
@@ -4530,7 +4646,7 @@ function svgIcon(n){ return '<svg viewBox="0 0 24 24" fill="none" stroke="curren
 function fillIcons(root){ (root||document).querySelectorAll('[data-ic]').forEach(el=>{ el.innerHTML=svgIcon(el.getAttribute('data-ic')); }); }
 
 /* ---- view switcher ---- */
-const VIEWTAB={chat:'chat',website:'website',rooms:'rooms',galaxy:'galaxy',settings:'more',profile:'more',account:'more',keys:'more',memory:'more',about:'more',help:'more',features:'more',phase7:'more',briefing:'more',study:'more',remind:'more',voice:'more',voiceprint:'more',safety:'more',gallery:'more',guide:'more',routines:'more',phone:'more',calllogs:'more',vision:'more',summaries:'more',report:'more',create:'more',messages:'more',business:'more',health:'more',companion:'more',floating:'more',tweather:'more',terms:'more',testroom:'more',w3a:'more',proactive:'more',agents:'more'};
+const VIEWTAB={chat:'chat',website:'website',rooms:'rooms',galaxy:'galaxy',settings:'more',profile:'more',account:'more',keys:'more',memory:'more',about:'more',help:'more',features:'more',phase7:'more',briefing:'more',study:'more',remind:'more',voice:'more',voiceprint:'more',safety:'more',gallery:'more',guide:'more',routines:'more',phone:'more',calllogs:'more',vision:'more',summaries:'more',report:'more',create:'more',messages:'more',business:'more',health:'more',companion:'more',floating:'more',tweather:'more',terms:'more',testroom:'more',w3a:'more',proactive:'more',agents:'more',meeting:'more'};
 /* ================= Wave 2 Team B — Vision + Memory/Proactive (#21, #23, #26, #28, #37, #38, #44, #64, #100, #103) =================
    All calls go through w1Api (Firebase token) to the additive Worker
    routes. Every result shows its source; nothing is faked. Photos are
@@ -5056,7 +5172,7 @@ document.querySelectorAll('#tabbar button').forEach(b=>{ b.onclick=()=>{ const t
     tiles.forEach(t=>{ const ok=(cat==='all'||t.dataset.cat===cat)&&(!term||t.textContent.toLowerCase().includes(term)); t.style.display=ok?'':'none'; }); }
   chips.forEach(c=>c.onclick=()=>{ chips.forEach(x=>x.classList.toggle('on',x===c)); apply(); });
   if(q) q.addEventListener('input',apply); })();
-document.querySelectorAll('[data-drawer]').forEach(b=>{ b.onclick=()=>{ const mb=$('menuBtn'); if(mb) mb.click(); }; });
+document.querySelectorAll('[data-drawer]').forEach(b=>{ b.onclick=()=>{ if(window.openDrawer) window.openDrawer(); else { const mb=$('menuBtn'); if(mb) mb.click(); } }; }); /* v8.1.2 Issue 5: one helper */
 document.querySelectorAll('[data-morebtn]').forEach(b=>{ b.onclick=()=>{ const mb=$('btnMore'); if(mb) mb.click(); }; });
 $('moreSheet').addEventListener('click',e=>{ const b=e.target.closest('[data-more2]'); if(!b) return; $('sheetWrap').classList.add('hidden'); document.querySelectorAll('.sheet').forEach(s=>s.classList.remove('open')); showView(b.dataset.more2); });
 
@@ -6129,6 +6245,25 @@ window.bhAutoMem=function(text){
        kind:'note' row. Removed: /mera naam/, /my name is/,
        /my name's/, /call me /, /mujhe ... kehte hain/,
        /naam ... hai/. */
+    /* v8.1.2 Issue 6(c): CODING-session capture — project name, language, what
+       was built, key snippet references. NOT every keystroke, NOT full file
+       dumps. Only when the text actually describes building/fixing code. */
+    try{
+      const codeRe=/(built|created|made|wrote|fixed|finished|deployed|designed)\b[^.!?]{0,120}\b(website|landing page|app|web app|page|component|function|feature|api|screen|button|video|apk|project)\b/i;
+      const cm=t.match(codeRe);
+      const hasCode=(t.indexOf('```')>=0)||/\b(function|const |let |import |def |class |<html|css|javascript|python|react|html)\b/i.test(t);
+      if((cm||hasCode)&&t.length>=12){
+        let lang=''; if(/\bpython\b/i.test(t)) lang='Python'; else if(/\breact\b/i.test(t)) lang='React'; else if(/\bjavascript\b/i.test(t)) lang='JavaScript'; else if(/\bhtml\b/i.test(t)) lang='HTML'; else if(/\bcss\b/i.test(t)) lang='CSS';
+        let proj=''; const pm=t.match(/project\s*[:\-]?\s*([A-Za-z0-9 _-]{2,30})/i)||t.match(/\bmy\s+([A-Za-z0-9_-]{2,24})\s+(website|app|project)\b/i);
+        if(pm) proj=(pm[1]||'').trim();
+        const what=(cm?cm[0]:'Worked on code').replace(/\s+/g,' ').trim().slice(0,120);
+        const summary='Built: '+what+(lang?' ('+lang+')':'')+(proj?' — project: '+proj:'');
+        if(!(MEMS||[]).some(function(m){ return (m.text||'').toLowerCase()===summary.toLowerCase(); })){
+          await saveMemory(summary, 'kaam');
+          if(window.bhQueueCodeArtifact) window.bhQueueCodeArtifact({project:proj||null, language:lang||null, summary:summary, snippet:''});
+        }
+      }
+    }catch(e){}
     const pats=__bhFactPats;
     if(!pats.some(p=>p.test(low))) return;
     if(MEMS.some(m=>(m.text||'').toLowerCase()===low)) return;
@@ -7100,40 +7235,18 @@ window.setContentLang = function(l){ try{ localStorage.setItem('ba_clang', l); }
   sync();
 })();
 
-/* ===== v8.1.0: Earth orb slot (DESIGN §4.3) — the pinned living avatar
-   (his photo + talking video) is gone. The slot hosts <canvas
-   id="earthOrbCanvas">, rendered by the Orb team's JS into that canvas.
-   Shown only when the chat has messages and no call is open; the orb-on
-   class on #dq3ChatConv gives #msgs room under the floating orb. The
-   pin.dataset.state sync is kept so the orb team can hook call states.
-   v8.1.1 FIX-WEB (B4): ALSO hidden while the drawer, any sheet/modal, the
-   tab ••• menu, the permission tour or the BYOK key card is open, and the
-   CSS moved it below the header+chip band (top 196/200px) and under the
-   drawer/sheets (z-index 70) — so it can never cover the model chip, the
-   key card or the drawer. Earth rendering itself untouched (orb.js). */
-(function(){ var pin=document.getElementById('chatPinAv'); if(!pin) return;
-  var stage=document.getElementById('stage'), panel=document.getElementById('chatPanel'), conv=document.getElementById('dq3ChatConv');
-  function syncState(){ try{ pin.dataset.state=(stage&&stage.dataset.state)||'idle'; }catch(e){} }
-  function syncVis(){ try{ var cv=document.getElementById('callView'); var callOpen=cv&&!cv.classList.contains('hidden');
-    var sb=document.getElementById('sidebar'); var drawerOpen=sb&&sb.classList.contains('open');
-    var sw=document.getElementById('sheetWrap'); var sheetOpen=sw&&!sw.classList.contains('hidden');
-    var popOpen=!!document.querySelector('.pop');
-    var pt=document.getElementById('permTour'); var tourOpen=pt&&!pt.classList.contains('hidden');
-    var kc=document.getElementById('bhKeyCard'); var keyOpen=kc&&!kc.classList.contains('hidden')&&kc.offsetHeight>0;
-    var show=panel&&panel.classList.contains('has-msgs')&&!callOpen&&!drawerOpen&&!sheetOpen&&!popOpen&&!tourOpen&&!keyOpen;
-    pin.style.display=show?'flex':'none'; if(conv) conv.classList.toggle('orb-on', !!show); }catch(e){} }
-  window.__bhSyncOrb=syncVis;
-  if(window.MutationObserver){ if(stage) new MutationObserver(syncState).observe(stage,{attributes:true,attributeFilter:['data-state']}); if(panel) new MutationObserver(syncVis).observe(panel,{attributes:true,attributeFilter:['class']});
-    var sb2=document.getElementById('sidebar'), sw2=document.getElementById('sheetWrap'), kc2=document.getElementById('bhKeyCard'), pt2=document.getElementById('permTour');
-    [sb2,sw2,kc2,pt2].forEach(function(el){ if(el) new MutationObserver(syncVis).observe(el,{attributes:true,attributeFilter:['class']}); }); }
-  setInterval(function(){ syncState(); syncVis(); }, 1200);
-  syncState(); syncVis();
-})();
+/* v8.1.2 Issue 1(a): the chat Earth orb is gone, so its sync IIFE is replaced
+   by a no-op. __bhSyncOrb is KEPT as a function (callers guard on it, and the
+   call screen's orb host still uses the name) — it simply has nothing to show
+   on the chat screen anymore. */
+window.__bhSyncOrb=function(){};
 
 /* ===== v8.1.0: Agents Tier A (DESIGN §3.4) — v8.1.1 Tier A-revised, no in-app control ===== */
 /* 6 app agents + Business Automation run through the proven bridge Intent paths
    (execPhoneTool / bridgeDo) + the Worker / Agent Computer. The Multi-Agent System
-   tile is honestly "Coming soon — needs the Manager" (Tier C, BLOCKED).
+   tile is the v8.1.2 MEETING entry (Issue 4): pick up to 10 agents from the
+   roster and meet them — you host, they work. It is NOT the blocked autonomous
+   workforce Manager (no budget/store/poll/background orchestration).
    v8.1.1 removal note: typing/tapping/reading/scrolling inside another app, auto-send,
    auto-post and auto-like/follow were REMOVED from the catalogue (they needed the
    removed in-app control service). These actions now open the app for you instead —
@@ -7182,7 +7295,7 @@ const AG_AGENTS=[
    {id:'biz_open', label:'Open WhatsApp for business', sub:'Intent — opens WhatsApp', tag:'intent', needs:[]},
    {id:'biz_followup', label:'Follow up a customer', sub:'Intent — opens the chat, message typed — you press Send', tag:'intent', needs:[{k:'target',label:'Customer name',ph:'E.g. Ahmed'},{k:'message',label:'Message',ph:'E.g. Your order is ready.'}]}
   ]},
- {id:'multi', name:'Multi-Agent System', spec:'Manager', desc:'One manager running many agents together — needs the Manager (Tier C).', icon:'assets/agents/multi-agent.png', status:'soon',
+ {id:'multi', name:'Multi-Agent System', spec:'Meeting', desc:'Pick your agents (up to 10) and meet them — you host, they work.', icon:'assets/agents/multi-agent.png', status:'ready',
   tools:[]}
 ];
 function agGet(id){ return AG_AGENTS.find(a=>a.id===id); }
@@ -7218,8 +7331,12 @@ function agRender(){
         h+='</div>';
       });
       h+='</div>';
+    } else if(a.id==='multi'){
+      /* v8.1.2 Issue 4: the meeting entry — opens the agent SELECTION sheet
+         first (roster, up to 10), then the room. Never a "coming soon" line. */
+      h+='<div class="ag-foot"><button class="btn btn-p" type="button" data-meetjoin="1"'+(off?' disabled':'')+'>Join meeting</button></div>';
     } else {
-      h+='<div class="ag-desc">Coming soon — needs the Manager. Not a working button.</div>';
+      h+='<div class="ag-desc">Coming soon — not a working button.</div>';
     }
     if(a.status!=='soon') h+='<div class="ag-foot"><button class="btn '+(off?'btn-p':'btn-g')+'" type="button" data-agtoggle="'+a.id+'">'+(off?'Enable':'Disable')+'</button></div>';
     card.innerHTML=h;
@@ -7227,6 +7344,7 @@ function agRender(){
   });
   grid.querySelectorAll('[data-ag]').forEach(function(b){ b.onclick=function(){ agRun(b.dataset.ag, b.dataset.tool, {}); }; });
   grid.querySelectorAll('[data-agtoggle]').forEach(function(b){ b.onclick=function(){ agToggle(b.dataset.agtoggle); }; });
+  grid.querySelectorAll('[data-meetjoin]').forEach(function(b){ b.onclick=function(){ if(window.__bhOpenMeetingRoom) window.__bhOpenMeetingRoom(); }; }); /* v8.1.2 Issue 4: Join meeting → selection sheet */
 }
 /* v8.1.1: no in-app control helper exists any more — agent tools that used to
    tap/type inside another app now open the app instead (see agExec cases). */
@@ -7306,9 +7424,13 @@ function agRoute(cmd){
     say('I cannot do that — agents never do payments, bulk messages, uploads, fake accounts, auto-dial, SMS auto-send, login automation or hacking.');
     agLog('—','—',c,'Refused','Boundary'); return;
   }
-  if(/manager|jarvis|developer|multi.?agent/i.test(c)){
-    say('The Multi-Agent System needs the Manager (Tier C) — it is not built yet. The 6 app agents above are ready now.');
-    agLog('—','—',c,'Refused','Needs the Manager'); return;
+  if(/multi.?agent|team meeting|start (a )?meeting/i.test(c)||(/\bmanager\b/i.test(c)&&!/file|task/i.test(c))){
+    /* v8.1.2 Issue 4: the meeting is built now — open the agent SELECTION
+       sheet. ("Manager" here is the meeting participant, not the blocked
+       autonomous workforce Manager.) */
+    if(window.__bhOpenMeetingRoom) window.__bhOpenMeetingRoom();
+    else if(window.bhToast) bhToast('Open the Multi-Agent tile to join a meeting.');
+    agLog('—','—',c,'Opened','Team meeting'); return;
   }
   var lc=c.toLowerCase();
   var mToMsg=c.match(/(?:whatsapp|wa)\s+(?:to\s+)?([^:,\n]+)[:,\s]+(.+)/i);
@@ -10337,7 +10459,7 @@ async function w3bReconcileSent(draftId){
 
 /* ---- setting switches init (sab definitions ke baad) ---- */
 initSwitch('swMemOn','memOn',true,memoryToggle);
-initSwitch('swMemAsk','memAsk',false,null);
+initSwitch('swMemAsk','memAsk',false,null); /* v8.1.2 Issue 6(a): default OFF = auto-save on. setFlag() keeps any value the user EXPLICITLY set before — the default applies only where no explicit value exists. Toggle stays; memOn master switch unchanged. */
 initSwitch('swTranscript','transcript',true,null);
 initSwitch('swAvatar','avatar',true,avatarToggle);
 initSwitch('swRM','rm',false,rmToggle);

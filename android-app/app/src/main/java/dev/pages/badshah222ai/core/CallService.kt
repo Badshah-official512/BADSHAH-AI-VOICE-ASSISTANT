@@ -92,10 +92,22 @@ class CallService : Service() {
             .setContentIntent(openIntent)
             .setOngoing(true)
             .build()
-        if (Build.VERSION.SDK_INT >= 34) {
-            startForeground(44, notif, ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE)
-        } else {
-            startForeground(44, notif)
+        // v8.1.2 Issue 2 V1: on Android 14+ a microphone-type foreground
+        // service REQUIRES RECORD_AUDIO at this exact moment — without it
+        // startForeground() throws SecurityException INSIDE the service and
+        // kills the whole process (the v8.1.1 call crash). A missing
+        // permission must NEVER crash the process: fall back to a typeless
+        // foreground service, and if even that fails, stop cleanly.
+        // onStartCommand must NEVER throw.
+        try {
+            if (Build.VERSION.SDK_INT >= 34) {
+                startForeground(44, notif, ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE)
+            } else {
+                startForeground(44, notif)
+            }
+        } catch (e: Exception) {
+            try { startForeground(44, notif) }
+            catch (e2: Exception) { stopSelf(); return START_NOT_STICKY }
         }
         // v7.8.3 A4: call session is live — hold the CPU awake for it.
         // Idempotent, so START_STICKY restarts re-entering here are safe.

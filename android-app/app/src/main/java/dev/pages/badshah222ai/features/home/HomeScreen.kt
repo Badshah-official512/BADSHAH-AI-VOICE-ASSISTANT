@@ -1,27 +1,54 @@
 package dev.pages.badshah222ai.features.home
 
-// Fix-2 (2026-12-03, N2): the dead v8.0 HomeScreen composable + its helpers
-// (HeroPortrait, QuickCard, Banner, stateLabel) were deleted from this file —
-// zero callers; AppNav A1 uses ChatScreenV9. The LIVE HomeViewModel stays
-// here (ChatScreenV9 + ChatScreen use it), as does ActionDialogs. The v8.0
-// girl-face switch is gone with them (APK-DESIGN §5).
-
+import android.Manifest
 import android.app.Application
+import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import dev.pages.badshah222ai.BadshahApp
-import dev.pages.badshah222ai.data.local.OutboxStore
-import dev.pages.badshah222ai.data.local.QueuedStatus
+import dev.pages.badshah222ai.R
 import dev.pages.badshah222ai.data.phone.PhoneResult
 import dev.pages.badshah222ai.data.ai.*
 import dev.pages.badshah222ai.domain.*
-import dev.pages.badshah222ai.features.settings.V9Prefs
+import dev.pages.badshah222ai.features.auth.SessionViewModel
 import dev.pages.badshah222ai.ui.character.CharState
+import dev.pages.badshah222ai.ui.orb.VoiceOrb
+import dev.pages.badshah222ai.ui.theme.*
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 
@@ -40,8 +67,8 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
     val working = MutableStateFlow(false)
     val emotion = MutableStateFlow(Emotions.fromId("warm"))
     val lowPower get() = c.store.lowPower
-    // Fix-2 (2026-12-03, N2): the v8.0 girl-face switch lived here and is
-    // deleted with the dead HomeScreen/VoiceScreen composables (APK-DESIGN §5).
+    /** The girl assistant (AISHA) is the face when the user picked the girl avatar, or the Girlfriend personality. */
+    val girlMode: Boolean get() = c.store.avatarChoice == "girl" || c.store.personalityId == "girlfriend"
     val assistantName: String get() = c.store.assistantName
     val avatarChoice: String get() = c.store.avatarChoice
     val listening = c.speech.listening; val micLevel = c.speech.level; val speaking = c.tts.speaking
@@ -62,32 +89,19 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
     private var convoId: String? = null
     private var lastAction: PhoneAction? = null
 
-    // ---- A22 outbox (Feature Gaps pass, 2026-12-03) ----
-    // Messages sent while Offline mode is ON are persisted in OutboxStore
-    // (on-device JSON, never invented) and replayed through the normal
-    // send path when the app is back online. Phone actions (calls, SMS,
-    // …) are never queued — only plain chat text is.
-    private val outboxStore = OutboxStore(getApplication())
-    private val v9prefs = V9Prefs(getApplication())
-    val outbox = MutableStateFlow(outboxStore.list())
-    fun refreshOutbox() { outbox.value = outboxStore.list() }
-    fun deleteQueued(id: String) { outboxStore.remove(id); refreshOutbox() }
-
     val charState: StateFlow<CharState> = combine(listening, speaking, busy, working, error) { l, s, b, w, e ->
         when { e != null -> CharState.Error; l -> CharState.Listening; b -> CharState.Thinking; w -> CharState.Working; s -> CharState.Speaking; else -> CharState.Idle }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), CharState.Idle)
 
     init {
-        // Owner's order: FT Fusion is the pre-connected default brain — no Test & Save step.
-        // One-time switch; his Gemini/Groq keys stay saved for whoever wants them.
+        // v8.1.2 P9: the FT Fusion pre-connected default brain is REMOVED —
+        // chat goes through the web app (/api/chat, Issue 7). Never set
+        // Provider.FUSION as the default again; just mark the old
+        // one-time switch done so it cannot re-apply on older installs.
         if (!c.store.fusionDefaultApplied) {
-            if (c.store.model(Provider.FUSION) == null) c.store.setModel(Provider.FUSION, "fusion-flex")
-            c.store.provider = Provider.FUSION
             c.store.fusionDefaultApplied = true
         }
         if (uid.isNotEmpty()) messages.value = c.chats.load(uid)
-        // Outbox: replay anything queued while offline (no-op when Offline mode is still on).
-        viewModelScope.launch { flushOutbox() }
         c.live.onTurn = { u, a ->
             if (c.store.emotionId == null && u.isNotEmpty()) emotion.value = Emotions.detect(u)
             if (u.isNotEmpty()) add(ChatMessage("user", u))
@@ -115,107 +129,30 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
     fun send(text: String) {
         val t = text.trim(); if (t.isEmpty() || busy.value) return
         error.value = null
-        val action = CommandParser.parse(t)
-        // Offline mode ON + plain chat (no phone action): queue it for
-        // real in the outbox instead of pretending it was sent. The
-        // message is NOT added to the visible chat until it actually sends.
-        if (action == null && v9prefs.offlineMode) {
-            outboxStore.enqueue(t)
-            refreshOutbox()
-            status.value = "Offline mode is on — your message is saved in the outbox (Settings → Storage & Offline) and will send when you are back online."
-            return
-        }
         add(ChatMessage("user", t))
+        val action = CommandParser.parse(t)
         if (action != null) { handleAction(action); return }
-        // QA-FIX F8: the outbox used to flush only at startup + the manual
-        // A22 tap, so queued messages sat unsent after coming back online
-        // until either happened. A live send while online now replays the
-        // outbox FIRST (oldest first, stop-on-first-failure, FAILED marked
-        // — the same semantics as flushOutbox), then sends this message.
-        // One coroutine, sequential: no race with the flush's busy check.
-        // (Visible-chat order note: this message is added above before the
-        // flushed older ones, as in today's manual-flush path.)
-        // sendOnce throws so the flush can mark failures — a live send
-        // swallows it here (the error is already shown via error/status).
         viewModelScope.launch {
-            flushOutboxNow()
-            runCatching { sendOnce(t) }
-        }
-    }
-
-    /**
-     * Replay the outbox, oldest first, through the normal send path (same
-     * AI reply, same cloud sync). Each item enters the visible chat only
-     * when it is actually sent, and is removed from the store on success.
-     * On the first failure the item is marked FAILED and the flush stops
-     * — the rest stay queued for the next attempt. No-op while Offline
-     * mode is ON. [onDone] runs on completion (A22 refreshes its list).
-     */
-    fun flushOutbox(onDone: () -> Unit = {}) {
-        viewModelScope.launch { flushOutboxNow(); onDone() }
-    }
-
-    /**
-     * Suspending core of [flushOutbox] (QA-FIX F8): the same replay, split
-     * out so [send] can run it sequentially before a live send instead of
-     * racing it in a second coroutine. Failure semantics UNCHANGED: no-op
-     * while Offline mode is ON; on the first failure the item is marked
-     * FAILED and the flush stops — the rest stay queued for the next
-     * attempt.
-     */
-    private suspend fun flushOutboxNow() {
-        if (v9prefs.offlineMode) return
-        val pending = outboxStore.list().filter { it.status == QueuedStatus.QUEUED || it.status == QueuedStatus.FAILED }
-        for (item in pending) {
-            if (busy.value) break // a live send is running; the next send() flushes again
-            outboxStore.updateStatus(item.id, QueuedStatus.SENDING)
-            refreshOutbox()
+            busy.value = true; status.value = "Thinking..."
             try {
-                add(ChatMessage("user", item.text))
-                sendOnce(item.text)
-                outboxStore.remove(item.id)
-            } catch (e: Exception) {
-                outboxStore.updateStatus(item.id, QueuedStatus.FAILED, (e.message ?: "Send failed").take(120))
-                break
-            }
-            refreshOutbox()
+                if (isImageRequest(t)) { generateImage(t); return@launch }
+                val emo = c.store.emotionId?.let { Emotions.fromId(it) } ?: Emotions.detect(t)
+                emotion.value = emo
+                val reply = c.ai.chat(messages.value, emo.style)
+                add(ChatMessage("assistant", reply.text)); status.value = "Speaking..."
+                syncToCloud(t, reply)
+                busy.value = false
+                speak(reply.text)
+            } catch (e: AiException) { error.value = e.userMessage; status.value = e.userMessage }
+            catch (e: Exception) { error.value = "Something went wrong. Please try again."; status.value = error.value!! }
+            finally { busy.value = false }
         }
-        refreshOutbox()
     }
 
-    /** One chat turn against the AI (user message already added by the caller). Suspends; throws on failure. */
-    private suspend fun sendOnce(t: String) {
-        busy.value = true; status.value = "Thinking..."
-        try {
-            if (isImageRequest(t)) { generateImage(t); return }
-            val emo = c.store.emotionId?.let { Emotions.fromId(it) } ?: Emotions.detect(t)
-            emotion.value = emo
-            val reply = c.ai.chat(messages.value, emo.style)
-            add(ChatMessage("assistant", reply.text)); status.value = "Speaking..."
-            syncToCloud(t, reply)
-            busy.value = false
-            speak(reply.text)
-        } catch (e: AiException) { error.value = e.userMessage; status.value = e.userMessage; throw e }
-        catch (e: Exception) { error.value = "Something went wrong. Please try again."; status.value = error.value!!; throw e }
-        finally { busy.value = false }
-    }
-
-    // Fix pass (2026-12-03): v9.0 has NO in-app browser and no v9 browser
-    // screen — the dead BrowserScreen.kt (real WebView) was deleted with
-    // the other dead v8.0 files, and its pendingBrowser state went with
-    // it. A "browser kholo" request is answered honestly below instead of
-    // pretending a browser opened.
+    /** Set when the user asks for the assistant's own browser; AppNav navigates, BrowserScreen consumes it. */
+    val pendingBrowser = MutableStateFlow<String?>(null)
     /** Set when the user asks to share their screen; AppNav navigates to the Screen Share screen. */
     val pendingScreen = MutableStateFlow(false)
-
-    /**
-     * v9.0.1 Automation System (§10.8): the v8 `pendingBrowser` state,
-     * restored in the new shape. Set when the user asks for the Browser
-     * (blank query); AppNav navigates to the Browser screen and clears
-     * it. A non-empty query goes straight to Chrome via runAutomation
-     * instead — it never sets this state.
-     */
-    val pendingBrowserQuery = MutableStateFlow<String?>(null)
 
     private fun handleAction(a: PhoneAction) {
         if (a is PhoneAction.OpenScreen) {
@@ -224,70 +161,15 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
             return
         }
         if (a is PhoneAction.OpenBrowser) {
-            // v9.0.1 (§10.8): the Browser tool exists again — blank query
-            // opens the Browser screen; a query goes straight to the
-            // user's Chrome through the AutomationEngine (§10.5).
-            if (a.query.isBlank()) {
-                pendingBrowserQuery.value = ""
-                reply("Browser khol raha hoon, Boss.")
-            } else {
-                val q = a.query.trim()
-                val isDomain = !q.contains(" ") && q.contains(".")
-                runAutomation(
-                    PhoneAction.Automate(
-                        "chrome",
-                        if (isDomain) "open_site" else "search_web",
-                        query = q,
-                    ),
-                )
-            }
+            pendingBrowser.value = a.query
+            reply(if (a.query.isBlank()) "Apna browser khol raha hoon, Boss." else "Browser mein '${a.query}' khol raha hoon, Boss.")
             return
         }
         if (a.needsConfirmation) { pending.value = a; status.value = "Please confirm."; return }
         runAction(a)
     }
-    fun confirm() {
-        val a = pending.value ?: return
-        pending.value = null
-        // v9.0.1 (§8.2): Automate runs through the AutomationEngine on
-        // Dispatchers.IO — never through PhoneExecutor (it has no
-        // Automate branch). The chat dialog is the readable first yes;
-        // the Confirm sheet over the target app is the binding one.
-        if (a is PhoneAction.Automate) runAutomation(a) else runAction(a)
-    }
+    fun confirm() { val a = pending.value ?: return; pending.value = null; runAction(a) }
     fun cancelPending() { pending.value = null; reply("Cancelled. Nothing was sent.") }
-
-    /**
-     * v9.0.1 Automation System (§8.2): run ONE automation through the
-     * engine on Dispatchers.IO (the gate blocks — never Main). `working`
-     * stays on for the WHOLE run (not the fixed 900 ms `runAction`
-     * delay), then the plain-language result is replied.
-     */
-    fun runAutomation(a: PhoneAction.Automate) {
-        lastAction = a
-        working.value = true
-        status.value = "Working on it in ${a.app.ifBlank { "the app" }}..."
-        viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
-            val result = dev.pages.badshah222ai.core.AutomationEngine(
-                getApplication(),
-                null,
-                c.phone,
-            ).run(
-                dev.pages.badshah222ai.core.AutomationRequest(
-                    appId = a.app,
-                    actionId = a.action,
-                    contact = a.contact,
-                    message = a.message,
-                    text = a.text,
-                    query = a.query,
-                    skillName = a.skillName,
-                    source = "chat",
-                ),
-            )
-            working.value = false
-            reply(result.message)
-        }
-    }
 
     private fun runAction(a: PhoneAction) {
         lastAction = a; working.value = true
@@ -299,10 +181,7 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
         }
         viewModelScope.launch { kotlinx.coroutines.delay(900); working.value = false }
     }
-    fun retryLastAction() {
-        val a = lastAction ?: return
-        if (a is PhoneAction.Automate) runAutomation(a) else runAction(a)
-    }
+    fun retryLastAction() { lastAction?.let { runAction(it) } }
     fun contactPicked(name: String) = reply("Selected contact: $name. Say \"call $name\" or \"send WhatsApp to $name saying ...\".")
 
     private fun reply(text: String) { add(ChatMessage("assistant", text)); status.value = text; viewModelScope.launch { speak(text) } }
@@ -346,13 +225,13 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
         if (chosen == "huggingface") {
             if (tryHuggingFace(prompt)) return
             // HF failed (or no token yet) — fall through to the FT chain, then free.
-            try { deliverImage(FtFusion.image("fusion-uni", prompt)); return } catch (e: AiException) { /* next */ }
-            try { deliverImage(FtFusion.image("fusion-astra", prompt)); return } catch (e: AiException) { /* next */ }
+            try { deliverImage(FtFusion.image("fusion-uni", prompt, c.store.apiKey(Provider.FUSION).orEmpty())); return } catch (e: AiException) { /* next */ }
+            try { deliverImage(FtFusion.image("fusion-astra", prompt, c.store.apiKey(Provider.FUSION).orEmpty())); return } catch (e: AiException) { /* next */ }
             deliverImage(Pollinations.imageUrl(prompt)); return
         }
         val second = if (chosen == "fusion-uni") "fusion-astra" else "fusion-uni"
-        try { deliverImage(FtFusion.image(chosen, prompt)); return } catch (e: AiException) { /* try the other FT model */ }
-        try { deliverImage(FtFusion.image(second, prompt)); return } catch (e: AiException) { /* next step */ }
+        try { deliverImage(FtFusion.image(chosen, prompt, c.store.apiKey(Provider.FUSION).orEmpty())); return } catch (e: AiException) { /* try the other FT model */ }
+        try { deliverImage(FtFusion.image(second, prompt, c.store.apiKey(Provider.FUSION).orEmpty())); return } catch (e: AiException) { /* next step */ }
         if (tryHuggingFace(prompt)) return
         // Everything else failed → the free Pollinations image always answers.
         deliverImage(Pollinations.imageUrl(prompt))
@@ -407,6 +286,16 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
     override fun onCleared() { c.speech.stop() }
 }
 
+/** Short human label for the assistant's current state, LIA-style. */
+fun stateLabel(state: CharState, status: String, partial: String): String = when {
+    partial.isNotEmpty() -> partial
+    state == CharState.Listening -> "I'm listening…"
+    state == CharState.Speaking -> "Speaking…"
+    state == CharState.Thinking -> "Thinking…"
+    state == CharState.Working -> "Working…"
+    else -> status
+}
+
 /**
  * Everything a phone action can pop up: the confirmation dialog for calls/messages,
  * the contacts-permission request and the contact picker. Include this once in any
@@ -428,10 +317,104 @@ fun ActionDialogs(vm: HomeViewModel) {
             text = { Text(when (a) { is PhoneAction.Call -> "Open the dialer for ${a.target}? You still press the call button."
                 is PhoneAction.Sms -> "Prepare this SMS to ${a.target}?\n\n\"${a.message}\"\n\nYou press send yourself."
                 is PhoneAction.WhatsAppMessage -> "Prepare this WhatsApp message to ${a.target}?\n\n\"${a.message}\"\n\nYou press send yourself."
-                // v9.0.1 (§8.2): the chat dialog is the readable first
-                // yes; the Confirm sheet over the target app is binding.
-                is PhoneAction.Automate -> "BADSHAH AI will do this itself in ${a.app.ifBlank { "the app" }} — ${a.action}${if (a.contact.isNotBlank()) " for ${a.contact}" else ""}${if (a.message.isNotBlank()) ": \"${a.message.take(200)}\"" else if (a.text.isNotBlank()) ": \"${a.text.take(200)}\"" else if (a.query.isNotBlank()) ": \"${a.query.take(200)}\"" else ""}.\n\nAfter you say yes here, a Confirm sheet appears over ${a.app.ifBlank { "the app" }} and nothing happens until you tap Confirm there."
                 else -> "Continue?" }) },
             confirmButton = { TextButton(vm::confirm) { Text("Yes, continue") } }, dismissButton = { TextButton(vm::cancelPending) { Text("Cancel") } })
     }
+}
+
+@Composable
+fun HomeScreen(session: SessionViewModel, vm: HomeViewModel, onNav: (String) -> Unit) {
+    val state by vm.charState.collectAsState(); val level by vm.micLevel.collectAsState()
+    val status by vm.status.collectAsState(); val partial by vm.partial.collectAsState()
+    val emotion by vm.emotion.collectAsState()
+    val maintenance by session.maintenance.collectAsState(); val announcements by session.announcements.collectAsState(); val cloud by session.cloudReady.collectAsState()
+    var text by remember { mutableStateOf("") }
+
+    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Ink, Panel, Ink)))) {
+        AmbientLights(Modifier.fillMaxSize())
+        Column(Modifier.fillMaxSize().statusBarsPadding().verticalScroll(rememberScrollState())) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            IconButton({ onNav("about") }) { Icon(Icons.Default.Menu, "About") }
+            Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                Text("BADSHAH AI", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
+                Text("YOUR AI ASSISTANT", style = MaterialTheme.typography.labelSmall, color = Mute, letterSpacing = 3.sp)
+            }
+            IconButton({ onNav("settings") }) { Icon(Icons.Default.Settings, "Settings") }
+        }
+        maintenance?.let { Banner(it, Bad) }
+        announcements.firstOrNull()?.let { Banner("${it.first}: ${it.second}", Blue) }
+
+        HeroPortrait(vm.girlMode, vm.avatarChoice, vm.assistantName, emotion.composeColor, vm.lowPower)
+
+        Text(stateLabel(state, status, partial), Modifier.fillMaxWidth().padding(horizontal = 24.dp), textAlign = TextAlign.Center, style = MaterialTheme.typography.bodyMedium, color = if (state == CharState.Error) Bad else Mute, maxLines = 2)
+
+        Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.Center) {
+            Row(
+                Modifier.clip(RoundedCornerShape(50)).background(Panel.copy(alpha = 0.85f)).border(1.dp, emotion.composeColor.copy(alpha = 0.55f), RoundedCornerShape(50)).padding(horizontal = 10.dp, vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Box(Modifier.size(8.dp).clip(CircleShape).background(emotion.composeColor))
+                Text("Emotion · ${emotion.label}", style = MaterialTheme.typography.labelMedium, color = emotion.composeColor)
+            }
+        }
+
+        Box(Modifier.fillMaxWidth().padding(vertical = 6.dp), contentAlignment = Alignment.Center) {
+            VoiceOrb(state, level, vm.lowPower, Modifier.size(118.dp).clip(CircleShape).clickable { onNav("voice") })
+        }
+        Text("Tap to Talk", Modifier.fillMaxWidth().padding(bottom = 2.dp), textAlign = TextAlign.Center, color = VioletSoft, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+
+        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedTextField(text, { text = it }, Modifier.weight(1f), placeholder = { Text("Ask me anything…") }, maxLines = 3, shape = RoundedCornerShape(28.dp))
+            FilledIconButton({ if (text.isNotBlank()) { vm.send(text); text = ""; onNav("chat") } }, colors = IconButtonDefaults.filledIconButtonColors(containerColor = Violet, contentColor = Color.White)) {
+                Icon(Icons.Default.Send, "Send")
+            }
+        }
+
+        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            QuickCard(Modifier.weight(1f), Icons.Default.Chat, "Chat", "Get instant answers") { onNav("chat") }
+            QuickCard(Modifier.weight(1f), Icons.Default.Call, "Voice Call", "Talk to BADSHAH") { onNav("voice") }
+            QuickCard(Modifier.weight(1f), Icons.Default.Bolt, "Quick Actions", "Phone control") { onNav("quick") }
+        }
+        Spacer(Modifier.height(12.dp))
+        }
+    }
+    ActionDialogs(vm)
+}
+
+@Composable
+private fun HeroPortrait(girl: Boolean, avatarChoice: String, assistantName: String, accent: Color, lowPower: Boolean) {
+    val transition = rememberInfiniteTransition(label = "hero")
+    val floatY by transition.animateFloat(-6f, 6f, infiniteRepeatable(tween(2600, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "float")
+    val rgb = rememberRgbColor()
+    var burst by remember { mutableStateOf(0) }
+    val heroRes = when {
+        girl -> R.drawable.girl_assistant
+        avatarChoice == "logo" -> R.drawable.ic_launcher_fg
+        else -> R.drawable.badshah_cutout
+    }
+    Box(Modifier.fillMaxWidth().height(248.dp), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(240.dp).clip(CircleShape).background(Brush.radialGradient(listOf(rgb.copy(alpha = 0.35f), Color.Transparent))))
+        Box(Modifier.size(230.dp).border(1.5.dp, rgb.copy(alpha = 0.65f), CircleShape))
+        Box(Modifier.size(254.dp).border(1.dp, accent.copy(alpha = 0.45f), CircleShape))
+        Image(painterResource(heroRes), assistantName, Modifier.size(214.dp).offset(y = if (lowPower) 0.dp else floatY.dp).clip(CircleShape).clickable { burst++ }, contentScale = ContentScale.Crop)
+        TapLightBurst(burst, rgb, Modifier.size(254.dp))
+        Text(if (girl) "Hi, I'm\nRANI" else "Hi, I'm\n$assistantName", Modifier.align(Alignment.CenterStart).padding(start = 10.dp), color = VioletSoft, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+        Text("Always\nhere for you", Modifier.align(Alignment.CenterEnd).padding(end = 10.dp), color = VioletSoft, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, textAlign = TextAlign.End)
+    }
+}
+
+@Composable
+private fun QuickCard(modifier: Modifier, icon: androidx.compose.ui.graphics.vector.ImageVector, title: String, sub: String, onClick: () -> Unit) {
+    Card(modifier.clickable { onClick() }, colors = CardDefaults.cardColors(containerColor = Panel.copy(alpha = 0.88f)), shape = RoundedCornerShape(18.dp), border = BorderStroke(1.dp, Violet.copy(alpha = 0.28f))) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Icon(icon, title, tint = VioletSoft)
+            Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+            Text(sub, style = MaterialTheme.typography.bodySmall, color = Mute)
+        }
+    }
+}
+
+@Composable
+fun Banner(text: String, color: Color) {
+    Text(text, Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 2.dp).background(color.copy(alpha = 0.18f), RoundedCornerShape(10.dp)).padding(8.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onBackground)
 }

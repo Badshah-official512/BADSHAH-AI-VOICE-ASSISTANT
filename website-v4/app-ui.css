@@ -265,7 +265,7 @@ main{flex:1;display:flex;flex-direction:column;min-height:0}
 
 /* ---------- sidebar ---------- */
 #sidebar{
-  position:fixed;top:0;left:0;bottom:0;width:300px;max-width:86vw;z-index:90;background:var(--bg2);
+  position:fixed;top:0;left:0;bottom:0;width:min(320px,84vw);max-width:84vw; /* v8.1.2 Issue 5: width locked min(320px, 84vw) so a tappable dimmed strip always shows */z-index:90;background:var(--bg2);
   border-right:1px solid var(--line);transform:translateX(-105%);transition:transform .28s ease;
   display:flex;flex-direction:column;padding:calc(16px + env(safe-area-inset-top)) 14px 16px;overflow-y:auto;
 } /* safe-area top (2026-11-30): drawer is fixed at the viewport top — .brand header must clear the status bar/cutout */
@@ -273,6 +273,8 @@ main{flex:1;display:flex;flex-direction:column;min-height:0}
 .scrim{position:fixed;inset:0;background:rgba(0,0,0,.32);z-index:80;opacity:0;pointer-events:none;transition:.25s}
 .scrim.on{opacity:1;pointer-events:auto}
 .brand{display:flex;gap:11px;align-items:center;padding:2px 2px 14px}
+.drawer-x{width:44px;height:44px;flex:none;border-radius:50%;border:1px solid var(--line);background:#FFFFFF;color:#0A1128;font-size:18px;display:flex;align-items:center;justify-content:center;cursor:pointer} /* v8.1.2 Issue 5: visible close button, top-right of the drawer header */
+.drawer-x:active{background:var(--panel2)}
 .brand img{width:44px;height:44px;border-radius:13px;object-fit:cover;border:1px solid var(--line)}
 .brand b{font-family:"Baloo 2";font-size:17px;color:var(--ink);display:block;line-height:1.15}
 .brand small{color:var(--mut);font-size:12px}
@@ -372,12 +374,12 @@ main{flex:1;display:flex;flex-direction:column;min-height:0}
 #chatPanel:not(.has-msgs) #msgs{display:none}
 #msgs{flex:1;overflow-y:auto;padding:8px 2px 4px;min-height:0}
 .msg-wrap{max-width:760px;margin:0 auto;width:100%}
-.msg{display:flex;gap:10px;margin:14px 0;align-items:flex-start}
+.msg{display:flex;gap:10px;margin:10px 0;align-items:flex-start;flex-wrap:wrap} /* v8.1.2 Issue 1(c): margin 14→10px; wrap so .msg-prov / user .acts sit UNDER the bubble */
 .msg.user{flex-direction:row-reverse}
 .msg .av{width:32px;height:32px;border-radius:50%;object-fit:cover;flex:none;border:1px solid var(--line)}
 .msg .body{max-width:82%;font-size:var(--fs,15.5px);line-height:1.45;color:var(--txt)} /* v8.1.1 FIX-WEB (m1): was 1.55 — Design §12.1 says 1.45 */
 /* v8.1.1: maroon bubbles DELETED (Design §5.1) — the ONE bubble rule lives in the white/blue block below. */
-.msg .txt{white-space:pre-wrap;word-break:break-word}
+.msg .txt{white-space:pre-wrap;word-break:break-word;unicode-bidi:plaintext;text-align:start} /* v8.1.2 Issue 1(c): RTL fix — each paragraph takes its direction from its own first strong character */
 .msg .txt p{margin:5px 0}
 .msg .txt h1,.msg .txt h2,.msg .txt h3{font-size:17px;margin:9px 0 4px;color:var(--ink)}
 .msg .txt ul,.msg .txt ol{margin:5px 0 5px 20px}
@@ -393,8 +395,8 @@ main{flex:1;display:flex;flex-direction:column;min-height:0}
 .codehead button svg{width:14px;height:14px}
 .codebox pre{overflow-x:auto;padding:12px 14px}
 .codebox code{color:#F0EFE9;font-size:13px;font-family:Consolas,monospace;background:none;border:0;padding:0}
-.acts{display:flex;gap:6px;margin-top:6px;padding:2px 0}
-.msg.ai .acts{gap:6px;flex-wrap:wrap} /* WS1: 6px gaps — the 5-circle row wraps to a 2nd line at 360px rather than shrinking (44px floor) */
+.acts{display:flex;gap:4px;margin-top:8px;padding:2px 0} /* v8.1.2 Issue 1(c): gap 6→4px, margin 6→8px — six 44px buttons fit one row at 390px */
+.msg.ai .acts{gap:2px;flex-wrap:wrap;margin-top:2px;padding:0} /* v8.1.2 FIX (B2): gap 4→2px + margin 8→2px + padding 2px→0 — with the narrower AI bubble padding (below), 6×44 + 5×2 = 274px now fits the ~285px bubble content at 390px on ONE row; at 360px it still wraps (WS1 intent, 44px floor never shrinks) */
 /* FIX D-05 (2026-11-30): an image message carries 6 action buttons (6x44 + 5x6 gap =
    294px) but the bubble content is only ~270px at 390px, so Share dropped alone to
    line 2. Image bubbles only: use the full width beside the avatar (max-width
@@ -899,25 +901,10 @@ img[data-avimg], #whoImg, .dp-head img, .stage.bust img, .floatbub img{animation
 #v-chat{position:relative}
 @keyframes cavSway{0%,100%{transform:rotate(-1.6deg)}50%{transform:rotate(1.6deg)}}
 #chatAvWrap{animation:cavSway 7.5s ease-in-out infinite}
-/* v8.1.0 — Earth orb slot (DESIGN §4.3): the pinned avatar (his photo +
-   talking video) is gone. The slot hosts <canvas id="earthOrbCanvas">,
-   rendered by the Orb team's JS. Shown when the chat has messages; hidden
-   in the empty state and during a call (see the orb-slot IIFE in app.html).
-   The canvas itself is 120px (96px on phones); Team C renders into it. */
-#chatPinAv{position:fixed;top:calc(200px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:70;display:none;flex-direction:column;align-items:center;pointer-events:none}
-/* v8.1.1 FIX-WEB (B4): was top 176px / z-index 200 — sat on the model chip (y149–182),
-   the key card and the open drawer. Now below the header+chip band (chip bottom ~182px)
-   and UNDER the drawer (z 90), scrim (80) and sheets (120), so even before the JS
-   hide kicks in the drawer/sheets cover it. JS also hides it while the drawer, any
-   sheet/modal, the tab menu, the permission tour or the BYOK key card is open. */
-#chatPinAv .earth-orb-canvas{width:120px;height:120px;display:block}
-#chatPinAv .pinName{margin-top:5px;background:var(--wb-surface);color:var(--wb-ink);font-size:10.5px;font-weight:800;letter-spacing:1.4px;padding:3px 11px;border-radius:99px;box-shadow:0 4px 12px rgba(16,24,40,.12)}
-@media(max-width:480px){
-  #chatPinAv{top:calc(196px + env(safe-area-inset-top))} /* v8.1.1 FIX-WEB (B4): was 140px — sat on the chip + key card; 196px clears the chip band (bottom ~182px) and the orb bottom (~314px) stays above the first message (msgs padding-top 200px) */
-  #chatPinAv .earth-orb-canvas{width:96px;height:96px}
-}
-#dq3ChatConv.orb-on #msgs{padding-top:250px}
-@media(max-width:480px){ #dq3ChatConv.orb-on #msgs{padding-top:200px} }
+/* v8.1.2 Issue 1(a): the Earth-orb chat pin is DELETED with the chat orb.
+   The Earth orb now lives ONLY on the call screen (orb.js + the point-cloud
+   file stay for that). This block's old canvas description no longer applies. */
+/* v8.1.2 Issue 1(a): the Earth-orb pin CSS block + the 200px orb clearance on #msgs are DELETED with the chat orb. (orb.js + the point-cloud file stay for the call screen.) */
 .callHero{height:264px}
 .callHeroRing{width:246px;height:246px}
 #callAvatar{width:218px;height:218px;max-width:72vw;border-radius:50%;object-fit:cover;object-position:center 20%;-webkit-mask-image:none;mask-image:none;border:3px solid var(--red);box-shadow:0 0 0 4px rgba(243,18,46,.35),0 0 34px rgba(243,18,46,.55),0 18px 44px rgba(0,0,0,.5)}
@@ -1452,17 +1439,9 @@ body.call-open #callView{padding-bottom:calc(100px + env(safe-area-inset-bottom)
 /* Scroll-to-bottom affordance (3.11.3); bottom is set by JS from the composer height */
 #dq3ToBottom{position:absolute;right:16px;z-index:30;width:44px;height:44px;border-radius:50%;background:linear-gradient(180deg,#FF2E4D,#C40020);box-shadow:0 0 16px rgba(243,18,46,.5),0 6px 18px rgba(0,0,0,.4);color:#fff;font-size:16px;border:0;cursor:pointer;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .15s ease,visibility .15s}
 #dq3ToBottom.show{opacity:1;visibility:visible;pointer-events:auto}
-/* Play button on AI bubbles (3.5) — D-QA-1 fix (2026-11-30): the play button
-   used to dock bottom-right INSIDE the acts row, so the row had to reserve
-   44px (padding-right:44px) and the 5 buttons shrank to 34.8px at 360px.
-   It now docks top-right over the TEXT block instead: the reservation moves
-   to .txt (padding-right:44px, text reflows around it — no fixed-size
-   victim), the acts row gets its full width back, and the play button
-   itself grows to a true 44x44 hit area (it was 34x34). */
-.msg.ai .body{position:relative}
-.msg.ai .body.has-play .txt{padding-bottom:30px;padding-right:44px}
-.play-bubble{position:absolute;right:10px;top:10px;width:44px;height:44px;border-radius:50%;background:linear-gradient(180deg,#FF2E4D,#C40020);box-shadow:0 0 12px rgba(243,18,46,.55);color:#fff;font-size:14px;border:0;cursor:pointer;display:flex;align-items:center;justify-content:center;flex:none}
-.play-bubble svg{width:20px;height:20px}
+/* v8.1.2 Issue 1(c): the floating play button is DELETED — TTS is now the
+   FIRST button in the .acts row (same 44px round style). The 30px dead space
+   and the 44px overlap zone go with it. */
 /* Plus sheet rebuild (3.6): 5 circles + 4 pills */
 .plus-circles{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:14px}
 .plus-circles button{display:flex;flex-direction:column;align-items:center;gap:7px;min-height:76px;padding:10px 2px;background:none;border:0;cursor:pointer}
@@ -1587,19 +1566,27 @@ body.call-open #callView{padding-bottom:calc(100px + env(safe-area-inset-bottom)
 /* --- chat: background, bubbles, greeting, header, menu, composer --- */
 #dq3ChatConv{background:var(--wb-bg)}
 #dq3ChatBg{background:none}
-.msg.ai .body{background:#FFFFFF;border:1px solid var(--wb-line);border-radius:18px;border-top-left-radius:7px;box-shadow:0 2px 10px rgba(16,24,40,.06);color:var(--wb-ink)}
-.msg.user .body{background:rgba(29,93,223,.12);border:1px solid var(--wb-blue);border-radius:19px;border-top-right-radius:7px;color:var(--wb-ink)}
+.msg.ai .body{background:#FFFFFF;border:1px solid #D8E0F2;border-radius:4px 18px 18px 18px;box-shadow:0 1px 4px rgba(16,24,40,.06);color:#0A1128;max-width:90%;padding:8px 10px} /* v8.1.2 FIX (B2): max-width 82%→90% + padding 12px 14px→8px 10px — the 82% cap gave only ~250px of content at 390px, so 6×44px buttons (284px at gap 4) could never fit; 90% + 10px padding gives ~285px, fitting 274px at gap 2. Vertical 12→8px also pulls the one-line reply toward the ~90px target. */
+.msg.user .body{background:#1D5DDF;border:1px solid #1D5DDF;border-radius:18px 18px 4px 18px;box-shadow:0 1px 4px rgba(16,24,40,.10);color:#FFFFFF;max-width:75%;padding:12px 14px} /* v8.1.2 Issue 1(c): SOLID blue user bubble — the pale tint is deleted */
 .msg .body{color:var(--wb-ink)}
 .msg .txt{color:var(--wb-ink)}
 /* v8.1.1 (Design §5.1): THE ONE text-colour rule — literal #0A1128, no var(),
    no body-class dependence, so no theme/class toggle can ever flip it back
    to white. Placed last in this block so it wins on equal specificity. */
 .msg.ai .body,.msg.user .body,.msg .body,.msg .txt,#dq3Greet,.composer input,.composer textarea,.msg .time{color:#0A1128}
-.msg.user .body{background:rgba(29,93,223,.12);border:1px solid #1D5DDF;color:#0A1128}
+.msg.user .body{background:#1D5DDF;border:1px solid #1D5DDF;color:#FFFFFF}
+.msg.user .txt{color:#FFFFFF}
 .msg.ai .body{background:#FFFFFF;border:1px solid #D8E0F2;color:#0A1128}
+/* v8.1.2 Issue 1(c): user actions live BELOW the bubble (right-aligned ghost
+   buttons — transparent, no circle, 20px icons, 44px hit area), never inside it. */
+.msg.user .acts{flex:1 1 100%;justify-content:flex-end;margin-top:4px}
+.msg.user .acts button{background:transparent;border:0;width:44px;height:44px;border-radius:0;box-shadow:none}
+.msg.user .acts button svg{width:20px;height:20px}
+/* v8.1.2 Issue 1(c): provider footer is a caption UNDER the bubble, not glued to it. */
+.msg-prov{font-size:11.5px;color:#8A97B0;margin:4px 2px 0;flex:1 1 100%}
+.msg.ai .msg-prov{text-align:left}
 .composer input::placeholder,.composer textarea::placeholder{color:#55617A}
 /* v8.1.1: provider + model label under AI replies, send-failure Retry, build stamp, header model chip */
-.msg-prov{font-size:11px;color:#414C68;margin-top:6px}
 .send-err .body{border:1px solid #1D5DDF}
 .send-err .send-err-retry{background:#1D5DDF;color:#fff;border:0;border-radius:999px;padding:7px 16px;font-size:13px;font-weight:700;cursor:pointer}
 #bhBuildStamp{text-align:center;font-size:10.5px;color:#414C68;padding:2px 8px 6px;line-height:1.5}
@@ -1609,7 +1596,7 @@ body.call-open #callView{padding-bottom:calc(100px + env(safe-area-inset-bottom)
 .msg .txt code{background:var(--wb-surface-soft)}
 .msg .txt a{color:var(--wb-link)}
 .msg img.gen{border-color:var(--wb-line)}
-body.chat-on .msg.user .body{background:rgba(29,93,223,.12);border-color:var(--wb-blue);color:var(--wb-ink)}
+body.chat-on .msg.user .body{background:#1D5DDF;border-color:#1D5DDF;color:#FFFFFF} /* v8.1.2 Issue 1(c): solid blue, same as the base user bubble */
 #msgs[data-chf="glass"]{box-shadow:inset 0 0 0 1px rgba(29,93,223,.4);background:linear-gradient(160deg,rgba(29,93,223,.08),transparent 45%)}
 .dq3-greet-bubble .body{background:#FFFFFF;border:1px solid var(--wb-line);box-shadow:0 2px 10px rgba(16,24,40,.06);color:var(--wb-ink)}
 .dq3-greet-bubble .g1{color:var(--wb-ink)}
@@ -1631,7 +1618,6 @@ body.chat-on .msg.user .body{background:rgba(29,93,223,.12);border-color:var(--w
 .dq3-mic{background:var(--wb-surface-soft);color:var(--wb-blue)}
 .dq3-mtick{color:var(--wb-blue)}
 #dq3ToBottom{background:var(--wb-blue-grad);box-shadow:0 0 16px rgba(29,93,223,.5),0 6px 18px rgba(16,24,40,.25)}
-.play-bubble{background:var(--wb-blue-grad);box-shadow:0 0 12px rgba(29,93,223,.55)}
 .plus-circles i{background:var(--wb-surface);border:2px solid rgba(29,93,223,.8);color:var(--wb-ink)}
 #dq3ChatConv .comp-in{background:#FFFFFF;border:1px solid var(--wb-line)}
 #dq3ChatConv .comp-in .icobtn.plus,#dq3ChatConv .comp-in #btnMic,#dq3ChatConv .comp-in #btnSend{background:var(--wb-blue-grad);box-shadow:0 0 16px rgba(29,93,223,.5),0 6px 18px rgba(16,24,40,.25)}
@@ -1832,8 +1818,15 @@ body.av-hero #callStage{background-image:linear-gradient(180deg,rgba(10,17,40,.1
 .v811-font-pills button{flex:1;padding:9px 4px;border-radius:999px;border:1px solid var(--wb-line);background:#FFFFFF;color:#0A1128;font-size:13.5px;font-weight:600;cursor:pointer}
 .v811-font-pills button.on{background:linear-gradient(135deg,#3090FC,#1D5DDF 55%,#1343A7);color:#fff;border-color:transparent}
 .v811-font-preview{margin-top:12px;border:1px solid var(--wb-line);border-radius:14px;padding:12px;background:var(--wb-surface-soft)}
-.v811-font-preview .pv-h{font-weight:700;color:#0A1128;margin-bottom:6px}
-.v811-font-preview .pv-b{background:#FFFFFF;border:1px solid var(--wb-line);border-radius:12px;padding:9px 12px;color:#0A1128;line-height:1.45}
+.v811-font-preview .pv-h{display:block;font-weight:700;color:#0A1128;margin-bottom:6px}
+.v811-font-preview .pv-b{display:block;background:#FFFFFF;border:1px solid var(--wb-line);border-radius:12px;padding:9px 12px;color:#0A1128;line-height:1.45;overflow-wrap:break-word} /* v8.1.2 Issue 8: display:block — the two spans were inline, so the heading and bubble ran together on one line */
+.v811-font-slider-row{display:flex;align-items:center;gap:12px;margin:10px 0 4px}
+#setFs{flex:1;height:44px;-webkit-appearance:none;appearance:none;background:transparent;cursor:pointer}
+#setFs::-webkit-slider-runnable-track{height:6px;border-radius:99px;background:#D8E0F2}
+#setFs::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;border-radius:50%;background:#1D5DDF;border:3px solid #FFFFFF;box-shadow:0 2px 8px rgba(16,24,40,.25);margin-top:-11px}
+#setFs::-moz-range-track{height:6px;border-radius:99px;background:#D8E0F2}
+#setFs::-moz-range-thumb{width:22px;height:22px;border-radius:50%;background:#1D5DDF;border:3px solid #FFFFFF;box-shadow:0 2px 8px rgba(16,24,40,.25)}
+.v811-font-val{font-size:13px;font-weight:700;color:#1D5DDF;min-width:52px;text-align:right}
 /* F3 tab list scales with the font setting; tab rows keep title + last message + time */
 #chatList .chat-tt{font-size:calc(var(--fs,15px) - .5px)}
 #chatList .chat-snip{font-size:calc(var(--fs,15px) - 2px)}
@@ -1842,3 +1835,102 @@ body.av-hero #callStage{background-image:linear-gradient(180deg,rgba(10,17,40,.1
 #v811UndoToast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);z-index:300;background:#0A1128;color:#fff;padding:11px 12px 11px 18px;border-radius:999px;font-size:14px;display:flex;gap:14px;align-items:center;box-shadow:0 10px 30px rgba(0,0,0,.35);max-width:88vw}
 #v811UndoToast button{border:0;background:none;color:#7FB3FF;font-size:14px;font-weight:700;cursor:pointer;padding:4px 6px}
 #v811UndoToast.hidden{display:none}
+
+/* v8.1.2 Issue 2: dual-camera tile (main self + PiP world) + screen-share offer */
+#dualCamWrap{width:100%;max-width:520px;margin:10px auto 0;position:relative}
+#dualCamMain{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:16px;background:#0A1128;display:block}
+#dualCamPip{position:absolute;right:10px;bottom:10px;width:32%;aspect-ratio:3/4;object-fit:cover;border-radius:12px;border:2px solid #FFFFFF;background:#0A1128}
+#dualCamNote{font-size:12.5px;color:#8A97B0;text-align:center;margin-top:6px}
+#screenShareOffer{width:100%;max-width:520px;margin:10px auto 0;background:#FFFFFF;border:1px solid #1D5DDF;border-radius:16px;padding:14px;box-shadow:0 2px 10px rgba(16,24,40,.08);text-align:center}
+#screenShareOffer p{font-size:14px;color:#0A1128;line-height:1.5;margin-bottom:10px}
+#screenShareOffer .row{display:flex;gap:8px;justify-content:center}
+#screenShareChip{display:inline-flex;align-items:center;gap:6px;background:#1D5DDF;color:#FFFFFF;font-size:12.5px;font-weight:700;border-radius:99px;padding:5px 12px;margin-top:8px}
+
+/* ===== v8.1.2 Issue 4: Multi-Agent Meeting (Design §4) =====
+   Layout copies the TikTok @talha_reviews "Monthly Team Meeting"
+   reference (host tile on top, agent grid below, control bar). Colours
+   follow the chat: white, 1px #D8E0F2, blue #1D5DDF, 18px radius. */
+.meet-wrap{padding-bottom:24px}
+.meet-head{display:flex;align-items:center;gap:10px;padding:6px 0 4px}
+.meet-back{flex:none}
+.meet-title{flex:1;min-width:0}
+.meet-title-row{display:flex;align-items:center;gap:8px}
+.meet-title-row b{font-size:17px;color:#0A1128}
+.meet-rec{width:9px;height:9px;border-radius:50%;background:#E5484D;flex:none;animation:mt-rec 1.6s ease-in-out infinite}
+@keyframes mt-rec{0%,100%{opacity:1}50%{opacity:.35}}
+.meet-enc{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:700;color:#0A1128;background:#EEF2FA;border:1px solid #D8E0F2;border-radius:99px;padding:3px 8px}
+.meet-head small{font-size:12.5px;color:#8A97B0}
+.meet-menu{flex:none;width:44px;height:44px;border-radius:50%;border:1px solid #D8E0F2;background:#FFFFFF;color:#0A1128;font-size:20px;line-height:1;cursor:pointer}
+.meet-how{font-size:13px;color:#5B6B8C;line-height:1.5;margin:2px 0 12px}
+.meet-grid{display:flex;flex-direction:column;gap:10px}
+.meet-user-tile{position:relative;border-radius:18px;overflow:hidden;background:#0A1128;border:1px solid #D8E0F2;aspect-ratio:16/9;min-height:180px}
+.meet-user-tile video{width:100%;height:100%;object-fit:cover;display:block}
+.meet-cam-off{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:#0A1128;color:#FFFFFF}
+.meet-cam-off img{width:64px;height:64px;border-radius:50%}
+.meet-cam-off span{font-size:13px;color:#C7D2E8}
+.meet-name{position:absolute;left:10px;bottom:10px;background:rgba(10,17,40,.72);color:#FFFFFF;font-size:13px;font-weight:600;border-radius:8px;padding:4px 9px}
+.meet-mic{position:absolute;right:10px;top:10px;width:30px;height:30px;border-radius:50%;background:rgba(10,17,40,.72);color:#FFFFFF;display:flex;align-items:center;justify-content:center}
+.meet-mic.muted svg{opacity:.4}
+.meet-mic.muted::after{content:'';position:absolute;width:22px;height:2px;background:#FFFFFF;border-radius:2px;transform:rotate(-45deg)}
+.meet-audio{position:absolute;right:10px;top:10px;width:30px;height:30px;border-radius:50%;background:#1D5DDF;display:none;align-items:center;justify-content:center;gap:2px}
+.meet-audio i{width:3px;height:12px;background:#FFFFFF;border-radius:2px;animation:mt-eq .8s ease-in-out infinite}
+.meet-audio i:nth-child(2){animation-delay:.15s}
+.meet-audio i:nth-child(3){animation-delay:.3s}
+.meet-audio i:nth-child(4){animation-delay:.45s}
+@keyframes mt-eq{0%,100%{transform:scaleY(.35)}50%{transform:scaleY(1)}}
+.meet-user-tile.speaking{border:2px solid #1D5DDF}
+.meet-user-tile.speaking .meet-mic{display:none}
+.meet-user-tile.speaking .meet-audio{display:flex}
+.meet-agents{display:grid;gap:10px}
+.meet-agents.n1{grid-template-columns:1fr}
+.meet-agents.n2{grid-template-columns:1fr 1fr}
+.meet-agents.n3,.meet-agents.n4{grid-template-columns:1fr 1fr}
+.meet-agents.n5,.meet-agents.n6,.meet-agents.n7,.meet-agents.n8,.meet-agents.n9,.meet-agents.n10{grid-template-columns:repeat(3,1fr)}
+.meet-tile{position:relative;background:#FFFFFF;border:1px solid #D8E0F2;border-radius:18px;padding:12px;min-height:168px;display:flex;flex-direction:column;align-items:center;cursor:pointer;overflow:hidden}
+.meet-agents.n1 .meet-tile,.meet-agents.n2 .meet-tile{min-height:196px}
+.meet-agents.n5 .meet-tile,.meet-agents.n6 .meet-tile,.meet-agents.n7 .meet-tile,.meet-agents.n8 .meet-tile,.meet-agents.n9 .meet-tile,.meet-agents.n10 .meet-tile{min-height:148px;padding:10px}
+.meet-tile.speaking{border:2px solid #1D5DDF}
+.meet-tile.focused{box-shadow:0 0 0 2px rgba(29,93,223,.35)}
+.mt-ic{width:56px;height:56px;border-radius:50%;background:#F97316;display:flex;align-items:center;justify-content:center;margin:6px auto 0;flex:none}
+.mt-ic svg{width:40px;height:40px}
+.meet-tile.speaking .mt-ic{box-shadow:0 0 0 4px rgba(29,93,223,.18)}
+.mt-mic{position:absolute;right:10px;top:10px;width:28px;height:28px;border-radius:50%;background:#EEF2FA;color:#5B6B8C;display:flex;align-items:center;justify-content:center}
+.mt-mic svg{width:14px;height:14px}
+.meet-tile .mt-audio{position:absolute;right:10px;top:10px;width:28px;height:28px}
+.meet-tile.speaking .mt-mic{display:none}
+.meet-tile.speaking .mt-audio{display:flex}
+.mt-name{margin-top:auto;align-self:flex-start;font-size:14.5px;font-weight:700;color:#0A1128;line-height:1.25}
+.mt-role{margin-top:2px;align-self:flex-start;font-size:12px;color:#8A97B0;line-height:1.3}
+.mt-job{margin-top:6px;align-self:flex-start;font-size:12px;font-weight:600;color:#1D5DDF;line-height:1.35}
+.mt-snip{margin-top:6px;align-self:flex-start;font-size:13px;color:#33415C;line-height:1.45;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word}
+.mt-work{position:absolute;left:0;right:0;bottom:0;height:3px;background:linear-gradient(90deg,#1D5DDF 0%,#7FB3FF 50%,#1D5DDF 100%);background-size:200px 100%;animation:mt-shimmer 1.2s linear infinite}
+@keyframes mt-shimmer{0%{background-position:-200px 0}100%{background-position:200px 0}}
+.meet-captions{font-size:13.5px;color:#0A1128;background:#EEF2FA;border:1px solid #D8E0F2;border-radius:12px;padding:9px 12px;margin:10px 0 0;line-height:1.5}
+.meet-notes{margin-top:10px;background:#FFFFFF;border:1px solid #D8E0F2;border-radius:18px;padding:12px 14px}
+.meet-notes>b{font-size:14px;color:#0A1128}
+.meet-notes p{font-size:13px;color:#33415C;line-height:1.55;margin:6px 0 0}
+.meet-note-row{font-size:13px;color:#33415C;line-height:1.5;padding:5px 0;border-top:1px solid #EEF2FA}
+.meet-note-row:first-child{border-top:0}
+.meet-controls{display:flex;align-items:center;justify-content:center;gap:12px;margin-top:14px}
+.meet-ctl{width:52px;height:52px;border-radius:50%;border:1px solid #D8E0F2;background:#FFFFFF;color:#0A1128;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.meet-ctl.on{background:#EAF1FE;border-color:#1D5DDF;color:#1D5DDF}
+.meet-end{width:56px;height:56px;border-radius:50%;border:0;background:#E5484D;color:#FFFFFF;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.meet-composer{display:flex;gap:8px;margin-top:14px}
+.meet-composer .field{flex:1;margin:0}
+.meet-limits{font-size:12px;color:#8A97B0;line-height:1.55;margin:12px 0 0}
+/* Selection sheet */
+.meet-pick-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.meet-pick-count{font-size:13px;font-weight:700;color:#1D5DDF;white-space:nowrap}
+.meet-pick-list{display:flex;flex-direction:column;gap:8px;max-height:52dvh;overflow-y:auto}
+.meet-pick-row{display:flex;align-items:center;gap:12px;background:#FFFFFF;border:1px solid #D8E0F2;border-radius:16px;padding:10px 12px;cursor:pointer}
+.meet-pick-row.on{border-color:#1D5DDF;background:#F5F9FF}
+.meet-pick-row input[type="checkbox"]{width:22px;height:22px;accent-color:#1D5DDF;flex:none;cursor:pointer}
+.meet-pick-ic{width:40px;height:40px;border-radius:50%;background:#F97316;display:flex;align-items:center;justify-content:center;flex:none}
+.meet-pick-ic svg{width:28px;height:28px}
+.meet-pick-tx{min-width:0}
+.meet-pick-tx b{display:block;font-size:14.5px;color:#0A1128}
+.meet-pick-tx small{display:block;font-size:12.5px;color:#5B6B8C;line-height:1.4;margin-top:1px}
+.meet-pick-max{font-size:13px;font-weight:600;color:#92400E;background:#FEF3C7;border:1px solid #FDE68A;border-radius:12px;padding:8px 12px;margin:10px 0 0}
+.meet-menu-ov{position:fixed;inset:0;z-index:200;background:rgba(0,0,0,.35);display:flex;align-items:flex-end;justify-content:center}
+.meet-menu-box{width:100%;max-width:640px;background:#FFFFFF;border-radius:26px 26px 0 0;padding:12px 18px calc(20px + env(safe-area-inset-bottom))}
+.meet-menu-box button{display:block;width:100%;text-align:left;background:#FFFFFF;border:1px solid #D8E0F2;border-radius:14px;padding:13px 14px;font-size:15px;font-weight:600;color:#0A1128;margin-top:8px;cursor:pointer}

@@ -10,7 +10,10 @@ import android.content.pm.PackageManager
 import android.app.Activity
 import android.graphics.Bitmap
 import android.media.projection.MediaProjectionManager
+import android.net.ConnectivityManager
+import android.net.Network
 import android.util.Base64
+import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import dev.pages.badshah222ai.core.SkillLearning
 import dev.pages.badshah222ai.core.SkillLearningRecorderPending
@@ -84,10 +87,17 @@ class MainActivity : ComponentActivity() {
     private var audioFocusReq: AudioFocusRequest? = null
     @Volatile private var screenPumpOn = false
     // v7.8.3 A9: call-session state shared by micTakeover/micRelease and the
-    // audio-focus listener. callActive = a voice call is in progress;
-    // focusWasHeld = we had audio focus before a loss, so GAIN should restore.
-    @Volatile private var callActive = false
+    // audio-focus listener. callActive lives in the companion object so
+    // FloatingOrbService can read it; focusWasHeld = we had audio focus
+    // before a loss, so GAIN should restore.
     @Volatile private var focusWasHeld = false
+    // v8.1.2 Issue 2 V1: true while a call start is waiting on the mic
+    // permission dialog — resumed from onRequestPermissionsResult.
+    private var pendingCallAfterMic = false
+    // v8.1.2 Issue 3: true while the bundled offline asset is showing.
+    private var offlineShowing = false
+    // v8.1.2 Issue 5: guards the async drawer check on back press.
+    private var backHandling = false
 
     private val projectionLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { res ->
         if (res.resultCode == Activity.RESULT_OK && res.data != null) {
@@ -102,10 +112,21 @@ class MainActivity : ComponentActivity() {
         screenPumpOn = true
         uiScope.launch {
             var lastSent = 0L
+            // v8.1.2 Issue 2 V3: exit promptly when the projection dies —
+            // check running BEFORE the bitmap work, and stop the pump
+            // instead of spinning on a dead reader. sawRunning guards the
+            // startup race (the service sets running=true a moment after
+            // start()); if it never becomes true within 5 s, give up too.
+            var sawRunning = false
+            val startedAt = System.currentTimeMillis()
             while (screenPumpOn) {
+                val runningNow = ScreenShareService.running.value
+                if (runningNow) sawRunning = true
+                else if (sawRunning) break
+                else if (System.currentTimeMillis() - startedAt > 5000) break
                 val bmp = ScreenShareService.frame.value
                 val now = System.currentTimeMillis()
-                if (bmp != null && ScreenShareService.running.value && now - lastSent >= 1000) {
+                if (bmp != null && runningNow && now - lastSent >= 1000) {
                     lastSent = now
                     try {
                         val scaled = if (bmp.width > 640) Bitmap.createScaledBitmap(bmp, 640, (bmp.height * 640f / bmp.width).toInt().coerceAtLeast(2), true) else bmp
@@ -118,7 +139,58 @@ class MainActivity : ComponentActivity() {
                 }
                 delay(250)
             }
+            // Pump stopped (share stopped or projection died) — tell the
+            // web layer so the call UI shows "Screen share stopped"
+            // instead of freezing on the last frame.
+            runOnUiThread { if (this@MainActivity::web.isInitialized) web.evaluateJavascript("window.__bhScreenOff&&window.__bhScreenOff()", null) }
         }
+    }
+
+    // v8.1.2 Issue 3: auto-reconnect — when connectivity returns AND the
+    // offline asset is showing, reload the live site. Never reloads while
+    // the user is typing in the offline composer: the web layer reports
+    // composer state via window.__bhOfflineComposerEmpty() (true = safe to
+    // reload; absent = treat as empty — the bundled snapshot defines it).
+    private val netCallback = object : ConnectivityManager.NetworkCallback() {
+        override fun onAvailable(network: Network) {
+            runOnUiThread { maybeReloadLive() }
+        }
+    }
+
+    private fun isOnline(): Boolean {
+        return try {
+            val cm = getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+            val cap = cm.getNetworkCapabilities(cm.activeNetwork)
+            cap != null
+        } catch (e: Exception) { false }
+    }
+
+    private fun maybeReloadLive() {
+        if (!offlineShowing || !this::web.isInitialized) return
+        if (!isOnline()) return
+        try {
+            web.evaluateJavascript(
+                "(window.__bhOfflineComposerEmpty ? window.__bhOfflineComposerEmpty() : true)"
+            ) { value ->
+                if (value == "true") {
+                    offlineShowing = false
+                    loadErrorShown = false
+                    runOnUiThread { web.loadUrl(PRIMARY_URL) }
+                }
+            }
+        } catch (e: Exception) { }
+    }
+
+    /** v8.1.2 Issue 3 (Boss clarification 2026-12-04 22:36): offline the app
+     *  must open DIRECTLY — no "Loading..." spinner/screen. The web boot
+     *  overlay (#bootView) is part of the page markup, so the native side
+     *  suppresses it the moment the offline asset becomes visible (and
+     *  again at load-finish as a backup). Scoped to the offline asset
+     *  only — the online boot flow stays the web team's. */
+    private fun hideBootOverlay(view: WebView) {
+        try {
+            view.evaluateJavascript("document.getElementById('bootView')?.style.setProperty('display','none','important')", null)
+        } catch (e: Exception) { }
     }
 
     companion object {
@@ -133,6 +205,10 @@ class MainActivity : ComponentActivity() {
         private const val REQ_ONE = 48
         private const val REQ_MIC_PRE = 44
         @Volatile var appInForeground = false
+        // v8.1.2 Issue 2: shared call flag — set true in micTakeover(),
+        // false in micRelease(); FloatingOrbService reads it for the
+        // call-active orb/glow override. (Was an instance field before.)
+        @Volatile var callActive = false
         // v7.9.0 Wave 2 Team A (#18/#48): routine notification/alarm se app khula ho
         // to WebView w2PendingRoutine() se routine id/name parh kar steps dikhata hai.
         @Volatile var pendingRoutineId: String? = null
@@ -251,6 +327,22 @@ class MainActivity : ComponentActivity() {
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == REQ_MIC_PRE) {
+            // v8.1.2 Issue 2 V1: the deferred call start. Granted → tell
+            // the web layer to resume the call (it calls micTakeover()
+            // again, now with the permission held). Denied → do NOT start
+            // the foreground service; the web layer shows the honest
+            // "Mic permission needed for calls" state.
+            val granted = grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED
+            val wasPending = pendingCallAfterMic
+            pendingCallAfterMic = false
+            if (granted && wasPending) {
+                runOnUiThread { try { if (this::web.isInitialized) web.evaluateJavascript("window.__bhMicGranted&&window.__bhMicGranted()", null) } catch (e: Exception) { } }
+            } else if (!granted && wasPending) {
+                runOnUiThread { try { if (this::web.isInitialized) web.evaluateJavascript("window.__bhMicDenied&&window.__bhMicDenied()", null) } catch (e: Exception) { } }
+            }
+            return
+        }
         if (requestCode == REQ_WEB) {
             val req = pendingPermReq ?: return
             pendingPermReq = null
@@ -270,7 +362,7 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    override fun onResume() { super.onResume(); appInForeground = true }
+    override fun onResume() { super.onResume(); appInForeground = true; maybeReloadLive() }
 
     override fun onPause() { appInForeground = false; super.onPause() }
 
@@ -287,6 +379,56 @@ class MainActivity : ComponentActivity() {
         captureRoutineIntent(intent)
         AgentService.start(this)
 
+        // v8.1.2 Issue 3: connectivity watcher for the offline → live
+        // auto-reload (maybeReloadLive). ACCESS_NETWORK_STATE was already
+        // declared; no new permission.
+        try {
+            val cm = getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+            cm.registerDefaultNetworkCallback(netCallback)
+        } catch (e: Exception) {
+            Log.d(TAG, "NetworkCallback register failed: ${e.message}")
+        }
+
+        // v8.1.2 Issue 5: Android back closes the drawer first. The drawer
+        // state lives in the web layer (window.__bhDrawerOpen, set ONLY by
+        // openDrawer()/closeDrawer()); the check is async, so a second
+        // press while one is in flight is ignored. Replaces the old
+        // onBackPressed() override — its web.goBack() behaviour lives here.
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                if (backHandling) return
+                if (!this@MainActivity::web.isInitialized) {
+                    isEnabled = false
+                    onBackPressedDispatcher.onBackPressed()
+                    isEnabled = true
+                    return
+                }
+                backHandling = true
+                try {
+                    web.evaluateJavascript("window.__bhDrawerOpen===true") { value ->
+                        backHandling = false
+                        if (value == "true") {
+                            try { web.evaluateJavascript("window.closeDrawer&&window.closeDrawer()", null) } catch (e: Exception) { }
+                        } else if (web.canGoBack()) {
+                            web.goBack()
+                        } else {
+                            isEnabled = false
+                            onBackPressedDispatcher.onBackPressed()
+                            isEnabled = true
+                        }
+                    }
+                } catch (e: Exception) {
+                    backHandling = false
+                    if (web.canGoBack()) web.goBack()
+                    else {
+                        isEnabled = false
+                        onBackPressedDispatcher.onBackPressed()
+                        isEnabled = true
+                    }
+                }
+            }
+        })
+
         web = WebView(this).apply {
             layoutParams = FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
@@ -299,7 +441,14 @@ class MainActivity : ComponentActivity() {
                 domStorageEnabled = true
                 databaseEnabled = true
                 mediaPlaybackRequiresUserGesture = false
-                allowFileAccess = false
+                // v8.1.2 Issue 3: the bundled offline shell (assets/web/)
+                // loads its own JS/CSS/JSON subresources from file:// —
+                // file access must be on for that FIRST-PARTY asset page
+                // (allowFileAccessFromFileURLs lets the shell fetch its own
+                // JSON, e.g. the orb point cloud). Universal file-URL
+                // access is deliberately NOT enabled.
+                allowFileAccess = true
+                allowFileAccessFromFileURLs = true
                 allowContentAccess = true
                 cacheMode = WebSettings.LOAD_DEFAULT
                 useWideViewPort = true
@@ -329,6 +478,9 @@ class MainActivity : ComponentActivity() {
             }
             webViewClient = object : WebViewClient() {
                 override fun shouldOverrideUrlLoading(view: WebView, req: WebResourceRequest): Boolean {
+                    // v8.1.2 Issue 3: the bundled offline shell is file:// —
+                    // it must stay inside the WebView, never open externally.
+                    if (req.url.scheme == "file") return false
                     val host = req.url.host ?: ""
                     val internal = host.endsWith("pages.dev") || host.contains("google") ||
                         host.contains("firebase") || host.contains("gstatic") || host.contains("googleapis")
@@ -338,13 +490,34 @@ class MainActivity : ComponentActivity() {
                 }
 
                 override fun onReceivedError(view: WebView, req: WebResourceRequest, err: WebResourceError) {
-                    // v8.1.1: NO fallback URL any more (the old fallback host was
-                    // removed by Boss - it does not resolve). On a main-frame
-                    // load failure show an offline page instead of a dead host.
-                    if (req.isForMainFrame && !loadErrorShown) {
+                    // v8.1.2 Issue 3: on a main-frame load failure load the
+                    // BUNDLED offline shell (assets/web/app.html) instead of
+                    // the old dead-end OFFLINE_HTML page — the app must OPEN
+                    // offline. OFFLINE_HTML survives only as a last resort
+                    // if even the bundled asset fails to load.
+                    if (!req.isForMainFrame) return
+                    if (!offlineShowing) {
+                        offlineShowing = true
+                        view.loadUrl("file:///android_asset/web/app.html?offline=1")
+                    } else if (!loadErrorShown) {
                         loadErrorShown = true
                         view.loadDataWithBaseURL(null, OFFLINE_HTML, "text/html", "UTF-8", null)
                     }
+                }
+
+                // v8.1.2 Issue 3 (Boss clarification 2026-12-04 22:36):
+                // offline the app must open DIRECTLY — no "Loading..."
+                // spinner/screen. Suppress the web boot overlay (#bootView)
+                // the moment the offline asset becomes visible, and again
+                // at load-finish as a backup. Offline asset only.
+                override fun onPageCommitVisible(view: WebView, url: String) {
+                    super.onPageCommitVisible(view, url)
+                    if (offlineShowing) hideBootOverlay(view)
+                }
+
+                override fun onPageFinished(view: WebView, url: String) {
+                    super.onPageFinished(view, url)
+                    if (offlineShowing) hideBootOverlay(view)
                 }
             }
             setDownloadListener { url, _, contentDisposition, mime, _ ->
@@ -486,7 +659,19 @@ class MainActivity : ComponentActivity() {
             // v7.8.3: callActive set hoti hai (A9 focus listener isi par kaam
             // karta hai), focus request ab asal listener ke saath jati hai, aur
             // A4 — call ke doran screen on rehti hai (FLAG_KEEP_SCREEN_ON).
+            // v8.1.2 Issue 2 V1: NEVER start the microphone foreground
+            // service without RECORD_AUDIO — on Android 14+ the typed
+            // startForeground() throws SecurityException INSIDE the service
+            // and kills the whole process (the v8.1.1 call crash). Ask
+            // first and DEFER the call; the web layer resumes it from
+            // __bhMicGranted when the user allows.
             runOnUiThread {
+                if (ContextCompat.checkSelfPermission(this@MainActivity, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+                    pendingCallAfterMic = true
+                    ActivityCompat.requestPermissions(this@MainActivity, arrayOf(Manifest.permission.RECORD_AUDIO), REQ_MIC_PRE)
+                    try { web.evaluateJavascript("window.__bhMicWaiting&&window.__bhMicWaiting()", null) } catch (e: Exception) { }
+                    return@runOnUiThread
+                }
                 callActive = true
                 try {
                     val am = getSystemService(Context.AUDIO_SERVICE) as AudioManager
@@ -602,6 +787,94 @@ class MainActivity : ComponentActivity() {
             if (ContextCompat.checkSelfPermission(this@MainActivity, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
                 runOnUiThread { ActivityCompat.requestPermissions(this@MainActivity, arrayOf(Manifest.permission.RECORD_AUDIO), REQ_MIC_PRE) }
             }
+        }
+
+        // ---- v8.1.2 Issue 3 — offline outbox (SharedPreferences) ----
+        // The live origin's localStorage is unreachable from the file://
+        // offline shell, so queued offline messages live here instead.
+        // JSON array of {text, mode, ts}; cap 50 (same as live ba_outbox).
+        @JavascriptInterface
+        fun queueOffline(text: String, mode: String): String {
+            return try {
+                val prefs = getSharedPreferences("ba_native_outbox", Context.MODE_PRIVATE)
+                val arr = org.json.JSONArray(prefs.getString("outbox", "[]") ?: "[]")
+                arr.put(org.json.JSONObject().put("text", text).put("mode", mode).put("ts", System.currentTimeMillis()))
+                while (arr.length() > 50) arr.remove(0)
+                prefs.edit().putString("outbox", arr.toString()).apply()
+                "ok"
+            } catch (e: Exception) { "fail" }
+        }
+
+        @JavascriptInterface
+        fun getOfflineOutbox(): String {
+            return try {
+                getSharedPreferences("ba_native_outbox", Context.MODE_PRIVATE).getString("outbox", "[]") ?: "[]"
+            } catch (e: Exception) { "[]" }
+        }
+
+        @JavascriptInterface
+        fun clearOfflineOutbox() {
+            try { getSharedPreferences("ba_native_outbox", Context.MODE_PRIVATE).edit().remove("outbox").apply() } catch (e: Exception) { }
+        }
+
+        // ---- v8.1.2 Issue 3 — optional chat-cache export hook ----
+        // Web side (live boot) calls saveChatCache(JSON.stringify(
+        // window.__bhExportChats())) after a successful load; the offline
+        // shell reads it back via getChatCache() and renders it read-only.
+        // Capped at 256 KB so a huge history can never bloat prefs.
+        @JavascriptInterface
+        fun saveChatCache(json: String): String {
+            return try {
+                getSharedPreferences("ba_chat_cache", Context.MODE_PRIVATE).edit().putString("cache", json.take(256 * 1024)).apply()
+                "ok"
+            } catch (e: Exception) { "fail" }
+        }
+
+        @JavascriptInterface
+        fun getChatCache(): String {
+            return try { getSharedPreferences("ba_chat_cache", Context.MODE_PRIVATE).getString("cache", "[]") ?: "[]" } catch (e: Exception) { "[]" }
+        }
+
+        // ---- v8.1.2 Issue 6 — device anchor (first-login identity) ----
+        // ANDROID_ID: stable across reinstalls, changes only on factory
+        // reset. Read-only, no new permission.
+        @JavascriptInterface
+        fun deviceAnchor(): String {
+            return try {
+                Settings.Secure.getString(contentResolver, Settings.Secure.ANDROID_ID) ?: ""
+            } catch (e: Exception) { "" }
+        }
+
+        // ---- v8.1.2 Issue 2.5 — CameraX concurrent-camera evaluation ----
+        // Returns the device's concurrent camera id sets (API 31+), or
+        // "unsupported" when the HAL cannot run two cameras at once.
+        // No new permission (CAMERA already declared) and no new
+        // dependency (CameraX 1.3.4 is already in the build); the web
+        // dual getUserMedia attempt is the primary path — this only
+        // reports what the native side can do. The answer is only
+        // knowable on the real phone (Boss's TECNO).
+        @JavascriptInterface
+        fun concurrentCameras(): String {
+            return try {
+                if (Build.VERSION.SDK_INT < 31) return "unsupported"
+                val cm = getSystemService(Context.CAMERA_SERVICE) as android.hardware.camera2.CameraManager
+                val sets = cm.concurrentCameraIds
+                if (sets.isNullOrEmpty()) "unsupported" else org.json.JSONArray(sets.map { org.json.JSONArray(it.toList()) }).toString()
+            } catch (e: Exception) { "unsupported" }
+        }
+
+        // ---- v8.1.2 Issue 2.4 — crash log (see core/CrashLog.kt) ----
+        // crashLogText: the log text for the web Settings/Help Center row.
+        // sendCrashLog: opens the email composer with the last crash —
+        // Boss sends it when he chooses; no auto-upload.
+        @JavascriptInterface
+        fun crashLogText(): String {
+            return try { dev.pages.badshah222ai.core.CrashLog.readLog(this@MainActivity) } catch (e: Exception) { "" }
+        }
+
+        @JavascriptInterface
+        fun sendCrashLog() {
+            try { dev.pages.badshah222ai.core.CrashLog.sendViaEmail(this@MainActivity) } catch (e: Exception) { }
         }
 
         @JavascriptInterface
@@ -1008,11 +1281,11 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    override fun onBackPressed() {
-        if (this::web.isInitialized && web.canGoBack()) web.goBack() else super.onBackPressed()
-    }
-
     override fun onDestroy() {
+        runCatching {
+            val cm = getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+            cm.unregisterNetworkCallback(netCallback)
+        }
         uiScope.cancel()
         if (this::web.isInitialized) web.destroy()
         super.onDestroy()

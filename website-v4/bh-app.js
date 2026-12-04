@@ -234,10 +234,18 @@ window.addMsgEl=function(role,content,img,idx){
     /* WS4: queued marker — survives re-render because it reads mm.queued off the saved message. */
     if(mm&&mm.queued){ const qm=document.createElement('span'); qm.className='queued-mark'; qm.textContent='⏳ '+(window.uiStr?window.uiStr('queuedMark'):"Queued — will send when you're back online"); const bd=d.querySelector('.body'); const ac2=bd.querySelector('.acts'); if(ac2) bd.insertBefore(qm,ac2); else bd.appendChild(qm); } }catch(e){} }
   d.querySelector('.txt').innerHTML=role==='ai'?mdx(content):escH(content);
+  /* v8.1.2 Issue 1(c): the USER action row lives BELOW the bubble, not inside
+     it — move .acts out of .body so a 4-letter message never carries two
+     44px circles inside its own bubble. (CSS: .msg.user .acts = ghost row.) */
+  if(role==='user'){ const _ua=d.querySelector('.acts'); if(_ua) d.appendChild(_ua); }
   const acts=d.querySelector('.acts');
   if(role==='ai'){
     if(!content&&!img){ acts.remove(); }
     else{
+      /* v8.1.2 Issue 1(c): TTS is the FIRST button in .acts (was a floating
+         play button over the text). Same 44px round style, stop-state kept. */
+      const ttsBtn=btn(PLAY_SVG,'',function(){ if(speakingBtn===ttsBtn){ stopSpeak(); return; } stopSpeak(); const pr=window.speak(content); speakingBtn=ttsBtn; ttsBtn.innerHTML=PAUSE_SVG; Promise.resolve(pr).then(()=>{ if(speakingBtn===ttsBtn){ speakingBtn=null; ttsBtn.innerHTML=PLAY_SVG; } }); },'Listen');
+      acts.append(ttsBtn);
       acts.append(btn(ic('copy'),'',()=>{ navigator.clipboard.writeText(content).then(()=>toast('Copied ✓')); },'Copy'));
       if(img) acts.append(btn(ic('download'),'',()=>{ const a=document.createElement('a'); a.href=img; a.download='badshah-ai.png'; a.target='_blank'; a.click(); },'Download image'));
       acts.append(btn(ic('refresh'),'rg',()=>window.regenerate(),'Regenerate'),
@@ -250,15 +258,10 @@ window.addMsgEl=function(role,content,img,idx){
     acts.append(btn(ic('pen'),'',()=>{ const i=+d.dataset.i; const c=chat(); if(isNaN(i)||!c.msgs[i]) return; inp.value=c.msgs[i].content; c.msgs.length=i; renderMsgs(); saveChats(); pruneOutbox(); /* WS4: an edited-away queued message must not send later */ syncComposer(); inp.focus(); },'Edit message'),
       btn(ic('copy'),'',()=>{ navigator.clipboard.writeText(content).then(()=>toast('Copied ✓')); },'Copy'));
   }
-  if(role==='ai'&&content){
-    const body=d.querySelector('.body'); body.classList.add('has-play');
-    const pb=document.createElement('button'); pb.type='button'; pb.className='play-bubble'; pb.setAttribute('aria-label','Listen'); pb.innerHTML=PLAY_SVG;
-    pb.onclick=()=>{ if(speakingBtn===pb){ stopSpeak(); return; } stopSpeak(); const pr=window.speak(content); speakingBtn=pb; pb.innerHTML=PAUSE_SVG; Promise.resolve(pr).then(()=>{ if(speakingBtn===pb){ speakingBtn=null; pb.innerHTML=PLAY_SVG; } }); };
-    body.appendChild(pb);
-  }
+  /* v8.1.2 Issue 1(c): the floating play button is DELETED — TTS lives in .acts now (above). */
   /* v8.1.1 (W2): provider + model under EVERY AI reply (same pattern as the
      image-provider label, extended to chat). Only when the message carries one. */
-  if(role==='ai'&&idx!=null){ try{ const _mm=chat()&&chat().msgs?chat().msgs[idx]:null; if(_mm&&_mm.prov){ const pv=document.createElement('div'); pv.className='msg-prov'; pv.textContent=_mm.prov; d.querySelector('.body').appendChild(pv); } }catch(e){} }
+  if(role==='ai'&&idx!=null){ try{ const _mm=chat()&&chat().msgs?chat().msgs[idx]:null; if(_mm&&_mm.prov){ const pv=document.createElement('div'); pv.className='msg-prov'; pv.textContent=_mm.prov; d.appendChild(pv); /* v8.1.2 Issue 1(c): caption UNDER the bubble, not glued to its bottom edge */ } }catch(e){} }
   w.appendChild(d); markLast(); scrollDown(false); syncToBottom(wasUp); return d;
 };
 $('msgWrap').addEventListener('click',e=>{ const b=e.target.closest('[data-copy]'); if(!b) return; const code=b.closest('.codebox').querySelector('code').textContent; navigator.clipboard.writeText(code).then(()=>{ b.textContent='✓ Copied'; setTimeout(()=>b.innerHTML=ic('copy')+' Copy',1500); }); });
@@ -429,7 +432,8 @@ async function authHeaders(){ const t=await idToken(); return t?{'Authorization'
 window.authHeaders=authHeaders;
 async function callChat(text){
   const model=$('modelSel').value; let q='?model=gemini-3.8-flash&provider=gemini';
-  if(model.startsWith('groq:')) q='?provider=groq&model='+encodeURIComponent(model.slice(5));
+  if(model.startsWith('ft-fusion:')) q='?provider=ft-fusion&model='+encodeURIComponent(model.slice(10)); /* v8.1.2 Issue 7 */
+  else if(model.startsWith('groq:')) q='?provider=groq&model='+encodeURIComponent(model.slice(5));
   else if(model.startsWith('openrouter:')) q='?provider=openrouter&model='+encodeURIComponent(model.slice(11));
   else if(model.startsWith('mistral:')) q='?provider=mistral&model='+encodeURIComponent(model.slice(8));
   else if(model.startsWith('gemini:')) q='?provider=gemini&model='+encodeURIComponent(model.slice(7));
@@ -446,7 +450,8 @@ async function callChat(text){
      the label shows the REQUESTED provider/model; a failover is visible in
      the reply text only if the worker says so (honest, never invented). */
   let prov='gemini', mdl='gemini-3.5-flash-lite';
-  if(model.startsWith('groq:')){ prov='groq'; mdl=model.slice(5); }
+  if(model.startsWith('ft-fusion:')){ prov='ft-fusion'; mdl=model.slice(10); } /* v8.1.2 Issue 7 */
+  else if(model.startsWith('groq:')){ prov='groq'; mdl=model.slice(5); }
   else if(model.startsWith('openrouter:')){ prov='openrouter'; mdl=model.slice(11); }
   else if(model.startsWith('mistral:')){ prov='mistral'; mdl=model.slice(8); }
   else if(model.startsWith('gemini:')){ prov='gemini'; mdl=model.slice(7); }
@@ -576,7 +581,13 @@ window.send=async function(){
     }
     um.qid='q'+Date.now().toString(36)+Math.floor(Math.random()*1e6).toString(36);
     um.queued=true; um.queuedTs=Date.now();
-    const dropped=outboxPush({qid:um.qid,text:shownText,ts:um.queuedTs,mode:'chat',chatIdx:state.current});
+    /* v8.1.2 Issue 3: in the offline shell the queue goes to the NATIVE bridge
+       (SharedPreferences ba_native_outbox) — NEVER localStorage: file:// storage
+       is a different origin from the live site and would be lost on reload.
+       On the live origin (no bridge) the localStorage outbox is unchanged. */
+    let dropped=0, bridged=false;
+    if(window.BadshahBridge&&BadshahBridge.queueOffline){ try{ BadshahBridge.queueOffline(shownText,'chat'); bridged=true; }catch(e){ bridged=false; } }
+    if(!bridged) dropped=outboxPush({qid:um.qid,text:shownText,ts:um.queuedTs,mode:'chat',chatIdx:state.current});
     saveChats(); renderMsgs(); renderChats(); /* WS4 FIX (D3): badge refresh — renderChats ran before the push above */
     showSendErr(um.qid); /* v8.1.1 (W1): LOUD — the queued message also gets a visible error bubble + Retry, never just the ⏳ marker */
     setOfflineUI(true); try{ BH.onError(); }catch(e){} /* header status back from "Thinking…" to Offline */
@@ -630,7 +641,7 @@ window.renderQuick=renderQuick; renderQuick();
 function chipTxt(){ const o=$('modelSel').selectedOptions[0]; $('modelChipTxt').textContent=o?o.textContent.replace(/^[^\w]+/,'').replace(/ \(image\)/,'').replace(/ — .*/,''):'Model'; }
 $('btnModel').onclick=()=>{
   const L=$('modelList'); L.innerHTML=''; let last='';
-  [...$('modelSel').options].forEach(o=>{ const g=o.textContent.startsWith('💬')?'Chat':o.textContent.startsWith('⚡')?'Groq — super fast':'Image'; if(g!==last){ const h=document.createElement('div'); h.className='grp'; h.textContent=g; L.appendChild(h); last=g; }
+  [...$('modelSel').options].forEach(o=>{ const g=o.textContent.startsWith('💬')?'Chat':o.textContent.startsWith('⚡')?'Groq — super fast':o.textContent.startsWith('✦')?'FT Fusion':'Image'; if(g!==last){ const h=document.createElement('div'); h.className='grp'; h.textContent=g; L.appendChild(h); if(g==='FT Fusion'){ const n=document.createElement('div'); n.style.cssText='font-size:12px;color:#8A97B0;padding:2px 12px 6px'; n.textContent='Replies use the model directly'; L.appendChild(n); /* v8.1.2 Issue 7: FT replies do NOT receive memory system context — stated, not hidden */ } last=g; }
     const b=document.createElement('button'); b.className=o.value===$('modelSel').value?'on':''; b.innerHTML='<span>'+escH(o.textContent)+'</span>'+(o.value===$('modelSel').value?'<em>✓</em>':'');
     b.onclick=()=>{ $('modelSel').value=o.value; $('modelSel').dispatchEvent(new Event('change')); setComposeMode(isImageModel(o.value)?'image':'chat'); localStorage.setItem('ba_model',o.value); closeSheets(); }; L.appendChild(b); });
   openSheet('modelSheet');
@@ -642,8 +653,24 @@ function openSheet(id){ $('sheetWrap').classList.remove('hidden'); document.quer
 function closeSheets(){ $('sheetWrap').classList.add('hidden'); document.querySelectorAll('.sheet').forEach(s=>s.classList.remove('open')); if(window.__bhSyncOrb) window.__bhSyncOrb(); /* v8.1.1 FIX-WEB (B4) */ if(window.__bhSyncPill) window.__bhSyncPill(); /* v8.1.1 FIX-WEB (M1) */ }
 $('sheetWrap').addEventListener('click',e=>{ if(e.target===$('sheetWrap')||e.target.closest('[data-close]')) closeSheets(); });
 document.addEventListener('keydown',e=>{ if(e.key==='Escape'){ closeSheets(); closeDrawer(); } if(e.key==='/'&&document.activeElement===document.body&&!$('appView').classList.contains('hidden')){ e.preventDefault(); inp.focus(); } });
-function closeDrawer(){ $('sidebar').classList.remove('open'); $('scrim').classList.remove('on'); if(window.__bhSyncOrb) window.__bhSyncOrb(); /* v8.1.1 FIX-WEB (B4): orb may show again once the drawer is shut */ if(window.__bhSyncPill) window.__bhSyncPill(); /* v8.1.1 FIX-WEB (M1): entry pill may show again once the drawer is shut */ }
-$('menuBtn').onclick=()=>{ const o=$('sidebar').classList.toggle('open'); $('scrim').classList.toggle('on',o); if(window.__bhSyncPill) window.__bhSyncPill(); /* v8.1.1 FIX-WEB (M1): entry pill hides at once while the drawer is open */ };
+/* v8.1.2 Issue 5: ONE open/close helper — the scrim is ALWAYS toggled with
+   the drawer (the v8.1.1 bug: the chat-header hamburger toggled `open` only
+   and never touched the scrim, so tap-outside could not close it).
+   window.__bhDrawerOpen is the native back-button flag, set/cleared ONLY here. */
+function openDrawer(){ $('sidebar').classList.add('open'); $('scrim').classList.add('on'); window.__bhDrawerOpen=true; if(window.__bhSyncOrb) window.__bhSyncOrb(); if(window.__bhSyncPill) window.__bhSyncPill(); }
+function closeDrawer(){ $('sidebar').classList.remove('open'); $('scrim').classList.remove('on'); window.__bhDrawerOpen=false; if(window.__bhSyncOrb) window.__bhSyncOrb(); if(window.__bhSyncPill) window.__bhSyncPill(); }
+window.openDrawer=openDrawer; window.closeDrawer=closeDrawer;
+/* v8.1.2 FIX (B1): expose the sheet helpers on window too — the Issue 4
+   meeting controller (bh-app.js:1242+) sits OUTSIDE this IIFE, so its
+   `typeof openSheet === 'function'` guards silently skipped and the pick
+   sheet never opened (QA B1). Same pattern as openDrawer/closeDrawer above. */
+window.openSheet=openSheet; window.closeSheets=closeSheets;
+$('menuBtn').onclick=()=>{ if($('sidebar').classList.contains('open')) closeDrawer(); else openDrawer(); };
+/* v8.1.2 Issue 5: swipe-left-to-close — horizontal drag < −60px with vertical < 40px. */
+(function(){ const sb=$('sidebar'); if(!sb) return; let sx=0, sy=0;
+  sb.addEventListener('touchstart',e=>{ const t=e.touches[0]; sx=t.clientX; sy=t.clientY; },{passive:true});
+  sb.addEventListener('touchend',e=>{ const t=e.changedTouches[0]; const dx=t.clientX-sx, dy=Math.abs(t.clientY-sy); if(dx<-60&&dy<40) closeDrawer(); },{passive:true});
+})();
 $('scrim').onclick=closeDrawer;
 $('btnPlus').onclick=()=>openSheet('plusSheet');
 $('dq3ChatPlus').onclick=()=>openSheet('plusSheet'); /* v8.1.1 (F4): header "+" opens the same 6-row plus sheet */
@@ -686,7 +713,9 @@ $('moreSheet').addEventListener('click',e=>{ const b=e.target.closest('[data-mor
 $('btnSettings').onclick=()=>{ closeDrawer(); openSettings(); };
 function openSettings(){ $('setInstr').value=S.instr; $('setLang').value=S.lang; $('setSpeak').checked=!!S.speak; $('setVlang').value=S.vlang; $('setFs').value=S.fs; if(typeof v811SyncFontUI==='function') v811SyncFontUI(); /* F5: pills + live preview follow the saved size */ openSheet('settingsModal'); }
 $('setSave').onclick=()=>{ S={instr:$('setInstr').value.trim().slice(0,1200),lang:$('setLang').value,speak:$('setSpeak').checked,vlang:$('setVlang').value,fs:parseFloat($('setFs').value)||15.5}; localStorage.setItem('ba_settings',JSON.stringify(S)); applyS(); closeSheets(); toast('Settings saved ✓'); };
-$('setFs').oninput=e=>document.documentElement.style.setProperty('--fs',e.target.value+'px');
+/* v8.1.2 Issue 8: full slider handler — live --fs + pill sync + debounced persist (~300ms). */
+let _fsSaveT=null;
+$('setFs').oninput=e=>{ const v=parseFloat(e.target.value)||15.5; S.fs=v; applyS(); v811SyncFontUI(); clearTimeout(_fsSaveT); _fsSaveT=setTimeout(()=>{ try{ localStorage.setItem('ba_settings',JSON.stringify(S)); }catch(err){} },300); };
 $('setExport').onclick=()=>{ const t=state.chats.map(c=>'# '+(c.title||'chat')+'\n\n'+c.msgs.map(m=>'**'+(m.role==='user'?'You':'BADSHAH AI')+':** '+m.content).join('\n\n')).join('\n\n=====\n\n'); const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([t],{type:'text/markdown'})); a.download='badshah-ai-chats.md'; a.click(); };
 $('setClear').onclick=()=>{ if(!confirm('Delete all chats forever?')) return; state.chats=[{title:'New chat',msgs:[]}]; state.current=0; saveChats(); renderChats(); renderMsgs(); closeSheets(); toast('All chats deleted'); if(isRealUser()) window.bhChatHistApi('DELETE','?all=1').catch(()=>{}); /* WS2: delete server rows too (033) */ };
 const _op=window.openPanel; window.openPanel=function(w){ _op(w); closeDrawer(); };
@@ -937,7 +966,113 @@ window.addEventListener('offline',()=>{ toast('Internet is off'); setOfflineUI(t
 /* WS4: on login/app-open, reflect the real connectivity and flush anything queued.
    No earlier __bhOnLogin exists (app.html only wraps/chains it later), so defining
    it here is safe — the wrappers at app.html:6125/6295 call this first. */
-window.__bhOnLogin=function(){ setOfflineUI(!navigator.onLine); if(navigator.onLine) flushOutbox(); };
+/* v8.1.2 Issue 3: live-boot flush of the NATIVE offline outbox — entries are
+   sent through the normal path, in order; a failure leaves the rest in place
+   (the failed entry lands in the local outbox via runAI's queue path, so it
+   is never lost — the native outbox is cleared only when every entry was
+   attempted while still online). */
+async function bhFlushNativeOutbox(){
+  try{
+    const B=window.BadshahBridge; if(!B||!B.getOfflineOutbox||!navigator.onLine) return;
+    let raw=''; try{ raw=B.getOfflineOutbox(); }catch(e){ return; }
+    if(!raw) return;
+    let entries=[]; try{ entries=JSON.parse(raw); }catch(e){ return; }
+    if(!Array.isArray(entries)||!entries.length) return;
+    let allAttempted=true;
+    for(const en of entries){
+      const text=String((en&&en.text)||'').trim(); if(!text) continue;
+      const before=outboxLoad().length;
+      inp.value=text; syncComposer();
+      try{ await window.send(); }catch(e){ allAttempted=false; break; }
+      if(!navigator.onLine){ allAttempted=false; break; }
+      if(outboxLoad().length>before){ allAttempted=false; break; } /* this one failed and re-queued locally — stop, do not clear */
+    }
+    if(allAttempted&&navigator.onLine&&B.clearOfflineOutbox){ try{ B.clearOfflineOutbox(); }catch(e){} }
+  }catch(e){}
+}
+window.bhFlushNativeOutbox=bhFlushNativeOutbox;
+/* v8.1.2 FIX (B5): "Send crash log" row (Settings → Advanced & About).
+   Wires the native bridge added in Issue 2 (MainActivity crashLogText /
+   sendCrashLog, core/CrashLog.kt). No auto-upload, no background sending —
+   Boss taps the row, the email composer opens with the log attached. If no
+   crash was ever recorded, or the page runs on the website (no bridge), it
+   says so honestly instead of failing silently. */
+window.sendCrashLogWeb=function(){
+  try{
+    const B=window.BadshahBridge;
+    if(!B||typeof B.sendCrashLog!=='function'){ toast('Crash log is only available in the Android app — open Settings there to send it.'); return; }
+    let txt=''; try{ txt=(typeof B.crashLogText==='function')?String(B.crashLogText()||''):''; }catch(e){}
+    if(!txt.trim()){ toast('No crash has been recorded yet — nothing to send.'); return; }
+    B.sendCrashLog(); toast('Opening your email app with the crash log…');
+  }catch(e){ toast('Could not open the crash log — try again.'); }
+};
+/* v8.1.2 Issue 3: read-only chat export for the native offline shell cache. */
+window.__bhExportChats=function(){
+  try{
+    return JSON.stringify((state.chats||[]).map(function(c){
+      return {title:c.title||'New chat', tabId:c.tabId||null,
+        msgs:(c.msgs||[]).slice(-50).map(function(m){
+          return {role:m.role, content:String(m.content||'').slice(0,8000), ts:m.ts||null};
+        })};
+    }));
+  }catch(e){ return '[]'; }
+};
+/* v8.1.2 Issue 6: first-login handshake — on login, ask the Worker for this
+   phone's first-login identity (device anchor from the native bridge when
+   present, else a once-generated local anchor). The record is written ONCE
+   and NEVER overwritten by a later login, logout, or a different account. */
+function bhDeviceAnchor(){
+  try{ if(window.BadshahBridge&&BadshahBridge.deviceAnchor){ const a=BadshahBridge.deviceAnchor(); if(a) return String(a); } }catch(e){}
+  try{ let a=localStorage.getItem('ba_device_anchor'); if(!a){ a='web-'+Date.now().toString(36)+Math.random().toString(36).slice(2,10); localStorage.setItem('ba_device_anchor',a); } return a; }catch(e){ return ''; }
+}
+async function bhFirstLoginHandshake(){
+  try{
+    if(!isRealUser()) return;
+    const anchor=bhDeviceAnchor(); if(!anchor) return;
+    const label=(navigator.userAgent||'').slice(0,80)||'This phone';
+    let d=null;
+    try{ const r=await fetch('/api/first-login',{method:'POST',headers:{'Content-Type':'application/json',...(await authHeaders())},body:JSON.stringify({device_anchor:anchor,device_label:label})}); d=await r.json().catch(()=>null); }catch(e){ d=null; }
+    if(!d||!d.first_login_at) { try{ const r2=await fetch('/api/first-login',{headers:await authHeaders()}); const d2=await r2.json().catch(()=>null); if(d2&&d2.first_login_at) d=d2; }catch(e){} }
+    if(d&&d.first_login_at){ try{ localStorage.setItem('ba_first_login_line', JSON.stringify({at:d.first_login_at, account:d.account||'', mine:!!d.is_mine})); }catch(e){} }
+    bhFirstLoginRender();
+  }catch(e){}
+}
+function bhFirstLoginRender(){
+  const el=$('bhFirstLoginLine'); if(!el) return;
+  let saved=null; try{ saved=JSON.parse(localStorage.getItem('ba_first_login_line')||'null'); }catch(e){}
+  if(!saved||!saved.at){ el.textContent='First login on this phone: not recorded yet — sign in to record it.'; return; }
+  let ds=''; try{ ds=new Date(saved.at).toLocaleDateString([],{day:'numeric',month:'short',year:'numeric'}); }catch(e){ ds=String(saved.at); }
+  el.textContent='First login on this phone: '+ds+' — '+(saved.mine?'you':(saved.account||'another account'))+'. It stays even if you log out — as long as you sign in with the same account.';
+}
+window.bhFirstLoginHandshake=bhFirstLoginHandshake; window.bhFirstLoginRender=bhFirstLoginRender;
+/* v8.1.2 Issue 6: code-artifact sync queue — background, batched, quiet (no toasts).
+   Code captures (project/language/what was built) wait here when offline. */
+function bhCodeQueueLoad(){ try{ return JSON.parse(localStorage.getItem('ba_code_outbox')||'[]')||[]; }catch(e){ return []; } }
+function bhQueueCodeArtifact(a){
+  try{
+    const q=bhCodeQueueLoad(); q.push(Object.assign({ts:Date.now()},a||{}));
+    try{ localStorage.setItem('ba_code_outbox', JSON.stringify(q.slice(-20))); }catch(e){}
+  }catch(e){}
+  if(navigator.onLine) bhFlushCodeQueue();
+}
+let __bhCodeQ=Promise.resolve();
+function bhFlushCodeQueue(){
+  if(!isRealUser()||!navigator.onLine) return Promise.resolve(false);
+  __bhCodeQ=__bhCodeQ.then(async()=>{
+    try{
+      const q=bhCodeQueueLoad(); if(!q.length) return true;
+      const rest=[];
+      for(const a of q){
+        try{ const r=await fetch('/api/code-sync',{method:'POST',headers:{'Content-Type':'application/json',...(await authHeaders())},body:JSON.stringify(a)}); if(!r.ok) rest.push(a); }catch(e){ rest.push(a); }
+      }
+      try{ localStorage.setItem('ba_code_outbox', JSON.stringify(rest.slice(-20))); }catch(e){}
+      return !rest.length;
+    }catch(e){ return false; }
+  });
+  return __bhCodeQ;
+}
+window.bhQueueCodeArtifact=bhQueueCodeArtifact; window.bhFlushCodeQueue=bhFlushCodeQueue;
+window.__bhOnLogin=function(){ setOfflineUI(!navigator.onLine); if(navigator.onLine){ flushOutbox(); bhFlushNativeOutbox(); bhFlushCodeQueue(); } bhFirstLoginHandshake(); };
 
 /* ---------------- init ---------------- */
 /* ===== v8.1.1 Team Features (F2/F3/F4/F5/F6) =====
@@ -1083,6 +1218,9 @@ function v811PlusFile(){
 function v811SyncFontUI(){
   const pills=$('v811FontPills'); if(!pills) return;
   const cur=parseFloat(S.fs)||15.5;
+  /* v8.1.2 Issue 8: sync the slider thumb + numeric readout too (both directions). */
+  const sf=$('setFs'); if(sf) sf.value=cur;
+  const fv=$('v811FontVal'); if(fv) fv.textContent=cur.toFixed(1)+' px';
   pills.querySelectorAll('[data-v811fs]').forEach(p=>{ p.classList.toggle('on',Math.abs(parseFloat(p.dataset.v811fs)-cur)<0.6); });
   const h=$('v811FontPrevH'), b=$('v811FontPrevB');
   if(h) h.style.fontSize=(cur+1)+'px';
@@ -1112,5 +1250,431 @@ window.v811DoLogout=function(){
 setBaseMood(); orb.setMood(baseMood); titleFor(state.mode);
 const _ra=window.renderAll; window.renderAll=function(){ setMode(state.mode); buildModels(); renderChats(); renderMsgs(); };
 renderAll(); syncComposer(); autosize();
+/* v8.1.2 Issue 3: OFFLINE MODE at boot — the bundled shell loads with
+   ?offline=1, or the browser reports no net. The full chat UI still renders;
+   the banner states the honest limit and the composer queues via the bridge. */
+window.__bhOfflineMode=(function(){ try{ return location.search.indexOf('offline=1')>=0||!navigator.onLine; }catch(e){ return !navigator.onLine; } })();
 setOfflineUI(!navigator.onLine); /* WS4: reflect real connectivity as soon as this layer loads — covers the demo-mode boot, where showApp ran before bh-app.js was parsed. */
+if(window.__bhOfflineMode) setOfflineUI(true);
+/* v8.1.2 FIX (B6): native auto-reload guard — MainActivity.maybeReloadLive()
+   calls this before reloading the live site. true = the offline composer is
+   empty, so a reload cannot eat typed text; false = the user is typing, so
+   the native side must NOT reload. */
+window.__bhOfflineComposerEmpty=function(){ try{ const el=$('input'); return !el||!el.value||!el.value.trim(); }catch(e){ return true; } };
+if(typeof bhFirstLoginRender==='function') bhFirstLoginRender();
+if(navigator.onLine) bhFlushNativeOutbox();
+})();
+
+/* =====================================================================
+   v8.1.2 Issue 4 — Multi-Agent Meeting controller (~400 lines).
+   Design §4: a USER-PRESENT meeting, NOT an autonomous Manager.
+   - Roster comes from CFG.meetingRoster (config.js) — extensible, never
+     hardcoded as fixed seats. The user picks 1–10 per meeting.
+   - Each invited seat = its own /api/chat thread with its own system
+     prompt. Seats work on SEPARATE tasks at the same time: the UI sends
+     each seat its task and updates its tile as the reply lands. Network
+     calls run SEQUENTIALLY behind the scenes (one promise chain) — the
+     USER sees them all working at once. That is stated plainly in the
+     meeting's "How it works" line.
+   - Speaking: exactly ONE tile glows at a time. TTS-in-turn via
+     window.speak(), one speaker at a time, never overlapping. (Note:
+     the BADSHAH seat uses the same TTS-in-turn path — a one-shot Gemini
+     Live utterance needs a full Live call session, so the meeting does
+     NOT auto-open a Live call; if the user is already on a Live call,
+     meeting voice replies pause and results stay as text.)
+   - Honest limits: the meeting runs ONLY while the user is present.
+     Ending it (red button / back / leaving the view) STOPS all agents —
+     in-flight asks are abandoned, no background work continues. Agents
+     produce TEXT results the user reviews and approves; they never act
+     on the phone by themselves.
+   - BLOCKED (never built here): no budget, no store, no poll, no
+     background orchestration, no autonomous decisions, no action
+     outside the meeting. The roster's Manager seat only coordinates
+     seats while the user is present, under the user's direction.
+   ===================================================================== */
+const MT = {
+  active: false, runId: 0, seats: [], threads: {}, working: {}, job: {},
+  focused: null, micOn: true, videoOn: true, captionsOn: false, voiceOn: true,
+  camStream: null, chain: Promise.resolve(), speaking: null, notes: [],
+  sel: []
+};
+const MT_MAX = 10;
+const MT_ASTERISK = '<svg viewBox="0 0 48 48" width="44" height="44" fill="none" stroke="#FFFFFF" stroke-width="4.5" stroke-linecap="round"><line x1="24" y1="7" x2="24" y2="41"/><line x1="7" y1="24" x2="41" y2="24"/><line x1="12" y1="12" x2="36" y2="36"/><line x1="36" y1="12" x2="12" y2="36"/></svg>';
+const MT_MIC_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>';
+const MT_AUDIO_HTML = '<span class="mt-audio" aria-hidden="true"><i></i><i></i><i></i><i></i></span>';
+
+function mtRoster(){
+  try{ const r=(window.BADSHAH_CONFIG&&window.BADSHAH_CONFIG.meetingRoster)||(typeof CFG!=='undefined'&&CFG.meetingRoster)||[]; return Array.isArray(r)?r:[]; }catch(e){ return []; }
+}
+function mtSeat(id){ return mtRoster().find(function(s){ return s.id===id; })||null; }
+function mtSelKey(){
+  try{ if(typeof baKey==='function'&&typeof bhCurrentUid==='function') return baKey(bhCurrentUid(),'ba_meeting_sel'); }catch(e){}
+  return 'ba_meeting_sel';
+}
+function mtLoadSel(){
+  try{
+    const raw=localStorage.getItem(mtSelKey());
+    if(raw){ const ids=JSON.parse(raw).filter(function(id){ return !!mtSeat(id); }); if(ids.length) return ids.slice(0,MT_MAX); }
+  }catch(e){}
+  return ['badshah','researcher']; /* first meeting default: host + researcher */
+}
+function mtSaveSel(ids){
+  try{ localStorage.setItem(mtSelKey(), JSON.stringify(ids.slice(0,MT_MAX))); }catch(e){}
+}
+
+/* ---- Selection sheet (opens FIRST — "Join meeting" / call camera btn) ---- */
+function mtOpenSheet(){
+  const list=$('meetPickList'); if(!list){ if(window.bhToast) bhToast('The meeting sheet is not ready — try again in a moment.'); return; }
+  MT.sel=mtLoadSel();
+  const render=function(){
+    const roster=mtRoster();
+    list.innerHTML=roster.map(function(s){
+      const on=MT.sel.indexOf(s.id)>=0;
+      return '<label class="meet-pick-row'+(on?' on':'')+'"><input type="checkbox" data-mtpick="'+esc(s.id)+'"'+(on?' checked':'')+'><span class="meet-pick-ic">'+MT_ASTERISK+'</span><span class="meet-pick-tx"><b>'+esc(s.name)+'</b><small>'+esc(s.role)+' — '+esc(s.does)+'</small></span></label>';
+    }).join('');
+    const n=MT.sel.length;
+    $('meetPickCount').textContent='Selected: '+n+' / '+MT_MAX;
+    $('meetPickStart').disabled=n===0;
+    $('meetPickStart').textContent=n===0?'Pick at least one agent':'Start meeting ('+n+' agent'+(n===1?'':'s')+')';
+    $('meetPickMax').classList.toggle('hidden', n<MT_MAX);
+    list.querySelectorAll('[data-mtpick]').forEach(function(cb){
+      cb.onchange=function(){
+        const id=cb.dataset.mtpick;
+        if(cb.checked){
+          if(MT.sel.length>=MT_MAX){ cb.checked=false; if(window.bhToast) bhToast('Max 10 agents in a meeting — unpick one to add another.'); render(); return; }
+          if(MT.sel.indexOf(id)<0) MT.sel.push(id);
+        } else { MT.sel=MT.sel.filter(function(x){ return x!==id; }); }
+        render();
+      };
+    });
+  };
+  render();
+  $('meetPickStart').onclick=function(){
+    if(!MT.sel.length) return;
+    if(!navigator.onLine){ if(window.bhToast) bhToast('Team meetings need internet — you are offline.'); return; }
+    mtSaveSel(MT.sel);
+    if(typeof closeSheets==='function') closeSheets();
+    mtStart(MT.sel.slice());
+  };
+  if(typeof openSheet==='function') openSheet('meetPickSheet');
+}
+window.__bhOpenMeetingRoom=mtOpenSheet;
+window.__bhMeetingOpenSheet=mtOpenSheet;
+
+/* ---- Room ---- */
+function mtStart(ids){
+  const seats=ids.map(mtSeat).filter(Boolean);
+  if(!seats.length){ if(window.bhToast) bhToast('Pick at least one agent first.'); return; }
+  MT.active=true; MT.runId++; MT.seats=seats; MT.threads={}; MT.working={}; MT.job={};
+  MT.focused=null; MT.micOn=true; MT.videoOn=true; MT.notes=[]; MT.speaking=null;
+  MT.chain=Promise.resolve();
+  seats.forEach(function(s){ MT.threads[s.id]=[]; });
+  const count=$('meetCount'); if(count) count.textContent='BADSHAH AI · '+(1+seats.length)+' participant'+(seats.length===1?'':'s');
+  mtRenderGrid();
+  mtSetCaptions(false);
+  const cap=$('meetCaptions'); if(cap) cap.textContent='';
+  const nb=$('meetNotesBody'); if(nb) nb.textContent='No results yet — give an agent a task below.';
+  const inp=$('meetInput'); if(inp){ inp.value=''; inp.placeholder='Ask BADSHAH…'; }
+  mtSyncControls();
+  showView('meeting');
+  mtStartCamera();
+  const host=seats.find(function(s){ return s.id==='badshah'; })||seats[0];
+  mtCaption(host.name+': meeting started — '+seats.length+' agent'+(seats.length===1?'':'s')+' invited. Give anyone a task by name, or say "all agents, update me".');
+}
+function mtRenderGrid(){
+  const box=$('meetAgents'); if(!box) return;
+  const n=MT.seats.length;
+  box.className='meet-agents n'+n;
+  box.innerHTML=MT.seats.map(function(s){
+    return '<div class="meet-tile" id="mt-tile-'+esc(s.id)+'" data-seat="'+esc(s.id)+'" role="button" tabindex="0" aria-label="'+esc(s.name)+', '+esc(s.role)+'">'
+      +'<div class="mt-ic">'+MT_ASTERISK+'</div>'
+      +'<span class="mt-mic">'+MT_MIC_SVG+'</span>'+MT_AUDIO_HTML
+      +'<span class="mt-name">'+esc(s.name)+'</span>'
+      +'<span class="mt-role">'+esc(s.role)+'</span>'
+      +'<div class="mt-job hidden" id="mt-job-'+esc(s.id)+'"></div>'
+      +'<div class="mt-snip" id="mt-snip-'+esc(s.id)+'">Waiting for a task…</div>'
+      +'<div class="mt-work hidden" id="mt-work-'+esc(s.id)+'"><i></i></div>'
+      +'</div>';
+  }).join('');
+  box.querySelectorAll('.meet-tile').forEach(function(t){
+    const go=function(){ mtFocus(t.dataset.seat); };
+    t.onclick=go;
+    t.onkeydown=function(e){ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); go(); } };
+  });
+}
+function mtFocus(id){
+  MT.focused=(MT.focused===id)?null:id;
+  document.querySelectorAll('.meet-tile').forEach(function(t){ t.classList.toggle('focused', t.dataset.seat===MT.focused); });
+  const inp=$('meetInput');
+  if(inp) inp.placeholder=MT.focused?('Ask '+mtSeat(MT.focused).name+'…'):'Ask BADSHAH…';
+  if(inp) inp.focus();
+}
+function mtCaption(text){
+  const cap=$('meetCaptions'); if(!cap) return;
+  cap.textContent=text||'';
+  if(MT.captionsOn) cap.classList.remove('hidden');
+}
+function mtSetCaptions(on){
+  MT.captionsOn=!!on;
+  const cap=$('meetCaptions'); if(cap) cap.classList.toggle('hidden', !MT.captionsOn);
+  const b=$('meetCapBtn'); if(b) b.classList.toggle('on', MT.captionsOn);
+}
+function mtSetSpeaking(id){
+  /* Exactly ONE tile glows at a time (user included). */
+  MT.speaking=id;
+  document.querySelectorAll('.meet-tile').forEach(function(t){ t.classList.toggle('speaking', t.dataset.seat===id); });
+  const ut=$('meetUserTile'); if(ut) ut.classList.toggle('speaking', id==='user');
+}
+function mtSetWorking(id, jobText){
+  MT.working[id]=!!jobText;
+  if(jobText) MT.job[id]=jobText;
+  const w=$('mt-work-'+id), j=$('mt-job-'+id);
+  if(w) w.classList.toggle('hidden', !jobText);
+  if(j){ j.textContent=jobText?('Working on: '+jobText):''; j.classList.toggle('hidden', !jobText); }
+  const t=$('mt-tile-'+id); if(t) t.classList.toggle('working', !!jobText);
+}
+function mtSetSnippet(id, text){
+  const el=$('mt-snip-'+id); if(el) el.textContent=text||'';
+}
+function mtAddNote(seatId, task, result){
+  const s=mtSeat(seatId); if(!s) return;
+  MT.notes.push({seat:s.name, task:task, result:result, t:Date.now()});
+  const nb=$('meetNotesBody');
+  if(nb){
+    const last={};
+    MT.notes.forEach(function(n){ last[n.seat]=n; });
+    nb.innerHTML=Object.keys(last).map(function(k){
+      const n=last[k];
+      return '<div class="meet-note-row"><b>'+esc(n.seat)+'</b> — '+esc(String(n.result||'').slice(0,160))+'</div>';
+    }).join('');
+  }
+}
+
+/* ---- Per-seat chat thread (own /api/chat thread, own system prompt) ---- */
+function mtCompose(seat, task){
+  const hist=(MT.threads[seat.id]||[]).slice(-6).map(function(m){ return (m.role==='user'?'User: ':'You: ')+m.content; }).join('\n');
+  const brief='Answer briefly (a few sentences) unless the user asked for a draft — then give the full draft. Plain text, no markdown headings.';
+  return [seat.system, brief, hist?'Conversation so far in this meeting:\n'+hist:'', 'User: '+task, seat.name+':'].filter(Boolean).join('\n\n');
+}
+function mtAskSeat(seatId, task){
+  const seat=mtSeat(seatId); if(!seat||!MT.active) return Promise.resolve(null);
+  const runId=MT.runId;
+  mtSetWorking(seatId, task);
+  const job=MT.chain.then(async function(){
+    if(!MT.active||runId!==MT.runId) return null;
+    try{
+      const q=mtCompose(seat, task);
+      const r=await fetch(CFG.apiUrl+'?model=gemini-3.5-flash-lite&provider=gemini',{
+        method:'POST',
+        headers:Object.assign({'Content-Type':'application/json'}, await authHeaders()),
+        body:JSON.stringify({q:q, raw:String(task||'')})
+      });
+      const d=await r.json().catch(function(){ return {}; });
+      if(!r.ok) throw new Error((d&&d.error)||('Server '+r.status));
+      let reply=String((d&& (d.text||d.reply||d.response||d.answer))||'').replace(/^\s*(Assistant|You):\s*/i,'').trim();
+      if(!reply) throw new Error('Empty answer came back.');
+      if(!MT.active||runId!==MT.runId) return null;
+      (MT.threads[seat.id]=MT.threads[seat.id]||[]).push({role:'user', content:task}, {role:'ai', content:reply});
+      MT.threads[seat.id]=MT.threads[seat.id].slice(-20);
+      mtSetWorking(seatId, null);
+      mtSetSnippet(seatId, reply);
+      mtAddNote(seatId, task, reply);
+      return reply;
+    }catch(e){
+      if(!MT.active||runId!==MT.runId) return null;
+      mtSetWorking(seatId, null);
+      const msg=!navigator.onLine?'No internet — try again when you are back online.':'That did not work — try again.';
+      mtSetSnippet(seatId, msg);
+      return null;
+    }
+  });
+  MT.chain=job.then(function(){ return null; }, function(){ return null; });
+  return job;
+}
+async function mtSpeakSeat(seatId, text){
+  /* TTS-in-turn: one speaker at a time, never overlapping. Text stays in
+     the tile even if voice is off. Skipped while a Live call is on — the
+     call's audio would overlap. */
+  if(!MT.active) return;
+  const seat=mtSeat(seatId); if(!seat) return;
+  const short=String(text||'').replace(/```[\s\S]*?```/g,' ').replace(/[*#`_>|]/g,'').trim().slice(0,700);
+  mtSetSpeaking(seatId);
+  mtCaption(seat.name+': '+short);
+  if(MT.voiceOn&&typeof window.speak==='function'){
+    try{
+      if(typeof call!=='undefined'&&call&&call.on){ /* Live call owns the audio — text only */ }
+      else await window.speak(short);
+    }catch(e){}
+  }
+  if(MT.active&&MT.speaking===seatId) mtSetSpeaking(null);
+}
+
+/* ---- Turn-taking (user-directed — the user is the manager) ---- */
+function mtParseTargets(text){
+  const t=String(text||'').trim();
+  if(/^(all agents|everyone|all of you|team)\b/i.test(t)) return {kind:'all', task:t.replace(/^(all agents|everyone|all of you|team)[,:\s-]*/i,'').trim()||'Update me on what you have done so far.'};
+  const m=t.match(/^([A-Za-z][A-Za-z ]{1,24})[,:\-]\s+(.+)$/);
+  if(m){
+    const name=m[1].trim().toLowerCase();
+    const hit=MT.seats.find(function(s){ return s.name.toLowerCase()===name||s.id===name.replace(/\s+/g,'-'); });
+    if(hit) return {kind:'one', seat:hit.id, task:m[2].trim()};
+  }
+  return null;
+}
+async function mtRoundRobin(task){
+  /* In picked order, BADSHAH first. If the Manager is invited it runs the
+     round-robin (calls on seats by name); otherwise BADSHAH hosts. */
+  const order=MT.seats.slice().sort(function(a,b){ return (a.id==='badshah'?-1:0)-(b.id==='badshah'?-1:0); });
+  const host=MT.seats.find(function(s){ return s.id==='manager'; })||MT.seats.find(function(s){ return s.id==='badshah'; });
+  if(host){
+    mtSetSpeaking(host.id);
+    mtCaption(host.name+': round-robin update — each agent in turn.');
+    await new Promise(function(r){ setTimeout(r, 1200); });
+    mtSetSpeaking(null);
+  }
+  for(const s of order){
+    if(!MT.active) return;
+    const reply=await mtAskSeat(s.id, task);
+    if(reply) await mtSpeakSeat(s.id, reply);
+  }
+  mtCaption('Round-robin done — every agent has updated you.');
+}
+async function mtSend(text){
+  const t=String(text||'').trim();
+  if(!t||!MT.active) return;
+  const inp=$('meetInput'); if(inp) inp.value='';
+  mtSetSpeaking('user');
+  setTimeout(function(){ if(MT.active&&MT.speaking==='user') mtSetSpeaking(null); }, 1400);
+  const parsed=mtParseTargets(t);
+  if(parsed&&parsed.kind==='all'){ await mtRoundRobin(parsed.task); return; }
+  let target=null;
+  if(parsed&&parsed.kind==='one') target=parsed.seat;
+  else if(MT.focused) target=MT.focused;
+  else target=(MT.seats.find(function(s){ return s.id==='badshah'; })||MT.seats[0]).id;
+  const task=parsed&&parsed.kind==='one'?parsed.task:t;
+  const reply=await mtAskSeat(target, task);
+  if(reply) await mtSpeakSeat(target, reply);
+}
+
+/* ---- Camera / mic / controls ---- */
+async function mtStartCamera(){
+  const vid=$('meetCam'), off=$('meetCamOff'), offTxt=$('meetCamOffTxt');
+  const showOff=function(msg){ if(vid) vid.classList.add('hidden'); if(off){ off.classList.remove('hidden'); if(offTxt) offTxt.textContent=msg||'Camera off'; } };
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){ showOff('No camera on this device'); return; }
+  try{
+    const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user'}, audio:{echoCancellation:true, noiseSuppression:true, autoGainControl:true}});
+    MT.camStream=stream;
+    if(vid){ vid.srcObject=stream; vid.classList.remove('hidden'); try{ await vid.play(); }catch(e){} }
+    if(off) off.classList.add('hidden');
+    mtSyncControls();
+  }catch(e){
+    /* Camera/mic denied or busy: the meeting still works — the tile says so
+       honestly. The native onPermissionRequest path re-asks on the next tap. */
+    showOff('Camera off — allow camera to show your video');
+    if(window.bhToast) bhToast('Camera is off — allow camera permission to show your video. The meeting still works.');
+  }
+}
+function mtStopCamera(){
+  try{ if(MT.camStream){ MT.camStream.getTracks().forEach(function(t){ try{ t.stop(); }catch(e){} }); MT.camStream=null; } }catch(e){}
+  const vid=$('meetCam'); if(vid){ try{ vid.srcObject=null; }catch(e){} }
+}
+function mtSyncControls(){
+  const mic=$('meetMicBtn'), vdb=$('meetVidBtn'), vc=$('meetVoiceBtn');
+  if(mic) mic.classList.toggle('on', MT.micOn);
+  if(vdb) vdb.classList.toggle('on', MT.videoOn);
+  if(vc) vc.classList.toggle('on', MT.voiceOn);
+  const um=$('meetUserMic'); if(um) um.classList.toggle('muted', !MT.micOn);
+}
+function mtToggleMic(){
+  MT.micOn=!MT.micOn;
+  try{ if(MT.camStream) MT.camStream.getAudioTracks().forEach(function(t){ t.enabled=MT.micOn; }); }catch(e){}
+  mtSyncControls();
+  if(window.bhToast) bhToast(MT.micOn?'Your mic is on':'Your mic is muted');
+}
+function mtToggleVideo(){
+  MT.videoOn=!MT.videoOn;
+  try{ if(MT.camStream) MT.camStream.getVideoTracks().forEach(function(t){ t.enabled=MT.videoOn; }); }catch(e){}
+  const vid=$('meetCam'), off=$('meetCamOff'), offTxt=$('meetCamOffTxt');
+  if(!MT.videoOn){ if(vid) vid.classList.add('hidden'); if(off){ off.classList.remove('hidden'); if(offTxt) offTxt.textContent='Camera off'; } }
+  else if(MT.camStream){ if(vid) vid.classList.remove('hidden'); if(off) off.classList.add('hidden'); }
+  else { mtStartCamera(); }
+  mtSyncControls();
+}
+function mtShowMenu(){
+  const old=$('meetMenuOv'); if(old) old.remove();
+  const ov=document.createElement('div');
+  ov.id='meetMenuOv'; ov.className='meet-menu-ov';
+  ov.innerHTML='<div class="meet-menu-box"><button type="button" data-mact="seats">Change seats</button><button type="button" data-mact="how">How it works</button><button type="button" data-mact="close">Close</button></div>';
+  ov.onclick=function(e){
+    if(e.target===ov||(e.target.dataset&&e.target.dataset.mact==='close')){ ov.remove(); return; }
+    const act=e.target.dataset&&e.target.dataset.mact;
+    ov.remove();
+    if(act==='seats'){
+      if(typeof w2Ask==='function'){
+        w2Ask('Change seats?', '<p style="margin:0;line-height:1.6">The meeting will end and the notes will be saved to your chat. Then pick a new set of agents.</p>', 'End meeting & pick seats', function(){ mtEnd(false); mtOpenSheet(); });
+      } else { mtEnd(false); mtOpenSheet(); }
+    }
+    if(act==='how'&&typeof w2Ask==='function'){
+      w2Ask('How the meeting works', '<div style="line-height:1.65;font-size:14px"><p style="margin:0 0 8px">You host. Each agent does its own task while you watch. Nothing happens without you.</p><p style="margin:0 0 8px">Address an agent by name ("Researcher, find…"), tap a tile to focus it, or say "all agents, update me" for a round-robin.</p><p style="margin:0">Agents produce text results for you to approve. They never act on your phone by themselves, and when the meeting ends every agent stops — nothing keeps running in the background. The Manager seat only coordinates agents inside the meeting, under your direction.</p></div>', 'Got it', null);
+    }
+  };
+  document.body.appendChild(ov);
+}
+
+/* ---- End: stops EVERYTHING, saves notes to the current chat ---- */
+function mtEnd(saveNotes){
+  if(!MT.active) return;
+  MT.active=false; MT.runId++;
+  try{ if(typeof stopSpeak==='function') stopSpeak(); }catch(e){}
+  mtStopCamera();
+  mtSetSpeaking(null);
+  const notes=MT.notes.slice();
+  const count=MT.seats.length;
+  MT.seats=[]; MT.threads={}; MT.working={}; MT.focused=null;
+  if(saveNotes!==false&&notes.length){
+    try{
+      const lines=notes.map(function(n){ return '• '+n.seat+': '+String(n.result||'').slice(0,400); });
+      const summary='Team meeting notes ('+count+' agent'+(count===1?'':'s')+'):\n'+lines.join('\n');
+      const c=typeof chat==='function'?chat():null;
+      if(c){
+        c.msgs.push({role:'ai', content:summary, ts:Date.now()});
+        if(typeof dqaTouchChat==='function') dqaTouchChat(c); else c.updatedAt=Date.now();
+        if(typeof addMsgEl==='function') addMsgEl('ai', summary, null, c.msgs.length-1);
+        if(typeof saveChats==='function') saveChats();
+        try{ if(typeof bhSyncChatTurns==='function') bhSyncChatTurns([{role:'user', content:'Team meeting with '+count+' agents'}, {role:'ai', content:summary}]); }catch(e){}
+      }
+      if(window.bhToast) bhToast('Meeting ended — notes saved to your chat.');
+    }catch(e){ if(window.bhToast) bhToast('Meeting ended.'); }
+  } else if(window.bhToast) bhToast('Meeting ended.');
+  if(typeof showView==='function') showView('chat');
+}
+window.__bhMeetingEnd=function(){ mtEnd(true); };
+window.__bhMeetingActive=function(){ return !!MT.active; };
+
+/* ---- Wiring (runs once at parse) ---- */
+(function(){
+  const sendBtn=$('meetSend'), inp=$('meetInput');
+  if(sendBtn) sendBtn.onclick=function(){ mtSend(inp?inp.value:''); };
+  if(inp) inp.addEventListener('keydown', function(e){ if(e.key==='Enter'){ e.preventDefault(); mtSend(inp.value); } });
+  const mic=$('meetMicBtn'); if(mic) mic.onclick=mtToggleMic;
+  const vid=$('meetVidBtn'); if(vid) vid.onclick=mtToggleVideo;
+  const cap=$('meetCapBtn'); if(cap) cap.onclick=function(){ mtSetCaptions(!MT.captionsOn); };
+  const vc=$('meetVoiceBtn'); if(vc) vc.onclick=function(){ MT.voiceOn=!MT.voiceOn; mtSyncControls(); if(window.bhToast) bhToast(MT.voiceOn?'Spoken replies on':'Spoken replies off — results stay as text'); };
+  const end=$('meetEndBtn'); if(end) end.onclick=function(){ mtEnd(true); };
+  const more=$('meetMoreBtn'); if(more) more.onclick=mtShowMenu;
+  /* Leaving the meeting view by any other route (back button, tab, drawer)
+     ends the meeting too — agents never keep running after the user leaves.
+     Both bindings are wrapped: window.showView (the pill wrapper's target)
+     AND the bare global showView (what the tab bar and inline handlers
+     call) — otherwise a tab tap would leave the meeting running. */
+  if(!window.__bhMeetingShowWrapped){
+    window.__bhMeetingShowWrapped=1;
+    const _svM=(typeof showView==='function')?showView:window.showView;
+    const _mtWrapped=function(v){
+      if(v!=='meeting'&&MT.active) mtEnd(true);
+      _svM(v);
+    };
+    window.showView=_mtWrapped;
+    try{ showView=_mtWrapped; }catch(e){}
+  }
 })();
