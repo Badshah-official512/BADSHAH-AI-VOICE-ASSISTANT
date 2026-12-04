@@ -12,6 +12,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import dev.pages.badshah222ai.BadshahApp
 import dev.pages.badshah222ai.domain.AiException
+import dev.pages.badshah222ai.domain.Provider
 import dev.pages.badshah222ai.data.ai.ImageGenerationService
 import dev.pages.badshah222ai.data.ai.http
 import kotlinx.coroutines.Dispatchers
@@ -127,7 +128,7 @@ class ArtistViewModelV9(app: Application) : AndroidViewModel(app) {
                 // edited one if present, otherwise auto-enhance now.
                 val fullPrompt = if (enhancedPrompt.value.isNotBlank()) enhancedPrompt.value.trim()
                     else buildEnhancedPrompt(raw, style.value)
-                val url = ImageGenerationService.generateImageUrl(fullPrompt, container.store.imageModel)
+                val url = ImageGenerationService.generateImageUrl(fullPrompt, container.store.imageModel, container.store.apiKey(Provider.FUSION).orEmpty())
                 val img = GeneratedImage(url, fullPrompt, style.value.label)
                 result.value = img
                 recent.value = (listOf(img) + recent.value).take(12)

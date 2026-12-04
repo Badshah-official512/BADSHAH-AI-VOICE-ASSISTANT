@@ -12,6 +12,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import dev.pages.badshah222ai.BadshahApp
 import dev.pages.badshah222ai.domain.AiException
+import dev.pages.badshah222ai.domain.Provider
 import dev.pages.badshah222ai.data.ai.ImageGenerationService
 import dev.pages.badshah222ai.data.ai.http
 import kotlinx.coroutines.Dispatchers
@@ -74,7 +75,7 @@ class ImageGenViewModelV9(app: Application) : AndroidViewModel(app) {
      * the free Pollinations URL as the always-answers fallback.
      */
     private suspend fun generateImageUrl(prompt: String): String {
-        return ImageGenerationService.generateImageUrl(prompt, container.store.imageModel)
+        return ImageGenerationService.generateImageUrl(prompt, container.store.imageModel, container.store.apiKey(Provider.FUSION).orEmpty())
     }
 
     /** Voice prompt: fills the prompt field from speech (v8.0 SpeechInput). */

@@ -21,7 +21,15 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.WindowManager
 import dev.pages.badshah222ai.MainActivity
+import androidx.compose.ui.graphics.toArgb
 import dev.pages.badshah222ai.R
+import dev.pages.badshah222ai.domain.Feeling
+import dev.pages.badshah222ai.ui.character.CharState
+import dev.pages.badshah222ai.ui.overlay.OverlayEmotion
+import dev.pages.badshah222ai.ui.overlay.OverlayTranscriptLine
+import dev.pages.badshah222ai.ui.overlay.OverlayUiState
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import java.util.Arrays
 import java.util.Random
 import kotlin.math.cos
@@ -139,6 +147,104 @@ class FloatingOrbService : Service() {
         private fun resetVoiceLevel() {
             voiceLevel = 0f
             lastVoiceReportAt = 0L
+        }
+
+        // ---- v9.0 Team C: orb states + guardian dot (APK-DESIGN §4, §5.2) ----
+        // Orb states per §4: idle / listening / speaking / thinking / emotion.
+        // EMOTION carries a glow colour set from the Awareness emotion
+        // detection (sadness / anger / happiness / affection). Never a face,
+        // never text on the orb. The Live team / A2 screen drives this with
+        // setOrbState(); the orb view reads it on its 600ms loop.
+        enum class OrbState { IDLE, LISTENING, SPEAKING, THINKING, EMOTION }
+        @Volatile var orbState: OrbState = OrbState.IDLE
+        /** Emotion glow colour (ARGB) when orbState == EMOTION, else null. */
+        @Volatile var emotionColor: Int? = null
+
+        @JvmStatic
+        fun setOrbState(state: OrbState, emotionArgb: Int? = null) {
+            orbState = state
+            emotionColor = if (state == OrbState.EMOTION) emotionArgb else null
+            val svc = instance
+            if (svc != null) {
+                Handler(Looper.getMainLooper()).post {
+                    svc.orb?.apply {
+                        this.orbState = state
+                        this.emotionColor = emotionArgb
+                    }
+                }
+            }
+            // Overlay state feed (Integration, Team A): the Compose
+            // bubble/panel read the same state. EMOTION maps the ARGB
+            // onto the closest OverlayEmotion glow; any other state keeps
+            // the last emotion. `feeling` is NOT touched here — it is fed
+            // separately by setFeeling (Fix pass), so a state change never
+            // clears the current feeling.
+            val cur = _overlayState.value
+            val mappedEmotion = if (state == OrbState.EMOTION) {
+                OverlayEmotion.entries.firstOrNull { it.glow.toArgb() == emotionArgb }
+                    ?: OverlayEmotion.NONE
+            } else cur.emotion
+            _overlayState.value = cur.copy(
+                charState = when (state) {
+                    OrbState.IDLE -> CharState.Idle
+                    OrbState.LISTENING -> CharState.Listening
+                    OrbState.SPEAKING -> CharState.Speaking
+                    OrbState.THINKING -> CharState.Thinking
+                    OrbState.EMOTION -> cur.charState
+                },
+                emotion = mappedEmotion,
+                listening = state == OrbState.LISTENING,
+            )
+        }
+
+        // ---- v9.0 Integration (Team A): Compose overlay state ----
+        // The shared OverlayUiState the WindowManager ComposeView reads
+        // (ui/overlay OverlayBubble/OverlayPanel). Fed by the A2 ViewModel
+        // during a call (orb state, mic level, final transcript lines,
+        // feeling via setFeeling — Fix pass) and by applyVisibility
+        // (screenWatchOn). Without a feeling the glow falls back to the
+        // Awareness emotion / red default, as the composables handle.
+        private val _overlayState = MutableStateFlow(OverlayUiState())
+        val overlayState: StateFlow<OverlayUiState> = _overlayState
+
+        /** True when the Compose overlay host attached (see onCreate). */
+        @Volatile var overlayHostActive = false
+            private set
+
+        /** The Compose overlay is the primary floating UI in v9.0. */
+        private const val USE_COMPOSE_OVERLAY = true
+
+        /** End-button hook: set by the A2 ViewModel while a call is live
+         *  (→ VoiceCallViewModelV9.endCall()); null when no call is live,
+         *  in which case the panel's End button opens the app instead. */
+        @Volatile var onEndCallRequested: (() -> Unit)? = null
+
+        /** Appends one final transcript line to the overlay panel (max 20,
+         *  newest last in the flow; the panel sorts newest-first). Called
+         *  by the A2 ViewModel for final turns only. */
+        @JvmStatic
+        fun pushTranscript(role: String, text: String) {
+            val clean = text.trim()
+            if (clean.isEmpty()) return
+            val cur = _overlayState.value
+            val last = cur.transcript.lastOrNull()
+            if (last?.who == role && last.text == clean) return
+            _overlayState.value = cur.copy(
+                transcript = (cur.transcript + OverlayTranscriptLine(role, clean)).takeLast(20),
+            )
+        }
+
+        /**
+         * Team F feeling feed (Fix pass, 2026-12-03): the A2 ViewModel maps
+         * NativeLiveClient.currentFeeling here on every turn end; the
+         * bubble/panel glow follows the feeling (OrbEmotions) instead of
+         * falling back to the Awareness emotion / red default. Null clears
+         * it (call ended). Replaces the old "feeling stays null (Team F
+         * owns it)" note — the feed is now wired.
+         */
+        @JvmStatic
+        fun setFeeling(feeling: Feeling?) {
+            _overlayState.value = _overlayState.value.copy(feeling = feeling)
         }
     }
 
@@ -507,6 +613,16 @@ class PillBarView(ctx: Context, private val sphereBmp: Bitmap?) : View(ctx) {
  */
 class AgenticOrbView(ctx: Context) : View(ctx) {
     private val d = ctx.resources.displayMetrics.density
+
+    // v9.0 Team C (§4): orb state + emotion glow colour, driven by
+    // FloatingOrbService.setOrbState(). EMOTION tints the halo with the
+    // detected emotion's colour; THINKING draws a rotating gold arc.
+    // The feeling's ARGB arrives here via setOrbState(EMOTION, argb);
+    // its energy does NOT (the contract carries colour only), so the
+    // globe uses the default energy 0.5 — the Compose overlay path
+    // (bubble/panel) has the full feeling and is the primary UI.
+    @Volatile var orbState: FloatingOrbService.Companion.OrbState = FloatingOrbService.Companion.OrbState.IDLE
+    @Volatile var emotionColor: Int? = null
 
     // Palette — Royal Red theme. Sirf red + white-hot cores; koi purple,
     // blue, teal ya green nahi. Gold bhi nahi (arch wali wajah, upar dekho).

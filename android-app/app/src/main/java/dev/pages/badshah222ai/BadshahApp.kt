@@ -5,6 +5,7 @@ import android.app.NotificationManager
 import dev.pages.badshah222ai.core.CrashLog
 import dev.pages.badshah222ai.core.EnginePrefs
 import dev.pages.badshah222ai.core.MemoryStore
+import dev.pages.badshah222ai.core.ProactiveEngine
 import dev.pages.badshah222ai.core.SecureStore
 import dev.pages.badshah222ai.data.ai.AiRepository
 import dev.pages.badshah222ai.data.auth.AuthRepository
@@ -40,6 +41,8 @@ class Container(app: Application) {
      *  block + visual notes + pending queue + Supabase sync). The uid
      *  comes from Firebase Auth; null when signed out (on-device only). */
     val memoryStore = MemoryStore(app, enginePrefs, memorySync) { auth.current?.uid }
+    /** Proactive safe actions: 6-hourly WorkManager checks + cold start. */
+    val proactive = ProactiveEngine(app, enginePrefs)
 }
 
 class BadshahApp : Application() {

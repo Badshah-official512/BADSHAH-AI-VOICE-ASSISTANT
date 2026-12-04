@@ -24,15 +24,18 @@ object ImageGenerationService {
     /**
      * Generates an image for [prompt] and returns its hosted URL.
      * [imageModel] is the user's chosen model from SecureStore
+     * [apiKey] is the caller's stored FT Fusion key (SecureStore) —
+     * v8.1.2 carries NO built-in key; a blank key fails honestly
+     * (no_key) and the chain falls through to Pollinations.
      * ("fusion-uni", "fusion-astra" or "pollinations") — the same value
      * A3 reads from container.store.imageModel. Behaviour is identical
      * to the old A3 private generateImageUrl, which now delegates here.
      */
-    suspend fun generateImageUrl(prompt: String, imageModel: String): String {
+    suspend fun generateImageUrl(prompt: String, imageModel: String, apiKey: String): String {
         if (imageModel == "pollinations") return Pollinations.imageUrl(prompt)
         val second = if (imageModel == "fusion-uni") "fusion-astra" else "fusion-uni"
-        runCatching { return FtFusion.image(imageModel, prompt) }
-        runCatching { return FtFusion.image(second, prompt) }
+        runCatching { return FtFusion.image(imageModel, prompt, apiKey) }
+        runCatching { return FtFusion.image(second, prompt, apiKey) }
         return Pollinations.imageUrl(prompt)
     }
 }
