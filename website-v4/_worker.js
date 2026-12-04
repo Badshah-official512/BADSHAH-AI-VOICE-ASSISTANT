@@ -14,12 +14,18 @@
 //   env ADMIN_PASSWORD remains as a fallback if the RPC is unavailable.
 //
 // Secrets (Cloudflare):
-//   (v5: FT Fusion removed — chat/image/voice/video all run on Gemini + Groq pools)
+//   (v8.1.2, owner order 2026-12-04: FT Fusion RE-ADDED for chat models — supersedes
+//    the 2026-11-18 v5 removal. Key in Supabase api_keys provider 'ft-fusion'; the key
+//    VALUE never appears in code/docs/logs. Chat/image/voice/video otherwise run on Gemini + Groq pools.)
 //   SUPABASE_SERVICE_ROLE_KEY  server-side only (key pool + admin actions)
 //   ADMIN_PASSWORD             fallback only (primary = Supabase)
 //
 // Routes:
-//   GET  /api/chat?model=..&q=..        FT Fusion proxy (all models free)
+//   GET  /api/chat?model=..&q=..        FT Fusion proxy (all models free) — re-added v8.1.2
+//   GET  /api/first-login                first-login identity for this phone (migration 036)
+//   POST /api/first-login {device_anchor, device_label}  record once, never overwrite
+//   GET  /api/code-sync                  recent code artifacts (migration 036)
+//   POST /api/code-sync {project?, language?, summary, snippet?}  save a code artifact
 //   GET  /api/chat?provider=groq&q=..   Groq chat via pooled key
 //   GET  /api/live-key                  caller's OWN saved Gemini key, BYOK-only (login required) — pooled key never leaves the server
 //   POST /api/my-key {provider:'gemini', key:'...'}  save caller's OWN Gemini key (user_provider_keys, 028); DELETE removes it
@@ -32,8 +38,10 @@
 //   POST /api/tts {text, voice}         ElevenLabs TTS via pooled key → audio/mpeg
 //   POST /admin-api/<action>            Admin gateway (x-admin-password header)
 
-/* v5 (owner order 2026-11-18): FT Fusion REMOVED completely.
-   Chat = Gemini (REST) + Groq. Images = Gemini image models. Voice = Gemini TTS.
+/* v8.1.2 (owner order 2026-12-04): FT Fusion RE-ADDED for chat models —
+   supersedes the 2026-11-18 v5 removal (which is recorded here for history, not
+   as the current state). Chat = Gemini (REST) + Groq + FT Fusion (13 models).
+   Images = Gemini image models. Voice = Gemini TTS.
    Live calls = Gemini Live. Video = Gemini video models.
    NOTE: the owner's current Gemini keys (AQ. format) are LIVE-SCOPED — REST calls
    return 403, Live WebSocket works. So every REST feature tries Gemini first and
@@ -49,12 +57,19 @@ const GEMINI_CHAT_MODELS = new Set(['gemini-3.8-flash', 'gemini-3.5-flash-lite',
    through to the keyless Pollinations route). IDs stay because /api/image needs
    an accepted model param; the provider chain behind them is the resilience. */
 const GEMINI_IMAGE_MODELS = new Set(['gemini-3.1-flash-image', 'gemini-3-pro-image']);
+/* v8.1.2 FT selector fix (2026-12-05): FT image models — fusion-uni + fusion-astra
+   return an image URL (d.image.image_url), not text. They are in config.js imageModels. */
+const FT_IMAGE_MODELS = new Set(['fusion-uni', 'fusion-astra']);
 const GEMINI_TTS_MODEL = 'gemini-3.8-flash-tts';
 const GEMINI_VIDEO_MODELS = new Set(['gemini-omni-1.1-flash', 'veo-3.1-generate-preview']);
 const GEMINI_REST = 'https://generativelanguage.googleapis.com/v1beta/models/';
 const SUPABASE_URL = 'https://aghlacmqlagmigoznxlm.supabase.co';
 const FIREBASE_PROJECT = 'badshah-ai-badshah222';
-/* (FT Fusion model set removed in v5) */
+/* v8.1.2: FT Fusion model set lives in config.js (ftFusionModels = 10 CHAT models;
+   imageModels += fusion-uni + fusion-astra). Chat leg = ftFusionAnswer() below;
+   image leg = ftFusionImage(). FIXED 2026-12-05 (live probe): the two invalid models
+   (max/flex) are gone (400 "Invalid model"); fusion-vortex is a valid chat model —
+   added; uni/astra return images, not text. */
 const MAX_Q_CHARS = 65000;
 const RATE_LIMIT = 40;
 const RATE_WINDOW_MS = 60 * 1000;
@@ -234,6 +249,86 @@ async function oaiAnswerRetry(env, provider, baseUrl, model, q, k, sysExtra) {
   if (r && r.ok) { const d = await r.json(); await touchKey(env, k); return ((d.choices && d.choices[0] && d.choices[0].message && d.choices[0].message.content) || ''); }
   return null;
 }
+/* v8.1.2 Issue 7: FT Fusion chat leg (GET Q&A endpoint — NOT OpenAI-compatible,
+   so it has its own function, not oaiAnswer). Response shape was PROBED 2026-12-04
+   WITHOUT a key: reachable, answers 401 {"status":"error","error":"Invalid or missing
+   API key"} with no key. The keyed shape is unknown from code (v5 deleted the old
+   parser), so ftFusionParse is defensive: JSON fields text/reply/answer/response/
+   result/choices[0].message.content, else the raw body; empty -> null -> fall
+   through to Gemini. The key VALUE never appears here — poolKeys(env,'ft-fusion')
+   reads Supabase api_keys. FT replies do NOT receive memory system context (the
+   endpoint takes only key/model/q) — the FT group UI says "Replies use the model
+   directly". */
+function ftFusionParse(body) {
+  const t = String(body || '').trim();
+  if (!t) return null;
+  try {
+    const d = JSON.parse(t);
+    if (typeof d === 'string') return d.trim() || null;
+    if (d && typeof d === 'object') {
+      const cands = [d.text, d.reply, d.answer, d.response, d.result];
+      for (const c of cands) { if (typeof c === 'string' && c.trim()) return c.trim(); }
+      const ch = d.choices && d.choices[0] && d.choices[0].message && d.choices[0].message.content;
+      if (typeof ch === 'string' && ch.trim()) return ch.trim();
+      if (typeof d.error === 'string' && d.error.trim()) return null;
+    }
+  } catch (e) { /* not JSON — fall through to raw body */ }
+  if (/^\s*\{/.test(t)) return null;
+  return t || null;
+}
+async function ftFusionAnswer(env, model, q) {
+  if (!env.SUPABASE_SERVICE_ROLE_KEY) return null;
+  const keys = await poolKeys(env, 'ft-fusion').catch(() => []);
+  for (const k of keys) {
+    const u = 'https://ft-fusion.shehryarteam8876.workers.dev/ft/api'
+      + '?key=' + encodeURIComponent(k.key_value)
+      + '&model=' + encodeURIComponent(model)
+      + '&q=' + encodeURIComponent(q);
+    const r = await fetchT(u, { method: 'GET' }, 25000).catch(() => null);
+    if (!r) continue;
+    if (r.status === 401 || r.status === 403) { markKeyDead('ft-fusion', k, r.status); continue; }
+    if (!r.ok) continue;
+    const body = await r.text().catch(() => '');
+    const text = ftFusionParse(body);
+    if (text) { await touchKey(env, k); return text; }
+  }
+  return null;
+}
+/* v8.1.2 FT selector fix (2026-12-05): FT IMAGE leg — fusion-uni / fusion-astra.
+   Probed 2026-12-05 (astra, live): the endpoint returns
+   {status:"success", image:{type:"image", image_url:"https://.../cdn.img/<id>",
+   expires_in:3600, ...}} — a hosted image URL, NOT text. (fusion-uni was 502
+   "model service temporarily unavailable" at probe time — same endpoint, same
+   shape when it is back up.) Defensive parse: image.image_url || image_url ||
+   url || image (string); anything else -> null -> the caller falls through to
+   the Pollinations chain. Image generation is slower than chat, so the timeout
+   is 45s (same as the Pollinations leg). The key VALUE never appears here —
+   poolKeys(env,'ft-fusion') reads Supabase api_keys. The returned URL expires
+   after 3600s — the client shows it immediately. */
+async function ftFusionImage(env, model, q) {
+  if (!env.SUPABASE_SERVICE_ROLE_KEY) return null;
+  const keys = await poolKeys(env, 'ft-fusion').catch(() => []);
+  for (const k of keys) {
+    const u = 'https://ft-fusion.shehryarteam8876.workers.dev/ft/api'
+      + '?key=' + encodeURIComponent(k.key_value)
+      + '&model=' + encodeURIComponent(model)
+      + '&q=' + encodeURIComponent(q);
+    const r = await fetchT(u, { method: 'GET' }, 45000).catch(() => null);
+    if (!r) continue;
+    if (r.status === 401 || r.status === 403) { markKeyDead('ft-fusion', k, r.status); continue; }
+    if (!r.ok) continue;
+    const d = await r.json().catch(() => null);
+    if (!d || typeof d !== 'object') continue;
+    const im = d.image;
+    const url = (im && typeof im === 'object' && typeof im.image_url === 'string' && im.image_url)
+      || (typeof d.image_url === 'string' && d.image_url)
+      || (typeof d.url === 'string' && d.url)
+      || (typeof im === 'string' && im)
+      || null;
+    if (url && /^https?:\/\//.test(url)) { await touchKey(env, k); return url; }
+  }
+  return null;
+}
 async function workersAiAnswer(env, q, sysExtra) {
   if (!env.AI || !env.AI.run) return null;
   const sys = CHAT_SYSTEM + (sysExtra ? '\n' + sysExtra : ''); /* WS2 */
@@ -384,16 +479,25 @@ async function ws2LoadMemContext(env, payload) {
   const uid = payload.user_id || payload.sub;
   const displayName = payload.name || null;
   try {
-    const [mems, prof] = await Promise.all([
+    /* v8.1.2 Issue 6: first-login identity + last 3 code artifacts join the
+       recall context. Both tables are migration 036 (NOT RUN yet) — a missing
+       table throws inside sbAdmin and lands here as [], so recall keeps working. */
+    const [mems, prof, firstLogin, codeRows] = await Promise.all([
       sbAdmin(env, 'memories?select=id,kind,text,created_at&user_id=eq.' + encodeURIComponent(uid) + '&order=created_at.desc&limit=20').catch(() => []),
-      sbAdmin(env, 'web_users?select=name,about&firebase_uid=eq.' + encodeURIComponent(uid) + '&limit=1').catch(() => [])
+      sbAdmin(env, 'web_users?select=name,about&firebase_uid=eq.' + encodeURIComponent(uid) + '&limit=1').catch(() => []),
+      sbAdmin(env, 'first_login_identities?select=device_anchor,device_label,first_login_at&user_id=eq.' + encodeURIComponent(uid) + '&order=first_login_at.asc&limit=1').catch(() => []),
+      sbAdmin(env, 'code_artifacts?select=project,language,summary,created_at&user_id=eq.' + encodeURIComponent(uid) + '&order=created_at.desc&limit=3').catch(() => [])
     ]);
     const rows = Array.isArray(mems) ? mems : [];
     const pr = Array.isArray(prof) && prof[0] ? prof[0] : null;
+    const fl = Array.isArray(firstLogin) && firstLogin[0] ? firstLogin[0] : null;
+    const codes = Array.isArray(codeRows) ? codeRows : [];
     const name = (pr && pr.name) || displayName || null;
     const parts = [];
     if (name) parts.push('name=' + String(name).slice(0, 80));
     if (pr && pr.about) parts.push('about=' + String(pr.about).slice(0, 200));
+    if (fl && fl.first_login_at) parts.push('first login on this phone: ' + String(fl.first_login_at).slice(0, 10) + (fl.device_label ? ' (' + String(fl.device_label).slice(0, 40) + ')' : ''));
+    if (codes.length) parts.push('recent coding work: ' + codes.map(c => String(c.summary || '').slice(0, 100)).filter(Boolean).join(' • '));
     const facts = rows.filter(m => m.kind !== 'style').map(m => String(m.text || '')).filter(Boolean);
     let ctx = '';
     if (parts.length || facts.length) {
@@ -494,6 +598,28 @@ async function ws2ExtractMemory(env, uid, rawText, existingMems) {
     if (!env.SUPABASE_SERVICE_ROLE_KEY) return;
     const mems = Array.isArray(existingMems) ? existingMems : [];
     const norm = s => String(s || '').toLowerCase().replace(/^name:\s*/, '').trim();
+    /* v8.1.2 Issue 6(c): CODING-session capture — same rules as the client
+       (project name, language, what was built; no keystrokes, no file dumps).
+       Saves a kind:'kaam' memory AND a code_artifacts row (migration 036);
+       a missing table degrades silently — the chat reply is never affected. */
+    try {
+      const codeRe = /(built|created|made|wrote|fixed|finished|deployed|designed)\b[^.!?]{0,120}\b(website|landing page|app|web app|page|component|function|feature|api|screen|button|video|apk|project)\b/i;
+      const cm = t.match(codeRe);
+      const hasCode = t.indexOf('```') >= 0 || /\b(function|const |let |import |def |class |<html|css|javascript|python|react|html)\b/i.test(t);
+      if ((cm || hasCode) && t.length >= 12) {
+        let lang = '';
+        if (/\bpython\b/i.test(t)) lang = 'Python'; else if (/\breact\b/i.test(t)) lang = 'React'; else if (/\bjavascript\b/i.test(t)) lang = 'JavaScript'; else if (/\bhtml\b/i.test(t)) lang = 'HTML'; else if (/\bcss\b/i.test(t)) lang = 'CSS';
+        let proj = '';
+        const pm = t.match(/project\s*[:\-]?\s*([A-Za-z0-9 _-]{2,30})/i) || t.match(/\bmy\s+([A-Za-z0-9_-]{2,24})\s+(website|app|project)\b/i);
+        if (pm) proj = (pm[1] || '').trim();
+        const what = (cm ? cm[0] : 'Worked on code').replace(/\s+/g, ' ').trim().slice(0, 120);
+        const summary = 'Built: ' + what + (lang ? ' (' + lang + ')' : '') + (proj ? ' — project: ' + proj : '');
+        if (!mems.some(m => norm(m.text) === norm(summary))) {
+          await sbAdmin(env, 'memories', { method: 'POST', body: JSON.stringify({ user_id: uid, kind: 'kaam', text: summary.slice(0, 300) }) }).catch(() => {});
+          await sbAdmin(env, 'code_artifacts', { method: 'POST', body: JSON.stringify({ user_id: uid, project: proj || null, language: lang || null, summary: summary.slice(0, 500), snippet: '' }) }).catch(() => {});
+        }
+      }
+    } catch (e) {}
     const nameMatch = ws2NameMatch(t);
     const name = nameMatch && nameMatch.name;
     if (name) {
@@ -616,6 +742,13 @@ async function handleChat(req, env, url, ctx) {
     return json(502, { error: 'Mistral abhi jawab nahi de raha — Admin Panel mein key check karo, ya thodi dair baad try karo.' });
   }
 
+  if (provider === 'ft-fusion') {
+    const model = url.searchParams.get('model') || 'fusion-pulse'; /* v8.1.2 FT fix 2026-12-05: the old default model is invalid (400) — default is a valid chat model */
+    const text = await ftFusionAnswer(env, model, q);
+    if (text !== null) return json(200, { text, provider: 'ft-fusion', model });
+    /* falls through to the Gemini default on null (same as groq/openrouter) */
+  }
+
   const model = url.searchParams.get('model') || 'gemini-3.5-flash-lite'; /* v7.8.3: default = the one live-proven Gemini chat model (B1) */
   if (!GEMINI_CHAT_MODELS.has(model)) return json(400, { error: 'Unknown model: ' + model });
   const gtext = await geminiAnswer(env, model, q, ws2Sys);
@@ -701,11 +834,20 @@ async function handleImage(req, env, url, ctx) {
   }
   if (!q && inPart) q = 'Edit this image';
   if (!q) return json(400, { error: 'q is empty' });
-  if (!GEMINI_IMAGE_MODELS.has(model)) return json(400, { error: 'Unknown image model: ' + model });
+  /* v8.1.2 FT selector fix (2026-12-05): FT image models go to FT first; on null
+     fall through to the Pollinations chain below (Gemini cannot serve FT model IDs,
+     so the Gemini loop is skipped for them). */
+  if (FT_IMAGE_MODELS.has(model)) {
+    const ftImg = await ftFusionImage(env, model, q);
+    if (ftImg) return json(200, { image: ftImg, provider: 'ft-fusion', model });
+  }
+  if (!GEMINI_IMAGE_MODELS.has(model) && !FT_IMAGE_MODELS.has(model)) return json(400, { error: 'Unknown image model: ' + model });
   /* v7.9.0 TASK C: generation scan (R6 volume + R3/R4/R9 on the prompt),
      fire-and-forget — never delays the image. */
   misuseFire(env, ctx, misuseScanGeneration(env, { text: q, route: 'image', req }));
-  if (env.SUPABASE_SERVICE_ROLE_KEY) {
+  /* v8.1.2 FT fix: the Gemini loop only runs for Gemini image models — an FT model
+     that fell through (FT down) goes straight to the Pollinations chain below. */
+  if (GEMINI_IMAGE_MODELS.has(model) && env.SUPABASE_SERVICE_ROLE_KEY) {
     const keys = await poolKeys(env, 'gemini').catch(() => []);
     for (const k of keys) {
       const parts = [{ text: q }];
@@ -4116,6 +4258,84 @@ async function handleChatHistory(req, env, url) {
   } catch (e) { return notReady(); }
 }
 /* device-control queue (web -> Android app / desktop agent) */
+/* ---------------- /api/first-login (v8.1.2 Issue 6, migration 036 — NOT RUN yet) ----------------
+   First-login identity for this phone: the client sends its device_anchor
+   (native deviceAnchor() or a once-generated local value) + device_label on
+   login; the FIRST login for that anchor is recorded once and NEVER
+   overwritten. GET returns {first_login_at, account, is_mine} for the
+   Memory view's read-only line. Firebase-login-gated, owner-scoped by the
+   verified uid, same auth pattern as /api/memories and /api/chat-history.
+   While 036 is unrun the table is absent: every call answers an honest
+   503 FIRST_LOGIN_NOT_READY and the client keeps its local cache. */
+async function handleFirstLogin(req, env, url) {
+  if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
+  const ip = req.headers.get('cf-connecting-ip') || 'unknown';
+  if (rateLimited(ip)) return json(429, { error: 'Too many requests — thoda ruk kar try karo.' }, CORS);
+  const authz = req.headers.get('authorization') || '';
+  const token = authz.startsWith('Bearer ') ? authz.slice(7) : null;
+  const payload = token ? await verifyFirebaseToken(token) : null;
+  if (!payload) return json(401, { error: 'login required' }, CORS);
+  if (!env.SUPABASE_SERVICE_ROLE_KEY) return json(503, { error: 'backend key missing' }, CORS);
+  const uid = payload.user_id || payload.sub;
+  const notReady = () => json(503, { error: 'First-login record is not available yet — please try again later.', code: 'FIRST_LOGIN_NOT_READY' }, CORS);
+  try {
+    if (req.method === 'GET') {
+      const rows = await sbAdmin(env, 'first_login_identities?select=device_anchor,device_label,first_login_at&user_id=eq.' + encodeURIComponent(uid) + '&order=first_login_at.asc&limit=1');
+      const r = Array.isArray(rows) && rows[0] ? rows[0] : null;
+      return json(200, { first_login_at: r ? r.first_login_at : null, account: payload.email || null, is_mine: !!r, device_label: r ? r.device_label : null }, CORS);
+    }
+    if (req.method === 'POST') {
+      const body = await req.json().catch(() => ({}));
+      const anchor = String(body.device_anchor || '').trim().slice(0, 128);
+      const label = String(body.device_label || '').trim().slice(0, 120);
+      if (!anchor) return json(400, { error: 'device_anchor required' }, CORS);
+      const existing = await sbAdmin(env, 'first_login_identities?select=device_anchor,device_label,first_login_at,user_id&device_anchor=eq.' + encodeURIComponent(anchor) + '&limit=1');
+      if (Array.isArray(existing) && existing.length) {
+        const r = existing[0];
+        return json(200, { first_login_at: r.first_login_at, account: payload.email || null, is_mine: String(r.user_id) === String(uid), device_label: r.device_label }, CORS);
+      }
+      const now = new Date().toISOString();
+      const ins = await sbAdmin(env, 'first_login_identities', { method: 'POST', body: JSON.stringify({ user_id: uid, device_anchor: anchor, device_label: label || null, first_login_at: now }) });
+      const r = Array.isArray(ins) && ins[0] ? ins[0] : { first_login_at: now, device_label: label || null };
+      return json(200, { first_login_at: r.first_login_at, account: payload.email || null, is_mine: true, device_label: r.device_label }, CORS);
+    }
+    return json(405, { error: 'method not allowed' }, CORS);
+  } catch (e) { return notReady(); }
+}
+
+/* ---------------- /api/code-sync (v8.1.2 Issue 6, migration 036 — NOT RUN yet) ----------------
+   Code-artifact sync: the client queues coding-session captures (project,
+   language, summary — never full file dumps) and flushes them here on
+   login; GET returns the caller's recent artifacts for recall. Same
+   Firebase-login gating and 503 CODE_SYNC_NOT_READY degradation as
+   /api/first-login above. */
+async function handleCodeSync(req, env, url) {
+  if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
+  const ip = req.headers.get('cf-connecting-ip') || 'unknown';
+  if (rateLimited(ip)) return json(429, { error: 'Too many requests — thoda ruk kar try karo.' }, CORS);
+  const authz = req.headers.get('authorization') || '';
+  const token = authz.startsWith('Bearer ') ? authz.slice(7) : null;
+  const payload = token ? await verifyFirebaseToken(token) : null;
+  if (!payload) return json(401, { error: 'login required' }, CORS);
+  if (!env.SUPABASE_SERVICE_ROLE_KEY) return json(503, { error: 'backend key missing' }, CORS);
+  const uid = payload.user_id || payload.sub;
+  const notReady = () => json(503, { error: 'Code sync is not available yet — please try again later.', code: 'CODE_SYNC_NOT_READY' }, CORS);
+  try {
+    if (req.method === 'GET') {
+      const rows = await sbAdmin(env, 'code_artifacts?select=id,project,language,summary,created_at&user_id=eq.' + encodeURIComponent(uid) + '&order=created_at.desc&limit=20');
+      return json(200, { artifacts: Array.isArray(rows) ? rows : [] }, CORS);
+    }
+    if (req.method === 'POST') {
+      const body = await req.json().catch(() => ({}));
+      const summary = String(body.summary || '').trim().slice(0, 500);
+      if (!summary) return json(400, { error: 'summary required' }, CORS);
+      const ins = await sbAdmin(env, 'code_artifacts', { method: 'POST', body: JSON.stringify({ user_id: uid, project: String(body.project || '').slice(0, 120) || null, language: String(body.language || '').slice(0, 40) || null, summary, snippet: String(body.snippet || '').slice(0, 2000) || null }) });
+      return json(200, { ok: true, id: Array.isArray(ins) && ins[0] ? ins[0].id : null }, CORS);
+    }
+    return json(405, { error: 'method not allowed' }, CORS);
+  } catch (e) { return notReady(); }
+}
+
 async function handleDeviceCmd(req, env) {
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
   const authz = req.headers.get('authorization') || '';
@@ -10380,6 +10600,8 @@ export default {
     if (url.pathname === '/api/profile-sync') return handleProfileSync(req, env);
     if (url.pathname === '/api/memories') return handleMemories(req, env, url);
     if (url.pathname === '/api/chat-history') return handleChatHistory(req, env, url); /* WS2, migration 033 — NOT RUN yet */
+    if (url.pathname === '/api/first-login') return handleFirstLogin(req, env, url); /* v8.1.2 Issue 6, migration 036 — NOT RUN yet */
+    if (url.pathname === '/api/code-sync') return handleCodeSync(req, env, url); /* v8.1.2 Issue 6, migration 036 — NOT RUN yet */
     if (url.pathname === '/api/news') return handleNews();
     if (url.pathname === '/api/search') return handleSearch(req, env, url); /* v8.1.0: Tavily web search, pooled 'tavily' key */
     if (url.pathname.startsWith('/api/tools/')) return handleTools(req, env, url);
