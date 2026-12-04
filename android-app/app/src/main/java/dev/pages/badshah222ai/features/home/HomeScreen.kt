@@ -44,8 +44,11 @@ import dev.pages.badshah222ai.BadshahApp
 import dev.pages.badshah222ai.R
 import dev.pages.badshah222ai.data.phone.PhoneResult
 import dev.pages.badshah222ai.data.ai.*
+import dev.pages.badshah222ai.data.local.OutboxStore
+import dev.pages.badshah222ai.data.local.QueuedStatus
 import dev.pages.badshah222ai.domain.*
 import dev.pages.badshah222ai.features.auth.SessionViewModel
+import dev.pages.badshah222ai.features.settings.V9Prefs
 import dev.pages.badshah222ai.ui.character.CharState
 import dev.pages.badshah222ai.ui.orb.VoiceOrb
 import dev.pages.badshah222ai.ui.theme.*
@@ -88,6 +91,20 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
     fun stopLiveSession() = c.live.stop()
     private var convoId: String? = null
     private var lastAction: PhoneAction? = null
+
+    // ---- A22 outbox (Feature Gaps pass, 2026-12-03) ----
+    // Messages sent while Offline mode is ON are persisted in OutboxStore
+    // (on-device JSON, never invented) and replayed through the normal
+    // send path when the app is back online. Phone actions (calls, SMS,
+    // …) are never queued — only plain chat text is.
+    // (CI #238 FIX, 2026-12-05: restored verbatim from v9.0.1 — the
+    // v8.1.2 push dropped this block and AppNav/StorageOfflineScreenV9
+    // still call HomeViewModel.flushOutbox().)
+    private val outboxStore = OutboxStore(getApplication())
+    private val v9prefs = V9Prefs(getApplication())
+    val outbox = MutableStateFlow(outboxStore.list())
+    fun refreshOutbox() { outbox.value = outboxStore.list() }
+    fun deleteQueued(id: String) { outboxStore.remove(id); refreshOutbox() }
 
     val charState: StateFlow<CharState> = combine(listening, speaking, busy, working, error) { l, s, b, w, e ->
         when { e != null -> CharState.Error; l -> CharState.Listening; b -> CharState.Thinking; w -> CharState.Working; s -> CharState.Speaking; else -> CharState.Idle }
@@ -149,10 +166,82 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /**
+     * Replay the outbox, oldest first, through the normal send path (same
+     * AI reply, same cloud sync). Each item enters the visible chat only
+     * when it is actually sent, and is removed from the store on success.
+     * On the first failure the item is marked FAILED and the flush stops
+     * — the rest stay queued for the next attempt. No-op while Offline
+     * mode is ON. [onDone] runs on completion (A22 refreshes its list).
+     * (CI #238 FIX, 2026-12-05: restored verbatim from v9.0.1 —
+     * StorageOfflineScreenV9 calls HomeViewModel.flushOutbox().)
+     */
+    fun flushOutbox(onDone: () -> Unit = {}) {
+        viewModelScope.launch { flushOutboxNow(); onDone() }
+    }
+
+    /**
+     * Suspending core of [flushOutbox] (QA-FIX F8): the same replay, split
+     * out so [send] can run it sequentially before a live send instead of
+     * racing it in a second coroutine. Failure semantics UNCHANGED: no-op
+     * while Offline mode is ON; on the first failure the item is marked
+     * FAILED and the flush stops — the rest stay queued for the next
+     * attempt.
+     */
+    private suspend fun flushOutboxNow() {
+        if (v9prefs.offlineMode) return
+        val pending = outboxStore.list().filter { it.status == QueuedStatus.QUEUED || it.status == QueuedStatus.FAILED }
+        for (item in pending) {
+            if (busy.value) break // a live send is running; the next send() flushes again
+            outboxStore.updateStatus(item.id, QueuedStatus.SENDING)
+            refreshOutbox()
+            try {
+                add(ChatMessage("user", item.text))
+                sendOnce(item.text)
+                outboxStore.remove(item.id)
+            } catch (e: Exception) {
+                outboxStore.updateStatus(item.id, QueuedStatus.FAILED, (e.message ?: "Send failed").take(120))
+                break
+            }
+            refreshOutbox()
+        }
+        refreshOutbox()
+    }
+
+    /** One chat turn against the AI (user message already added by the caller). Suspends; throws on failure. */
+    private suspend fun sendOnce(t: String) {
+        busy.value = true; status.value = "Thinking..."
+        try {
+            if (isImageRequest(t)) { generateImage(t); return }
+            val emo = c.store.emotionId?.let { Emotions.fromId(it) } ?: Emotions.detect(t)
+            emotion.value = emo
+            val reply = c.ai.chat(messages.value, emo.style)
+            add(ChatMessage("assistant", reply.text)); status.value = "Speaking..."
+            syncToCloud(t, reply)
+            busy.value = false
+            speak(reply.text)
+        } catch (e: AiException) { error.value = e.userMessage; status.value = e.userMessage; throw e }
+        catch (e: Exception) { error.value = "Something went wrong. Please try again."; status.value = error.value!!; throw e }
+        finally { busy.value = false }
+    }
+
     /** Set when the user asks for the assistant's own browser; AppNav navigates, BrowserScreen consumes it. */
     val pendingBrowser = MutableStateFlow<String?>(null)
     /** Set when the user asks to share their screen; AppNav navigates to the Screen Share screen. */
     val pendingScreen = MutableStateFlow(false)
+
+    /**
+     * v9.0.1 Automation System (§10.8): the v8 `pendingBrowser` state,
+     * restored in the new shape. Set when the user asks for the Browser
+     * (blank query); AppNav navigates to the Browser screen and clears
+     * it. A non-empty query goes straight to Chrome via runAutomation
+     * instead — it never sets this state.
+     * (CI #238 FIX, 2026-12-05: restored verbatim from v9.0.1 — the
+     * V9 AppNav reads home.pendingBrowserQuery; the v8.1.2 push dropped
+     * it. handleAction sets it alongside pendingBrowser so both navs
+     * see the same query.)
+     */
+    val pendingBrowserQuery = MutableStateFlow<String?>(null)
 
     private fun handleAction(a: PhoneAction) {
         if (a is PhoneAction.OpenScreen) {
@@ -162,6 +251,7 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
         }
         if (a is PhoneAction.OpenBrowser) {
             pendingBrowser.value = a.query
+            pendingBrowserQuery.value = a.query // CI #238 FIX: V9 AppNav reads pendingBrowserQuery
             reply(if (a.query.isBlank()) "Apna browser khol raha hoon, Boss." else "Browser mein '${a.query}' khol raha hoon, Boss.")
             return
         }
