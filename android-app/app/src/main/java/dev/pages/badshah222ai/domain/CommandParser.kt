@@ -119,8 +119,15 @@ object CommandParser {
         Regex("^google par (.+?) search karo$").find(l)?.let {
             return PhoneAction.Automate("chrome", "search_web", query = original(t, it.groupValues[1]))
         }
-        Regex("^(.+?) search karo$").find(l)?.let {
-            return PhoneAction.Automate("chrome", "search_web", query = original(t, it.groupValues[1]))
+        // "browser ... search karo" is an in-app Browser search, not a bare
+        // Chrome search — the browser check below owns anything mentioning
+        // "browser", so the bare-search catch-all must not swallow it.
+        // (Fix-12: "browser mein cricket search karo" was routed to Chrome
+        // here and never reached the browser check.)
+        if (!l.contains("browser")) {
+            Regex("^(.+?) search karo$").find(l)?.let {
+                return PhoneAction.Automate("chrome", "search_web", query = original(t, it.groupValues[1]))
+            }
         }
         Regex("^(?:search|google|look up)(?: the web)?(?: for)? (.+)$").find(l)?.let { return PhoneAction.WebSearch(original(t, it.groupValues[1])) }
 
