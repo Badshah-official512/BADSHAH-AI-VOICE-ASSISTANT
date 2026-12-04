@@ -462,9 +462,3 @@ fun SettingsScreen(session: SessionViewModel, vm: SettingsViewModel, onBack: () 
         }
     }
 }
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable fun TopBar(title: String, onBack: () -> Unit) {
-    TopAppBar(title = { Text(title) }, navigationIcon = { IconButton(onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } },
-        colors = TopAppBarDefaults.topAppBarColors(containerColor = androidx.compose.ui.graphics.Color.Transparent))
-}

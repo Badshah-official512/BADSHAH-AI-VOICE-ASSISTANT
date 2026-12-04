@@ -36,6 +36,29 @@ class ScreenShareService : Service() {
         val running = MutableStateFlow(false)
         @Volatile private var lastPost = 0L
 
+        /** §7.4: what the assistant says when a screen cannot be seen. */
+        const val SECURE_BLOCKED_MESSAGE = "I cannot see this screen — the app has blocked screen capture."
+        /** §7.4: true while the app in front is FLAG_SECURE (set by the
+         *  A12/accessibility wiring when it detects a secure window). */
+        val secureBlocked = MutableStateFlow(false)
+        fun markSecureBlocked(blocked: Boolean) { secureBlocked.value = blocked }
+        /** §7.3: the app label that blocked the last start attempt, if any. */
+        val blockedByNeverWatch = MutableStateFlow<String?>(null)
+
+        /**
+         * §5.2 frame hook for the native Live client (Team: Live client).
+         * Set by the Live team; receives a small Base64 JPEG (~640 wide,
+         * quality 70) at most once per ~1.2 s, ONLY while a call is live.
+         * The camera feed pauses while sharing, so the two sources never
+         * collide in one video stream. Null = frames stay in [frame] only.
+         * This replaces the companion app's direct call-engine reference —
+         * BADSHAH has no such holder, and this service must not depend on
+         * the Live team's internals.
+         */
+        @Volatile var onScreenFrameJpeg: ((String) -> Unit)? = null
+        /** Set by the Live team: true only while a Live call is active. */
+        @Volatile var liveCallActive: Boolean = false
+
         fun start(ctx: Context, resultCode: Int, data: Intent) {
             val i = Intent(ctx, ScreenShareService::class.java)
                 .putExtra("code", resultCode).putExtra("data", data)
@@ -150,5 +173,47 @@ class ScreenShareService : Service() {
         runCatching { projection?.stop() }; projection = null
         runCatching { thread?.quitSafely() }; thread = null
         super.onDestroy()
+    }
+}
+
+/**
+ * §7.4 redaction — the AI never reads a password field, OTP, or card
+ * number. [redact] strips secret shapes from any screen text before it is
+ * used or stored; [isSensitiveField] flags a field label that must never
+ * be read at all.
+ *
+ * WIRING NOTE (open item, see DEV-LOG.md): this helper lives here so the
+ * screen-reading path can use it, but the call site is
+ * BadshahAccessibilityService.readScreen — a file outside Team C's
+ * ownership. The integration team wires `redact(readScreen())` there and
+ * skips `isPassword` nodes entirely (the service already sees
+ * `node.isPassword`; it must never include those nodes' text).
+ */
+object ScreenTextRedaction {
+    private val otpPattern = Regex("(?i)\\b(otp|one[- ]?time (passcode|password|code))\\b[^\\n]{0,40}")
+    private val cardPattern = Regex("\\b(?:\\d[ -]?){13,19}\\b")
+    private val passwordWord = Regex("(?i)password|passcode|pin\\s*(code|number)?\\s*[:=]")
+
+    /** Returns true when a field label must never be read (password / OTP / card). */
+    fun isSensitiveField(label: String): Boolean {
+        val low = label.lowercase()
+        return low.contains("password") || low.contains("passcode") ||
+            low.contains("otp") || low.contains("one-time") ||
+            low.contains("card number") || low.contains("cvv") ||
+            low.contains("card pin") || low.contains("account number") ||
+            // F6 (QA fix — the ONE shared-code change in this pass): a
+            // bare "PIN" label is sensitive too. Word-boundary match, so
+            // "shipping" / "shopping" / "mapping" do NOT match — only a
+            // standalone PIN word ("PIN", "Enter PIN", "PIN code").
+            Regex("\\bpin\\b").containsMatchIn(low)
+    }
+
+    /** Replaces secret shapes with "[hidden]" — never the real value. */
+    fun redact(text: String): String {
+        var out = text
+        out = otpPattern.replace(out, "[hidden]")
+        out = cardPattern.replace(out, "[hidden]")
+        out = passwordWord.replace(out, "[hidden]")
+        return out
     }
 }

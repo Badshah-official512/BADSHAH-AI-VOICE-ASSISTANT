@@ -3,6 +3,8 @@ package dev.pages.badshah222ai
 import android.app.Application
 import android.app.NotificationManager
 import dev.pages.badshah222ai.core.CrashLog
+import dev.pages.badshah222ai.core.EnginePrefs
+import dev.pages.badshah222ai.core.MemoryStore
 import dev.pages.badshah222ai.core.SecureStore
 import dev.pages.badshah222ai.data.ai.AiRepository
 import dev.pages.badshah222ai.data.auth.AuthRepository
@@ -10,6 +12,7 @@ import dev.pages.badshah222ai.data.ensureNotificationChannel
 import dev.pages.badshah222ai.data.local.ChatStore
 import dev.pages.badshah222ai.data.phone.PhoneExecutor
 import dev.pages.badshah222ai.data.supabase.SupabaseApi
+import dev.pages.badshah222ai.data.supabase.SupabaseMemorySync
 import dev.pages.badshah222ai.data.voice.LiveSession
 import dev.pages.badshah222ai.data.voice.SpeechInput
 import dev.pages.badshah222ai.data.voice.TtsManager
@@ -25,6 +28,18 @@ class Container(app: Application) {
     val live = LiveSession(app, store)
     val phone = PhoneExecutor(app)
     val chats = ChatStore(app)
+
+    // ---- v9.0 engines (Integration, Team A) ----
+    /** Engine settings (prefs file "badshah_engines"): awareness, memory,
+     *  proactive, screen-watch, voice-print, tasks, special days. */
+    val enginePrefs = EnginePrefs(app)
+    /** Cloud half of MemoryStore: text memory rows to the user's own
+     *  `public.memories` rows (app='badshah', owner-only RLS). */
+    val memorySync = SupabaseMemorySync(cloud)
+    /** The one long-term memory system (encrypted on-device + recall
+     *  block + visual notes + pending queue + Supabase sync). The uid
+     *  comes from Firebase Auth; null when signed out (on-device only). */
+    val memoryStore = MemoryStore(app, enginePrefs, memorySync) { auth.current?.uid }
 }
 
 class BadshahApp : Application() {

@@ -35,6 +35,9 @@ class SecureStore(context: Context) {
     /** Which Hugging Face image model to call. */
     var hfModel: String get() = prefs.getString("hf_model", "black-forest-labs/FLUX.1-schnell") ?: "black-forest-labs/FLUX.1-schnell"; set(v) = prefs.edit().putString("hf_model", v).apply()
     fun wipeAllSecrets() = secrets.edit().clear().apply()
+    /** SHA-256 hex digest of the A18 App Lock PIN (v9.0, AppLock.kt). The
+     *  plain PIN is never stored. Null = no PIN enrolled. */
+    var lockPinHash: String? get() = secrets.getString("lock_pin_hash", null); set(v) = secrets.edit().apply { if (v.isNullOrBlank()) remove("lock_pin_hash") else putString("lock_pin_hash", v) }.apply()
 
     // ---- non-secret settings ----
     var provider: Provider get() = Provider.fromId(prefs.getString("provider", null)); set(v) = prefs.edit().putString("provider", v.id).apply()
