@@ -49,9 +49,11 @@ import org.json.JSONObject
  * This file is intentionally free of Android framework calls except
  * Context/SharedPreferences: SkillDriver is an interface so the replay
  * logic can be reasoned about (and unit-tested) without a device.
- * v8.1.1: the production driver that talked to the automation service
- * is REMOVED with that service. replay() still takes any SkillDriver;
- * a new driver can be supplied if a replacement source ever exists.
+ * The production adapter (SkillServiceDriver) delegates to the
+ * BadshahAccessibilityService methods tapText/typeText/scroll/
+ * readScreen/goBack/goHome. v8.1.1 CI #236: restored — the M4(b)-kept
+ * callers still construct it; the service itself stays undeclared in
+ * the manifest, so it never runs and the callers return "off".
  */
 object SkillLearning {
 
@@ -92,6 +94,24 @@ object SkillLearning {
         fun scroll(dir: String): String
         fun goBack(): String
         fun goHome(): String
+    }
+
+    /**
+     * v8.1.1 CI #236 restore: the M4(b)-kept callers (LiveToolExecutor,
+     * DefaultAssistantScreenV9) still construct this driver, so the class
+     * must exist for the build to compile. The service class stays present
+     * but UNDECLARED in the manifest, so it never runs — [instance] is
+     * null and the callers return "off". This adapter only exists so the
+     * kept callers compile; it enables nothing.
+     * Production adapter — delegates to the existing service methods.
+     */
+    class SkillServiceDriver(private val service: BadshahAccessibilityService) : SkillDriver {
+        override fun readScreen(): String = service.readScreen()
+        override fun tapText(anchor: String): String = service.tapText(anchor)
+        override fun typeText(text: String): String = service.typeText(text)
+        override fun scroll(dir: String): String = service.scroll(dir)
+        override fun goBack(): String = service.goBack()
+        override fun goHome(): String = service.goHome()
     }
 
     /** Recorder: collects steps while the Boss demonstrates. One instance per record session. */
@@ -165,6 +185,21 @@ object SkillLearning {
 
         fun save(serverId: String, recorder: SkillRecorder) {
             prefs.edit().putString("skill:$serverId", recorder.toJson().toString()).apply()
+        }
+
+        /**
+         * v9.0 Accessibility port (§9 item 3): save a recorder's JSON
+         * verbatim. [SkillLearningRecorder.stop] returns the recorded
+         * steps as a JSON string (the recorder itself is gone by then),
+         * so the native record-stop path stores that string under the
+         * same "skill:<id>" key [save] uses — [load] reads both shapes
+         * identically. Steps stay on-device in SharedPreferences.
+         * v8.1.1 CI #236 restore: the M4(b)-kept callers
+         * (LiveToolExecutor, AutomationViewModelV9,
+         * DefaultAssistantScreenV9) still call this.
+         */
+        fun saveJson(serverId: String, json: String) {
+            prefs.edit().putString("skill:$serverId", json).apply()
         }
 
         fun load(serverId: String): List<SkillStep> {

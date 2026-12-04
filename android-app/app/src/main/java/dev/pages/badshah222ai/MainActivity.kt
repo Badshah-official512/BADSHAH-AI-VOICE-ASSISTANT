@@ -137,6 +137,9 @@ class MainActivity : ComponentActivity() {
         // to WebView w2PendingRoutine() se routine id/name parh kar steps dikhata hai.
         @Volatile var pendingRoutineId: String? = null
         @Volatile var pendingRoutineName: String? = null
+
+        /** Intent extra: open a specific V9 route on launch (e.g. "a21_default_assistant"). */
+        const val EXTRA_START_ROUTE = "v9_start_route"
     }
 
     /** Routine intent extras pakdo (onCreate + onNewIntent — singleTop). */
