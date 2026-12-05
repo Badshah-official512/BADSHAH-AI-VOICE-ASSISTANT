@@ -79,7 +79,7 @@ object DomainLogic {
         eq("neend => sleepy", Emotions.detect("mujhe neend aa rahi hai").id, "sleepy")
         eq("plain text => warm", Emotions.detect("what is the capital of France").id, "warm")
         eq("provider fusion id", Provider.fromId("fusion"), Provider.FUSION)
-        eq("12 fusion text models", dev.pages.badshah222ai.data.ai.FtFusion.TEXT_MODELS.size, 12)
+        eq("10 fusion text models", dev.pages.badshah222ai.data.ai.FtFusion.TEXT_MODELS.size, 10)
         eq("fusion image models are uni and astra", dev.pages.badshah222ai.data.ai.FtFusion.IMAGE_MODELS, listOf("fusion-uni", "fusion-astra"))
         eq("provider lookup falls back to Gemini", Provider.fromId("nonsense"), Provider.GEMINI)
         eq("provider lookup groq", Provider.fromId("groq"), Provider.GROQ)
