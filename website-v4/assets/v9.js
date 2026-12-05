@@ -257,49 +257,8 @@
     btn.addEventListener('click', function () { window.bhToast('Try it opens in the app — download the APK to try it'); });
   });
 
-  /* Dark-mode toggle (DESIGN-SYSTEM-V2 §1.2): derived inversion, NOT in the
-     pin — Boss confirms against one dark mock (O-1). The pin's crescent
-     toggle is injected into the nav (top-right of the bar) on every page
-     that loads v9.js; the login page owns its own toggle (login agent).
-     Choice persists in localStorage ('badshah-theme': 'dark' | 'light'). */
-  var rootEl = document.documentElement;
-  var metaTheme = document.querySelector('meta[name="theme-color"]');
-  function applyTheme(mode) {
-    var dark = mode === 'dark';
-    if (dark) rootEl.setAttribute('data-theme', 'dark');
-    else rootEl.removeAttribute('data-theme');
-    if (metaTheme) metaTheme.setAttribute('content', dark ? '#0A1128' : '#E8EEFA');
-    document.querySelectorAll('[data-theme-toggle]').forEach(function (b) {
-      b.setAttribute('aria-pressed', dark ? 'true' : 'false');
-      b.textContent = dark ? '☀' : '☾';
-    });
-    try { localStorage.setItem('badshah-theme', dark ? 'dark' : 'light'); } catch (e) {}
-  }
-  function flipTheme() {
-    applyTheme(rootEl.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
-  }
-  var savedTheme = null;
-  try { savedTheme = localStorage.getItem('badshah-theme'); } catch (e) {}
-  applyTheme(savedTheme === 'dark' ? 'dark' : 'light');
-  var navInner = document.querySelector('.nav-inner');
-  var burgerBtn = document.querySelector('[data-nav-burger]');
-  if (navInner && !document.querySelector('[data-theme-toggle]')) {
-    var tgl = document.createElement('button');
-    tgl.type = 'button';
-    tgl.className = 'theme-toggle';
-    tgl.setAttribute('data-theme-toggle', '');
-    tgl.setAttribute('aria-label', 'Toggle dark mode');
-    tgl.addEventListener('click', flipTheme);
-    tgl.__bhThemeBound = true;
-    if (burgerBtn) navInner.insertBefore(tgl, burgerBtn);
-    else navInner.appendChild(tgl);
-    applyTheme(savedTheme === 'dark' ? 'dark' : 'light');
-  }
-  document.querySelectorAll('[data-theme-toggle]').forEach(function (b) {
-    if (b.__bhThemeBound) return;
-    b.__bhThemeBound = true;
-    b.addEventListener('click', flipTheme);
-  });
+  /* Dark mode REMOVED (2026-12-05 website redesign): light-only, per the APK.
+     The theme-toggle injection + saved-theme application were deleted here. */
 
   /* Earth-globe orb loader: every page already loads v9.js, and every page
      with a `.orb` gets the procedural Canvas globe (assets/earth-orb.js).

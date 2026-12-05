@@ -2,6 +2,7 @@
 <html lang="en" data-theme="light">
 <head>
 <meta charset="UTF-8">
+<meta name="google-site-verification" content="BcAtia4kHWcJVu1hahcSmpOVNMDE2RtuR84o2CIZYGs">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Login | BADSHAH AI</title>
 <meta name="description" content="Sign in to BADSHAH AI to continue with your chats, plan and live calls. One account — web and Android app.">
@@ -12,6 +13,24 @@
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@700;800&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/assets/v9.css">
 <link rel="stylesheet" href="/assets/login.css">
+<style>
+/* v8.1.2 APK redesign (Team D) — light ONLY; dark-mode variant removed.
+   The theme-toggle button stays in the DOM (hidden) so assets/login.js
+   init (themeToggle.setAttribute) keeps working; it is never shown and a
+   saved dark choice is dropped by the inline script before login.js runs.
+   Google tile keeps Google's own brand colours (SVG fills untouched). */
+body.login-page .theme-toggle{display:none!important}
+html[data-theme="dark"] body.login-page{--wb-bg-top:#E8EEFA;--wb-bg-bottom:#DBE4F5;--wb-surface:#FFFFFF;--wb-surface-soft:#EDF2FC;--wb-ink:#0A1128;--wb-muted:#414C68;--wb-placeholder:#55617A;--wb-line:#D8E0F2;--wb-shadow-dark:rgba(163,177,198,.55);--wb-shadow-light:rgba(255,255,255,.95);--wb-circle:#D8E4FA;--wb-circle-2:#C9D6F2;background:linear-gradient(180deg,#E8EEFA,#DBE4F5)}
+body.login-page .logo-tile{border-radius:26px;box-shadow:0 1px 2px rgba(16,24,40,.06),0 10px 30px rgba(16,24,40,.10)}
+body.login-page .pill-field{box-shadow:none}
+body.login-page .pill-field:focus-within{box-shadow:0 0 0 3px rgba(29,93,223,.18)}
+body.login-page .pill-field.field-error{box-shadow:0 0 0 3px rgba(243,18,46,.15)}
+body.login-page .remember .box{box-shadow:none}
+body.login-page .google-tile{border-radius:26px;box-shadow:0 1px 2px rgba(16,24,40,.06),0 10px 30px rgba(16,24,40,.10)}
+body.login-page .google-tile:hover:not(:disabled){box-shadow:0 1px 2px rgba(16,24,40,.06),0 10px 30px rgba(16,24,40,.10)}
+body.login-page .google-tile:active{box-shadow:0 1px 2px rgba(16,24,40,.06),0 10px 30px rgba(16,24,40,.10)}
+body.login-page .config-note{border-radius:26px}
+</style>
 </head>
 <body class="login-page">
 
@@ -103,6 +122,7 @@
 <script src="/config.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script>/* v8.1.2 redesign: light only — drop any saved dark choice. */try{localStorage.removeItem('ba_login_theme');}catch(e){}document.documentElement.setAttribute('data-theme','light');</script>
 <script src="/assets/login.js"></script>
 </body>
 </html>

@@ -27,19 +27,15 @@
   --wb-flame: #2767E0;
   --wb-line: #D8E0F2;
   --wb-line-strong: #B9C6E8;
-  --wb-shadow-dark: rgba(163, 177, 198, .55);
-  --wb-shadow-light: rgba(255, 255, 255, .95);
   --wb-btn-glow: rgba(29, 93, 223, .45);
-  /* As-needed only (§5): error red, success green, amber, gold */
+  /* As-needed only: error red, success green, amber. Gold is NOT a brand
+     accent (redesign 2026-12-05): the APK uses gold only for the tab-bar
+     crown, which lives in app-ui.css — no gold tokens here. */
   --wb-error: #F3122E;
   --wb-success: #22C55E;
   --wb-amber: #F59E0B;
-  --wb-gold: #F6C445;
-  --wb-gold-2: #C9962A;
-  --wb-gold-soft: #FFE08A;
-  --wb-gold-grad: linear-gradient(135deg, #FFE08A, #F6C445 45%, #B8860B);
-  --radius: 16px;
-  --radius-lg: 20px;
+  --radius: 26px;
+  --radius-lg: 26px;
   --ease: cubic-bezier(.22, 1, .36, 1);
 }
 
@@ -73,21 +69,21 @@ section { padding: 48px 0; }
 @media (min-width: 1024px) { section { padding: 80px 0; } }
 .mut { color: var(--wb-muted); }
 .mut2 { color: var(--wb-placeholder); }
-.gold-text { color: var(--wb-gold); }
+.gold-text { color: var(--wb-blue); } /* kept for compatibility — renders blue since the redesign; use .blue-text for new code */
 .red-text { color: var(--wb-error); }
 .blue-text { color: var(--wb-blue); }
 .link-blue { color: var(--wb-link); }
 
-/* Wordmark: "BADSHAH" white + "AI" gold */
+/* Wordmark: "BADSHAH" ink + "AI" blue gradient (redesign 2026-12-05) */
 .wordmark { font-family: 'Baloo 2', sans-serif; font-weight: 800; }
-.wordmark .ai { color: var(--wb-gold); }
+.wordmark .ai { background: var(--wb-blue-grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
 
 /* ---------- 3. Nav (all public pages, identical) ---------- */
 .nav {
   position: sticky; top: 0; z-index: 100;
   background: var(--wb-surface);
   border-bottom: 1px solid var(--wb-line);
-  box-shadow: 0 4px 16px rgba(163, 177, 198, .30);
+  box-shadow: 0 1px 2px rgba(16, 24, 40, .06), 0 10px 30px rgba(16, 24, 40, .10);
 }
 .nav-inner {
   max-width: 1200px; margin: 0 auto; padding: 0 24px;
@@ -149,12 +145,13 @@ section { padding: 48px 0; }
 }
 .btn-ghost:hover { border-color: var(--wb-blue); }
 .btn-gold {
-  background: var(--wb-gold-grad); color: #1a1200;
+  background: var(--wb-blue-grad); color: #fff;
+  box-shadow: 0 4px 20px var(--wb-btn-glow);
 }
+/* .btn-gold kept for compatibility — renders blue since the redesign; use .btn-primary for new code */
 .btn-danger { background: var(--wb-error); color: #fff; }
 /* White button — primary actions sitting ON a blue-gradient panel
-   (.cta-blue), where a blue button would vanish and a gold button would
-   break §5 (gold is Premium/brand only). White surface, navy text. */
+   (.cta-blue), where a blue button would vanish. White surface, navy text. */
 .btn-white {
   background: var(--wb-surface); color: var(--wb-ink);
   box-shadow: 0 4px 20px rgba(10, 17, 40, .25);
@@ -172,12 +169,12 @@ section { padding: 48px 0; }
 .card {
   background: var(--wb-surface); border: 1px solid var(--wb-line);
   border-radius: var(--radius-lg); padding: 24px;
-  box-shadow: 8px 8px 16px var(--wb-shadow-dark), -8px -8px 16px var(--wb-shadow-light);
+  box-shadow: 0 1px 2px rgba(16, 24, 40, .06), 0 10px 30px rgba(16, 24, 40, .10);
   transition: transform .2s ease-out, border-color .2s, box-shadow .2s;
 }
 .card:hover {
   border-color: var(--wb-line-strong); transform: translateY(-4px);
-  box-shadow: 12px 12px 24px rgba(29, 93, 223, .18), -8px -8px 16px var(--wb-shadow-light);
+  box-shadow: 0 1px 2px rgba(16, 24, 40, .06), 0 16px 40px rgba(16, 24, 40, .14);
 }
 .card h3 { margin-bottom: 8px; }
 .card p { color: var(--wb-muted); font-size: 15px; }
@@ -203,7 +200,7 @@ section { padding: 48px 0; }
   display: inline-flex; align-items: center; gap: 6px;
   font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 999px;
 }
-.badge-gold { background: var(--wb-gold-grad); color: #1a1200; }
+.badge-gold { background: var(--wb-blue-grad); color: #fff; } /* kept for compatibility — renders blue since the redesign; use .badge-blue for new code */
 .badge-red { background: var(--wb-error); color: #fff; }
 .badge-green { background: rgba(34, 197, 94, .15); color: var(--wb-success); }
 .badge-amber { background: rgba(245, 158, 11, .15); color: var(--wb-amber); }
@@ -213,6 +210,7 @@ section { padding: 48px 0; }
 .dot-green { background: var(--wb-success); animation: livePulse 1.6s ease-in-out infinite; }
 .dot-amber { background: var(--wb-amber); }
 .dot-red { background: var(--wb-error); }
+.dot-blue { background: var(--wb-blue); animation: livePulse 1.6s ease-in-out infinite; }
 @keyframes livePulse { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
 
 /* ---------- 8. Inputs / forms ---------- */
@@ -221,7 +219,7 @@ section { padding: 48px 0; }
 .input, select.input, textarea.input {
   width: 100%; background: var(--wb-surface); border: 1px solid var(--wb-line);
   border-radius: 999px; padding: 12px 14px; outline: none;
-  box-shadow: inset 4px 4px 8px rgba(163, 177, 198, .35), inset -4px -4px 8px rgba(255, 255, 255, .9), 4px 4px 10px rgba(163, 177, 198, .25);
+  box-shadow: 0 1px 2px rgba(16, 24, 40, .06);
   transition: border-color .2s, box-shadow .2s;
 }
 textarea.input { border-radius: 20px; }
@@ -233,19 +231,19 @@ textarea.input { border-radius: 20px; }
 textarea.input { min-height: 120px; resize: vertical; }
 
 /* ---------- 9. Tables (admin / legal) ---------- */
-.table-wrap { overflow-x: auto; border: 1px solid var(--wb-line); border-radius: var(--radius); }
+.table-wrap { overflow-x: auto; border: 1px solid var(--wb-line); border-radius: var(--radius); background: var(--wb-surface); }
 table { width: 100%; border-collapse: collapse; font-size: 15px; }
 thead th {
   text-align: left; font-size: 13px; text-transform: uppercase; letter-spacing: .04em;
   color: var(--wb-muted); padding: 12px 16px; border-bottom: 1px solid var(--wb-line);
-  background: var(--wb-bg-bottom);
+  background: var(--wb-surface-soft);
 }
 tbody td { padding: 12px 16px; border-bottom: 1px solid var(--wb-line); }
 tbody tr:last-child td { border-bottom: none; }
 tbody tr:hover { background: var(--wb-surface-soft); }
 
 /* ---------- 10. Accordion ---------- */
-.acc { border: 1px solid var(--wb-line); border-radius: var(--radius); overflow: hidden; margin-bottom: 12px; }
+.acc { border: 1px solid var(--wb-line); border-radius: var(--radius); overflow: hidden; margin-bottom: 12px; background: var(--wb-surface); }
 .acc-head {
   width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 12px;
   padding: 16px 20px; font-weight: 600; font-size: 16px; text-align: left;
@@ -305,11 +303,11 @@ tbody tr:hover { background: var(--wb-surface-soft); }
 .phone-topbar .t { font-family: 'Baloo 2', sans-serif; font-weight: 800; font-size: 17px; }
 .phone-topbar .s { font-size: 12px; color: var(--wb-muted); }
 .phone-bubble {
-  max-width: 85%; padding: 10px 14px; border-radius: 16px; margin: 8px 0;
+  max-width: 85%; padding: 10px 14px; border-radius: 18px; margin: 8px 0;
   font-size: 14px; line-height: 1.5;
 }
 .phone-bubble.ai { background: var(--wb-surface); border: 1px solid var(--wb-line); border-bottom-left-radius: 4px; }
-.phone-bubble.user { background: rgba(29, 93, 223, .12); border: 1px solid var(--wb-line-strong); margin-left: auto; border-bottom-right-radius: 4px; }
+.phone-bubble.user { background: var(--wb-blue); border: 1px solid var(--wb-blue); color: #fff; margin-left: auto; border-bottom-right-radius: 4px; }
 .phone-composer {
   display: flex; gap: 8px; padding: 12px 0 4px;
 }
@@ -334,8 +332,8 @@ tbody tr:hover { background: var(--wb-surface-soft); }
 
 /* ---------- 14. Orb — Earth globe (Pinterest pin, procedural Canvas) ---------- */
 /* The orb is a live Canvas 2D globe (assets/earth-orb.js) inside .orb — NOT
-   a CSS gradient sphere: the old radial-gradient sphere + orbPulse + gold
-   ::after arc are removed (EARTH-ORB-DESIGN.md §1.5, §2.7). The poster
+   a CSS gradient sphere: the old radial-gradient sphere + orbPulse are
+   removed (EARTH-ORB-DESIGN.md §1.5, §2.7). The poster
    (earth-orb-poster.jpg, Africa-centred) is the static fallback when
    Canvas / JS / reduced-motion applies — the background URL is relative
    to this CSS file (assets/), so it resolves on every page. The canvas
@@ -346,7 +344,7 @@ tbody tr:hover { background: var(--wb-surface-soft); }
 .orb {
   width: 120px; height: 120px; border-radius: 50%; position: relative; flex-shrink: 0;
   overflow: hidden; background: #000 url(../earth-orb-poster.jpg) center / cover no-repeat;
-  box-shadow: 0 0 60px rgba(238, 149, 55, .45), 0 0 24px rgba(238, 149, 55, .25);
+  box-shadow: 0 0 60px rgba(29, 93, 223, .45), 0 0 24px rgba(29, 93, 223, .25);
 }
 .orb canvas.earth-orb-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; border-radius: 50%; }
 .orb.lg { width: 180px; height: 180px; }
@@ -431,7 +429,7 @@ tbody tr:hover { background: var(--wb-surface-soft); }
 .legal-doc ul, .legal-doc ol { padding-left: 24px; margin-bottom: 16px; }
 .legal-doc .in-short {
   border: 1px solid var(--wb-line-strong); border-left: 3px solid var(--wb-blue);
-  background: var(--wb-surface); border-radius: 12px; padding: 14px 18px;
+  background: var(--wb-surface); border-radius: 26px; padding: 14px 18px;
   color: var(--wb-ink); font-size: 15px; margin: 16px 0;
 }
 .legal-nav {
@@ -502,7 +500,7 @@ tbody tr:hover { background: var(--wb-surface-soft); }
 .leader-row:last-child { border-bottom: none; }
 .leader-row .rank { font-family: 'Baloo 2', sans-serif; font-weight: 800; color: var(--wb-muted); width: 24px; }
 .leader-row img { width: 34px; height: 34px; border-radius: 50%; object-fit: cover; background: var(--wb-surface-soft); }
-.leader-row .flame { margin-left: auto; color: var(--wb-gold); font-weight: 700; }
+.leader-row .flame { margin-left: auto; color: var(--wb-blue); font-weight: 700; }
 .disc-row {
   display: flex; gap: 12px; padding: 14px 0; border-bottom: 1px solid var(--wb-line); align-items: flex-start;
 }
@@ -649,8 +647,8 @@ input[type="file"]::file-selector-button { background: var(--wb-blue-grad); colo
 .cl-channels { border-left: 2px solid var(--wb-line-strong); padding-left: 18px; }
 .cl-channels .ch { position: relative; }
 .cl-channels .ch::before { content: ""; position: absolute; left: -24px; top: 50%; width: 16px; height: 2px; margin-top: -1px; background: var(--wb-line-strong); }
-/* referral code card: gold border per spec */
-.gold-border { border: 2px solid var(--wb-gold-2) !important; }
+/* referral code card: blue border (redesign 2026-12-05 — gold removed as a brand accent) */
+.gold-border { border: 2px solid var(--wb-blue) !important; } /* kept for compatibility — renders blue since the redesign */
 /* mini-site preview (Website Builder) */
 .mini-site { border: 1px solid var(--wb-line-strong); border-radius: 12px; overflow: hidden; background: var(--wb-bg-bottom); margin: 12px 0; }
 .mini-site .ms-bar { display: flex; gap: 6px; align-items: center; padding: 8px 10px; background: var(--wb-surface); border-bottom: 1px solid var(--wb-line); }
@@ -673,11 +671,11 @@ input[type="file"]::file-selector-button { background: var(--wb-blue-grad); colo
 .split{display:grid;gap:32px;align-items:flex-start}
 @media(min-width:1024px){.split{grid-template-columns:1fr 1fr}.split.left{text-align:left}}
 a.card{display:block}
-.creator-ring{border:2px solid var(--wb-blue);border-radius:20px;box-shadow:0 0 40px rgba(29,93,223,.35);background:var(--wb-surface-soft);overflow:hidden}
+.creator-ring{border:2px solid var(--wb-blue);border-radius:26px;box-shadow:0 0 40px rgba(29,93,223,.35);background:var(--wb-surface-soft);overflow:hidden}
 .creator-img{width:100%;height:auto;object-fit:contain}
 .portrait-wrap{position:relative}
 .fade-bottom{position:absolute;left:0;right:0;bottom:0;height:45%;background:linear-gradient(to top,var(--wb-bg-bottom),rgba(219,228,245,0));pointer-events:none}
-.cta-blue{background:var(--wb-blue-grad);border:1px solid var(--wb-line-strong);border-radius:20px;padding:40px 24px;text-align:center;color:#fff}
+.cta-blue{background:var(--wb-blue-grad);border:1px solid var(--wb-line-strong);border-radius:26px;padding:40px 24px;text-align:center;color:#fff}
 .cta-blue h1,.cta-blue h2{color:#fff;margin-bottom:8px}
 .cta-blue p{color:rgba(255,255,255,.85);margin-bottom:20px}
 .cta-blue .meta-line{color:rgba(255,255,255,.85)}
@@ -686,19 +684,19 @@ a.card{display:block}
 .cta-blue .btn{text-decoration:none}
 /* White CTA card — Download hero ONLY (§7 #4: white neomorphic card on the
    pastel bg, blue Download button). The other CTA panels are .cta-blue. */
-.cta-white{background:var(--wb-surface);border:1px solid var(--wb-line);border-radius:20px;padding:40px 24px;text-align:center;color:var(--wb-ink);box-shadow:8px 8px 16px var(--wb-shadow-dark),-8px -8px 16px var(--wb-shadow-light)}
+.cta-white{background:var(--wb-surface);border:1px solid var(--wb-line);border-radius:26px;padding:40px 24px;text-align:center;color:var(--wb-ink);box-shadow:0 1px 2px rgba(16,24,40,.06),0 10px 30px rgba(16,24,40,.10)}
 .cta-white h1,.cta-white h2{color:var(--wb-ink);margin-bottom:8px}
 .cta-white p{color:var(--wb-muted);margin-bottom:20px}
 .cta-white .meta-line{color:var(--wb-muted)}
 .cta-white .dim{color:var(--wb-placeholder);font-size:14px}
 .cta-white a:not(.btn){color:var(--wb-link);text-decoration:underline}
 .cta-white .btn{text-decoration:none}
-.cta-logo{width:72px;height:72px;border-radius:18px;object-fit:cover;margin:0 auto 16px;border:2px solid var(--wb-gold)}
+.cta-logo{width:72px;height:72px;border-radius:18px;object-fit:cover;margin:0 auto 16px;border:2px solid var(--wb-blue)}
 .chip-row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-bottom:32px}
 .chip{padding:8px 16px;border-radius:999px;border:1px solid var(--wb-line-strong);font-weight:600;font-size:14px;background:transparent;color:var(--wb-muted)}
 .chip.active{background:var(--wb-blue-grad);color:#fff;border-color:transparent}
 .step-num{width:44px;height:44px;border-radius:50%;background:var(--wb-blue-grad);color:#fff;display:flex;align-items:center;justify-content:center;font-family:'Baloo 2',sans-serif;font-weight:800;font-size:20px;margin-bottom:12px}
-.gold-border{border-color:var(--wb-gold-2)}
+.gold-border{border-color:var(--wb-blue)}
 .grid-4{display:grid;gap:16px;grid-template-columns:1fr}
 @media(min-width:768px){.grid-4{grid-template-columns:1fr 1fr}}
 @media(min-width:1024px){.grid-4{grid-template-columns:1fr 1fr 1fr 1fr}}
@@ -728,9 +726,10 @@ a.card{display:block}
 @media(min-width:1024px){.quote-big{font-size:32px}}
 
 .stepper{display:flex;justify-content:space-between;align-items:center;max-width:640px;margin:0 auto 32px;position:relative}
-.stepper::before{content:"";position:absolute;left:8px;right:8px;top:50%;height:4px;margin-top:-2px;background:var(--wb-blue-grad);border-radius:999px}
-.step-dot{position:relative;width:16px;height:16px;border-radius:50%;background:var(--wb-blue);border:3px solid var(--wb-bg);box-shadow:0 0 0 2px var(--wb-blue)}
-.tutorial-video{width:100%;max-width:720px;margin:0 auto;display:block;border-radius:20px;border:1px solid var(--wb-line-strong);background:#000;aspect-ratio:16/9}
+.stepper::before{content:"";position:absolute;left:8px;right:8px;top:50%;height:4px;margin-top:-2px;background:var(--wb-line);border-radius:999px}
+.step-dot{position:relative;width:16px;height:16px;border-radius:50%;background:var(--wb-line);border:3px solid var(--wb-bg);box-shadow:0 0 0 2px var(--wb-line)}
+.step-dot.active{background:var(--wb-blue);box-shadow:0 0 0 2px var(--wb-blue)}
+.tutorial-video{width:100%;max-width:720px;margin:0 auto;display:block;border-radius:26px;border:1px solid var(--wb-line-strong);background:#000;aspect-ratio:16/9}
 
 /* --- shared settings block (was identical page-local <style> in all 12 settings pages) --- */
 
@@ -789,7 +788,7 @@ a.card{display:block}
 /* 3D creator viewer (was a page-local <style> in about.html) */
 
 .c3d-wrap{max-width:720px;margin:0 auto}
-.c3d-stage{position:relative;height:520px;background:var(--wb-bg);border:1px solid var(--wb-line-strong);border-radius:20px;box-shadow:0 0 40px color-mix(in srgb, var(--wb-blue) 25%, transparent);overflow:hidden}
+.c3d-stage{position:relative;height:520px;background:var(--wb-bg);border:1px solid var(--wb-line-strong);border-radius:26px;box-shadow:0 0 40px color-mix(in srgb, var(--wb-blue) 25%, transparent);overflow:hidden}
 .c3d-poster{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:var(--wb-bg);transition:opacity .6s ease;z-index:2}
 .c3d-poster img{max-height:100%;max-width:100%;object-fit:contain}
 .c3d-poster-hidden{opacity:0;pointer-events:none}
@@ -811,7 +810,7 @@ a.card{display:block}
 .tool-sheet.open { display: flex; }
 .tool-sheet-card { position: relative; width: 100%;
   background: var(--wb-surface); border-top: 1px solid var(--wb-line-strong);
-  border-radius: 20px 20px 0 0; padding: 20px 16px 24px;
+  border-radius: 26px 26px 0 0; padding: 20px 16px 24px;
   box-shadow: 0 -12px 40px rgba(10, 17, 40, .35); }
 .tool-sheet-close { position: absolute; top: 10px; right: 12px; width: 32px; height: 32px;
   border-radius: 50%; border: 1px solid var(--wb-line-strong); background: var(--wb-surface-soft);
@@ -844,11 +843,11 @@ a.card{display:block}
 .input, select.input { min-height: 52px; }
 
 /* Wave 2 — W7: the nav row overflowed by ~3px at 390px (burger right edge
-   393.2px, scrollWidth 393 on 47 pages). Root cause: Wave 1's theme
-   toggle (44px, injected by v9.js into .nav-inner before the burger) made
-   the row 16 + 148 + 12 + 128 + 12 + 44 + 12 + 22 = 393px. Tightening the
-   mobile gap 12px -> 8px saves 12px; the 44px toggle keeps its touch
-   target (never shrunk). */
+   393.2px, scrollWidth 393 on 47 pages). Root cause: Wave 1's injected nav
+   toggle (44px, v9.js, before the burger) made the row
+   16 + 148 + 12 + 128 + 12 + 44 + 12 + 22 = 393px. Tightening the mobile gap
+   12px -> 8px saves 12px. (Toggle removed in the 2026-12-05 redesign —
+   light only; the v9.js injection still has to be removed.) */
 @media (max-width: 767px) {
   .nav-inner { gap: 8px; }
 }
@@ -918,6 +917,8 @@ a.card{display:block}
 .compare-row:last-child { border-bottom: none; }
 .compare-row .yes { color: var(--wb-blue); font-weight: 700; }
 .compare-row .no { color: var(--wb-placeholder); }
+.compare tbody .yes { color: var(--wb-blue); font-weight: 700; }
+.compare tbody .no { color: var(--wb-placeholder); }
 @media (max-width: 767px) {
   .table-wrap.compare { display: none; }
   .compare-cards { display: grid; gap: 12px; }
@@ -935,45 +936,10 @@ body.footer-in-view .back-top.show { display: none; }
   .back-top { bottom: 100px; }
 }
 
-/* Dark mode (DERIVED inversion, DESIGN-SYSTEM-V2 §1.2 — NOT shown in the
-   pin). Boss confirms against ONE dark mock before build (O-1); if he
-   rejects a value, only this block changes — light mode is unaffected.
-   Toggled by [data-theme-toggle] (v9.js injects the pin's crescent toggle
-   into the nav; the login page owns its own toggle). Blue is unchanged
-   between modes; layout, radii, spacing and components are identical. */
-html[data-theme="dark"] {
-  --wb-bg-top: #0A1128;
-  --wb-bg-bottom: #141D33;
-  --wb-bg: linear-gradient(180deg, #0A1128, #141D33);
-  --wb-surface: #1B2745;
-  --wb-surface-soft: #141D33;
-  --wb-ink: #F4F7FE;
-  --wb-muted: #A6B2CC;
-  --wb-placeholder: #A6B2CC;
-  --wb-line: rgba(255, 255, 255, .10);
-  --wb-line-strong: rgba(255, 255, 255, .18);
-  --wb-shadow-dark: rgba(0, 0, 0, .45);
-  --wb-shadow-light: rgba(255, 255, 255, .08);
-}
-html[data-theme="dark"] .card {
-  box-shadow: 0 8px 24px rgba(0, 0, 0, .45);
-}
-html[data-theme="dark"] .input,
-html[data-theme="dark"] select.input,
-html[data-theme="dark"] textarea.input {
-  box-shadow: inset 4px 4px 8px rgba(0, 0, 0, .35), inset -4px -4px 8px rgba(255, 255, 255, .05);
-}
-
-/* Dark-mode toggle (the pin's top-right crescent, §1.2): white rounded-
-   square tile in light mode, 44x44px touch target. v9.js injects one into
-   the nav on every page; the login page owns its own instance. */
-.theme-toggle {
-  width: 44px; height: 44px; flex-shrink: 0; border-radius: 12px;
-  background: var(--wb-surface); border: 1px solid var(--wb-line);
-  box-shadow: 4px 4px 8px var(--wb-shadow-dark), -4px -4px 8px var(--wb-shadow-light);
-  color: var(--wb-ink); font-size: 20px; line-height: 1;
-  display: inline-flex; align-items: center; justify-content: center;
-}
+/* Light-only since the 2026-12-05 redesign (APK is light-only, Boss O-10).
+   The alternate-theme block and the toggle styles are deleted.
+   NOTE: assets/v9.js still injects a toggle button and applies a saved theme —
+   that injection must be removed from v9.js (not this file). */
 
 /* ---------- 24. Antigravity (Wave 2, 2026-12-03 — PINTEREST-AUDIT-ANTIGRAVITY.md §5) ---------- */
 /* The SINGLE motion spec for the whole product (app values in dp, web in px —

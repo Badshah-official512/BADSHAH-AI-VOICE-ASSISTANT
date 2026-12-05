@@ -12,10 +12,6 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@700;800&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/v9.css">
-<script type="importmap">
-{"imports":{"three":"./assets/three.module.min.js","three/addons/":"./assets/three-addons/"}}
-</script>
-<!-- Three.js r160 vendored locally (assets/three.module.min.js + assets/three-addons/): the jsDelivr CDN is reachable by curl but NOT from this VM's Chromium (proxy tunnel fails), so the viewer self-hosts the pinned build. -->
 </head>
 <body>
 <header class="nav">
@@ -49,9 +45,8 @@
 <main>
 
 <section class="hero"><div class="container"><div class="split left">
-<div class="creator-ring portrait-wrap reveal ag-float-hero">
-<img class="creator-img" src="assets/creator-portrait.jpg" alt="BADSHAH, creator of BADSHAH AI">
-<div class="fade-bottom"></div>
+<div class="portrait-wrap reveal ag-float-hero" style="width:220px;height:220px;margin:0 auto;border:3px solid #1D5DDF;border-radius:50%;box-shadow:0 0 40px rgba(29,93,223,.35);overflow:hidden;background:#fff;flex:none">
+<img src="assets/icon-chrome-b.png" alt="BADSHAH AI logo" style="width:100%;height:100%;object-fit:cover;display:block">
 </div>
 <div>
 <img src="assets/logo-ribbon-b.jpg" alt="BADSHAH AI logo" class="avatar-56">
@@ -60,7 +55,7 @@
 <div class="screen-panel reveal reveal-2"><ul>
 <li>AI Chat</li><li>Voice</li><li>Video</li><li>Website Builder</li><li>Admin Panel</li><li>Multi Tools &amp; More</li>
 </ul></div>
-<div class="card gold-border reveal reveal-3 my-20 text-center"><strong>Made with &#10084; by BADSHAH &mdash; All Rights Reserved &copy; 2026</strong></div>
+<div class="card reveal reveal-3 my-20 text-center" style="border:2px solid #1D5DDF"><strong>Made with &#10084; by BADSHAH &mdash; All Rights Reserved &copy; 2026</strong></div>
 <p class="reveal reveal-3"><span class="social-row">
 <a href="https://www.youtube.com/@BadshahAIWebsites">YouTube</a>
 <a href="https://www.tiktok.com/@zain_ff45">TikTok</a>
@@ -100,22 +95,11 @@
 </div></section>
 
 <section><div class="container">
-<div class="section-head scroll-reveal"><h2>BADSHAH in 3D</h2><p>A stylised 3D avatar of the creator — white shalwar kameez and topi. Drag to rotate.</p></div>
-<div class="c3d-wrap scroll-reveal">
-<div class="c3d-stage" id="creator-3d">
-<div class="c3d-canvas-wrap" id="creator-3d-canvas"></div>
-<div class="c3d-poster" id="creator-3d-poster"><img src="assets/creator-fullbody-cutout.png" alt="BADSHAH in white shalwar kameez, arms open presenting"></div>
-</div>
-<p class="c3d-caption"><strong>BADSHAH — in 3D. Drag to rotate.</strong><br><span id="creator-3d-status">3D avatar loads when you scroll here.</span></p>
-<div class="c3d-controls" role="group" aria-label="3D viewer controls">
-<button class="btn btn-ghost" id="creator-3d-left" type="button" aria-label="Rotate left">&#8592; Rotate</button>
-<button class="btn btn-ghost" id="creator-3d-right" type="button" aria-label="Rotate right">Rotate &#8594;</button>
-<button class="btn btn-ghost" id="creator-3d-zoom-in" type="button" aria-label="Zoom in">Zoom in +</button>
-<button class="btn btn-ghost" id="creator-3d-zoom-out" type="button" aria-label="Zoom out">Zoom out &minus;</button>
-<button class="btn btn-ghost" id="creator-3d-reset" type="button">Reset view</button>
-<button class="btn btn-ghost" id="creator-3d-rotate-toggle" type="button" aria-pressed="true">Pause rotation</button>
-</div>
-<p class="c3d-alt">3D avatar of BADSHAH, white shalwar kameez and topi. A stylised avatar, not a photo-real model — the realistic model from the 3D reference sheet comes later.</p>
+<div class="section-head scroll-reveal"><h2>About the creator</h2></div>
+<div class="card scroll-reveal center-640" style="display:flex;gap:20px;align-items:center;flex-wrap:wrap;text-align:left">
+<img src="assets/poster-creator.jpg" alt="Zain Shah, creator of BADSHAH AI" style="width:180px;border-radius:26px;border:1px solid #D8E0F2;flex:none">
+<div><h3>Zain Shah &mdash; &ldquo;Badshah&rdquo;</h3>
+<p class="mut">Student, developer and creator from Swabi, Pakistan. YouTube: Badshah AI Websites. TikTok: @zain_ff45.</p></div>
 </div>
 </div></section>
 <section><div class="container"><div class="cta-blue scroll-reveal">
@@ -180,7 +164,6 @@
 <div class="sticky-cta"><a class="btn btn-primary" href="download.html">Download APK</a></div>
 <button class="back-top" data-back-top>&uarr; Top</button>
 <script src="assets/v9.js"></script>
-<script src="assets/creator-3d.js" defer></script>
 
 </body>
 </html>

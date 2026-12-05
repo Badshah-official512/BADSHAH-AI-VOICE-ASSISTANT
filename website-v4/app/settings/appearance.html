@@ -5,13 +5,17 @@
 <meta name="google-site-verification" content="BcAtia4kHWcJVu1hahcSmpOVNMDE2RtuR84o2CIZYGs">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Appearance &amp; Theme | BADSHAH AI</title>
-<meta name="description" content="Theme — Light Neomorphic is the default, dark mode is the toggle — font size and chat background.">
+<meta name="description" content="Theme — light only, white, black and blue — font size and chat background.">
 <meta name="theme-color" content="#E8EEFA">
 <link rel="icon" href="../../assets/logo-ribbon-b.jpg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@700;800&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../../assets/v9.css">
+<style>
+/* v8.1.2 APK: preview user bubble is solid blue (v9.css still has the pale tint) */
+.phone-bubble.user{background:#1D5DDF;border-color:#1D5DDF;color:#fff}
+</style>
 
 </head>
 <body>
@@ -83,8 +87,7 @@
               <div class="card">
                 <h3>Theme</h3>
                 <a class="admin-row" href="#"><span class="ic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1D5DDF" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4" fill="#1D5DDF" stroke="none"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M19.1 4.9L17 7M7 17l-2.1 2.1"/></svg></span><span><span class="lbl">Light Neomorphic</span><span class="sub">White, black and blue &mdash; the BADSHAH AI look</span></span><span class="end"><span class="badge badge-outline">&#10003; Selected</span></span></a>
-                <div class="admin-row"><span class="ic">&#9790;</span><span><span class="lbl">Dark Mode</span><span class="sub">Dark navy surfaces, same blue accents</span></span><span class="end"><button class="toggle" data-toggle aria-label="Dark mode"></button></span></div>
-                <p class="mut">Dark mode is the pin&rsquo;s crescent toggle in the nav &mdash; same layout, dark tokens, choice saved.</p>
+                <p class="mut">Light only — white, black and blue, the BADSHAH AI look.</p>
               </div>
               <p class="mut2">BADSHAH AI &mdash; Dream &middot; Create &middot; Achieve</p>
             </div>
@@ -93,18 +96,17 @@
         </div>
         <div class="screen-panel reveal reveal-1">
           <h2>Appearance &amp; Theme</h2>
-          <p>Theme &mdash; Light Neomorphic is the default; dark mode is the pin&rsquo;s crescent toggle &mdash; font size and chat background.</p>
+          <p>Theme &mdash; Light only, white, black and blue &mdash; font size and chat background.</p>
           <h3>Key components</h3>
           <ul>
               <li>Theme preview card &mdash; mini chat in light neomorphic (white AI bubble, blue user bubble)</li>
-              <li>Light Neomorphic selected; Dark Mode behind the toggle</li>
-              <li>Dark-mode toggle &mdash; the pin&rsquo;s crescent, in the nav on every page (v9.js injects it); choice persists</li>
+              <li>Light Neomorphic selected — the only theme</li>
               <li>Font size slider A&minus; to A+ with live preview</li>
               <li>Chat background &mdash; full poster, no frosted glass; fixed in v9.0</li>
               <li>Orb style &mdash; Earth globe (dotted Earth, ember rim)</li>
           </ul>
           <h3>Animation</h3>
-          <p>Slider updates the preview live; flipping the dark-mode toggle re-themes the whole page &mdash; same layout, dark tokens.</p>
+          <p>Slider updates the preview live; the page stays light — white, black and blue.</p>
           <h3>All settings</h3>
           <nav class="settings-nav" aria-label="Settings">
 <a href="profile.html">Profile</a>
@@ -120,7 +122,7 @@
 <a href="help.html">Help & Report</a>
 <a href="about.html">About</a>
           </nav>
-<div class="card"><h3>Still TBD</h3><p>Needs Boss&rsquo;s word before this becomes live behaviour:</p><ul><li>Dark-mode token values are derived, not pin-measured &mdash; Boss confirms them against one dark mock (DESIGN-SYSTEM-V2 O-1).</li><li>Font-size slider is visual on the website; the working setting lives in the app.</li></ul></div>
+<div class="card"><h3>Still TBD</h3><p>Needs Boss&rsquo;s word before this becomes live behaviour:</p><ul><li>Font-size slider is visual on the website; the working setting lives in the app.</li></ul></div>
         </div>
       </div>
     </div>

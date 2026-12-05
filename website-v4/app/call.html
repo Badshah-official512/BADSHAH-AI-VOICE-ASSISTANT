@@ -12,6 +12,10 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@700;800&amp;family=Inter:wght@400;600;700&amp;display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../assets/v9.css">
+<style>
+/* v8.1.2 APK: preview user bubble is solid blue (v9.css still has the pale tint) */
+.phone-bubble.user{background:#1D5DDF;border-color:#1D5DDF;color:#fff}
+</style>
 </head>
 <body>
 <header class="nav">
@@ -29,7 +33,7 @@
 <main>
   <section class="hero">
     <div class="container">
-      <p><span class="badge badge-red">App screen A2 of 24</span></p>
+      <p><span class="badge badge-blue">App screen A2 of 24</span></p>
       <h1 class="reveal">Voice Call</h1>
       <p class="lead reveal reveal-1">The live voice call: orb, waveform and live transcript &mdash; the app&rsquo;s signature screen.</p>
       <p class="mut reveal reveal-2">Phone-frame preview of the app screen. Sample content shown for layout only.</p>
@@ -73,10 +77,10 @@
         </div>
         <div class="screen-panel">
           <h2>Voice Call &mdash; orb, waveform, transcript</h2>
-          <p>Dark call screen with the orb at the centre, voice ring while listening, five waveform bars a side while speaking, and the live transcript underneath.</p>
+          <p>Light call frame with the orb at the centre, voice ring while listening, five blue waveform bars a side while speaking, and the live transcript underneath.</p>
           <h3>Key components</h3>
           <ul>
-<li>Orb with voice ring (listening) and pulse</li><li>Five-bars-a-side waveform, solid red with glow</li><li>&ldquo;Calling&hellip;&rdquo; state and call timer</li><li>Live transcript panel</li><li>Controls: mic, speaker, end call (big red)</li>
+<li>Orb with voice ring (listening) and pulse</li><li>Five-bars-a-side waveform, solid blue with glow</li><li>&ldquo;Calling&hellip;&rdquo; state and call timer</li><li>Live transcript panel</li><li>Controls: mic, speaker, end call (big red)</li>
           </ul>
           <p><strong>Animation:</strong> Orb pulses every 2.4s; rings expand while listening; bars animate while speaking; transcript lines slide up; the timer ticks each second.</p>
           <p><a class="btn btn-primary" href="/download">Download APK</a></p>

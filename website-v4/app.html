@@ -39,7 +39,6 @@
   <button class="btn btn-p" style="width:210px;margin:0" onclick="lockTry()">Unlock</button>
   <p id="lockErr" style="color:var(--red);min-height:18px;margin:0;font-size:13.5px"></p>
 </div>
-<div id="bootView" role="status"><div class="boot-spin" aria-hidden="true"></div><span>Loading…</span></div>
 <div id="authView" class="hidden">
   <!-- WS4 FIX (2026-11-30, D2): the offline banner lives inside #appView, so the
        sign-in screen showed no offline cue. This fixed pill sits on #authView itself
@@ -336,7 +335,7 @@
       <div class="viewc">
         <div class="topbar">
           <button class="dots" data-drawer aria-label="Menu">☰</button>
-          <div style="flex:1"><div class="ptitle"><span data-ic="globe"></span> BADSHAH <span class="gold-text">AI</span></div><div class="psub">Websites &amp; Tools</div></div>
+          <div style="flex:1"><div class="ptitle"><span data-ic="globe"></span> BADSHAH <span class="blue-text">AI</span></div><div class="psub">Websites &amp; Tools</div></div>
           <button class="dots" data-morebtn aria-label="More">&#8943;</button>
         </div>
         <div class="searchbar"><span data-ic="search"></span><input id="webSearch" placeholder="Search websites…" autocomplete="off"></div>
@@ -2500,16 +2499,15 @@
   <button class="cmb-btn cmb-end" id="cmbEnd" type="button" aria-label="End call">✕</button>
 </div>
 
-<script>/* v8.1.2 Issue 3 (Boss 2026-12-04 22:36 — offline opens DIRECT, no Loading
-   screen): the spinner in Boss's screenshot IS this page's own #bootView
-   (full-screen overlay, blue spinning circle + "Loading…" text). Offline the
-   parser stalls on the remote Firebase (gstatic) scripts below, so the main
-   boot script — which would call showApp() in demo mode — cannot run yet and
-   the spinner sits there. When this page loads offline (?offline=1 from the
-   bundled snapshot, or no net), hide the boot view AT ONCE and show the chat
-   UI directly; the main boot script re-runs showApp() a moment later and the
-   offline banner + queued composer take over. Online this does nothing. */
-try{ if(location.search.indexOf('offline=1')>=0||!navigator.onLine){ window.__bhOfflineDirect=true; var _bv=document.getElementById('bootView'); if(_bv) _bv.classList.add('hidden'); var _av=document.getElementById('appView'); if(_av) _av.classList.remove('hidden'); } }catch(e){}</script>
+<script>/* v8.1.2 Issue 3 (Boss 2026-12-04 22:36 — offline opens DIRECT, no loading
+   screen; 2026-12-05 redesign: the loading screen is deleted entirely).
+   Offline the parser stalls on the remote Firebase (gstatic) scripts below,
+   so the main boot script — which would call showApp() in demo mode — cannot
+   run yet. When this page loads offline (?offline=1 from the bundled snapshot,
+   or no net), show the chat UI AT ONCE; the main boot script re-runs showApp()
+   a moment later and the offline banner + queued composer take over.
+   Online this does nothing. */
+try{ if(location.search.indexOf('offline=1')>=0||!navigator.onLine){ window.__bhOfflineDirect=true; var _av=document.getElementById('appView'); if(_av) _av.classList.remove('hidden'); } }catch(e){}</script>
 <script src="bh-core.js"></script>
 <script src="config.js"></script>
 <script src="orb.js"></script>
@@ -2587,7 +2585,7 @@ const fbReady = CFG.firebase.apiKey && !CFG.firebase.apiKey.startsWith('PASTE');
 let auth=null;
 /* WS4 (2026-11-30): guard the Firebase init — offline the gstatic scripts fail and
    `firebase` is undefined; the old unguarded call threw and killed this whole boot
-   script (permanent black screen on the empty #bootView). With no SDK, auth stays
+   script (which used to kill the whole boot script, leaving a blank page). With no SDK, auth stays
    null and the existing demo/guest fallback below runs instead. */
 if(fbReady && typeof firebase !== 'undefined'){
   try{ firebase.initializeApp(CFG.firebase); auth=firebase.auth(); try{ auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL); }catch(e){} }
@@ -2982,8 +2980,8 @@ function dqaTouchChat(c){
 }
 
 /* ---------- auth ---------- */
-function showApp(){ $('bootView').classList.add('hidden'); $('authView').classList.add('hidden'); $('appView').classList.remove('hidden'); bhScopeSession(); renderAll(); if(typeof showView==='function') showView('chat'); /* WS4: showView is defined in a LATER script block (app.html:4462) — a parse-time showApp (demo mode, Firebase missing) used to throw "showView is not defined" here, killing the whole block before `const call` initialized and leaving the app visible but dead (no button handlers, no send, wave loops spamming TDZ errors). The chat view is already the default `.view.on` in the markup, and every async showApp call runs after full parse, so the guard changes nothing there. */ if(window.__bhOnLogin) try{ __bhOnLogin(); }catch(e){} }
-function showAuth(){ $('bootView').classList.add('hidden'); $('authView').classList.remove('hidden'); $('appView').classList.add('hidden'); }
+function showApp(){ $('authView').classList.add('hidden'); $('appView').classList.remove('hidden'); bhScopeSession(); renderAll(); if(typeof showView==='function') showView('chat'); /* WS4: showView is defined in a LATER script block (app.html:4462) — a parse-time showApp (demo mode, Firebase missing) used to throw "showView is not defined" here, killing the whole block before `const call` initialized and leaving the app visible but dead (no button handlers, no send, wave loops spamming TDZ errors). The chat view is already the default `.view.on` in the markup, and every async showApp call runs after full parse, so the guard changes nothing there. */ if(window.__bhOnLogin) try{ __bhOnLogin(); }catch(e){} }
+function showAuth(){ $('authView').classList.remove('hidden'); $('appView').classList.add('hidden'); }
 /* ---------- auth (v8.1.0 — mode-aware login, DESIGN §1) ---------- */
 /* authMode: 'in' = sign in, 'up' = create account. The Login button runs the
    mode's Firebase call; the sign-up link flips the mode. Firebase calls and
@@ -3058,11 +3056,10 @@ if(auth){
   state.user={uid:'demo',displayName:'Guest (demo)',email:''};
   $('userName').textContent='Guest (demo)'; showApp();
 }
-/* Boot gate (2026-11-30, WS4): scheduled UNCONDITIONALLY — it used to live inside
-   `if(auth)`, so when Firebase never loaded (offline / CDN blocked) it was never
-   scheduled and the user was stuck on the boot screen forever. The guard (bootView
-   still visible) means this can never override a decision already made. */
-setTimeout(function(){ try{ if(window.__bhOfflineDirect) return; /* v8.1.2 Issue 3: offline-direct stays on the chat UI — never fall back to login */ var b=$('bootView'); if(b && !b.classList.contains('hidden')) showAuth(); }catch(e){} },10000);
+/* Boot gate REMOVED with the loading screen (2026-12-05 redesign): there is no
+   boot screen to get stuck on — onAuthStateChanged always fires (signed-in or
+   signed-out), and demo mode calls showApp() at once. Offline-direct stays on
+   the chat UI via __bhOfflineDirect (v8.1.2 Issue 3) — never falls back to login. */
 $('btnLogin').onclick=async()=>{
   authErr('');
   if(!auth) return authErr('Firebase config is pending — the owner must do the DEPLOY.md step.');
